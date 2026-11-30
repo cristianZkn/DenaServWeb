@@ -283,9 +283,9 @@ export default function ProyectosPage() {
                         </Link>
                         <Link
                           href={`/dashboard/proyecto/${cotizacion.id}`}
-                          className="bg-blue-900 hover:bg-blue-800 text-white font-semibold text-sm px-4 py-1.5 rounded-lg transition"
+                          className="bg-amber-400 hover:bg-amber-300 text-blue-950 font-extrabold text-base px-6 py-2.5 rounded-xl shadow-md shadow-amber-500/30 ring-1 ring-amber-500/40 hover:-translate-y-0.5 transition"
                         >
-                          Editar
+                          Administrar
                         </Link>
                       </div>
                     </td>

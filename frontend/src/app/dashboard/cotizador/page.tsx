@@ -67,7 +67,11 @@ const TRASLADOS = [
   { tipo: "MATERIALES", titulo: "Traslado de materiales", descripcion: "Transporte de los materiales de la obra." },
   // El flete no usa combustible: cuesta una tarifa fija por día (Tarifas → «Flete camión»). Es opcional.
   { tipo: "CAMION", titulo: "Traslado flete", descripcion: "Flete contratado por día. Si no se usa, deje los días en blanco.", camion: true },
+  // Camión de cemento (se usa sobre todo para fabricar radieres). Parte en 0: solo se cobra si se indica al menos un camión.
+  { tipo: "CEMENTO", titulo: "Camión de cemento", descripcion: "Normalmente se usa para fabricar radieres. Si la obra no lo necesita, deje 0 camiones.", cemento: true },
 ];
+const PRECIO_CEMENTO = { hasta: 120000, mas: 135000 };
+const KM_CEMENTO = 60;
 const PRECIO_CAMION_DIA = 120000;
 const COMBUSTIBLES = [
   { v: "93", t: "Bencina 93" }, { v: "95", t: "Bencina 95" }, { v: "97", t: "Bencina 97" }, { v: "DIESEL", t: "Diésel" },
@@ -160,8 +164,10 @@ export default function CotizadorPage() {
   const [tarifaRadier, setTarifaRadier] = useState("");
   // Traslados: misma distancia, pero cada uno con su combustible y sus días. Nada viene preseleccionado.
   const [traslados, setTraslados] = useState<Record<string, { combustible: string; dias: string }>>(
-    Object.fromEntries(TRASLADOS.map((x) => [x.tipo, { combustible: "", dias: "" }]))
+    Object.fromEntries(TRASLADOS.map((x) => [x.tipo, { combustible: "", dias: (x as { cemento?: boolean }).cemento ? "0" : "" }]))
   );
+  // Valor del camión de cemento escrito a mano para esta cotización (null = usar el de Tarifas según la distancia).
+  const [precioCementoPropio, setPrecioCementoPropio] = useState<string | null>(null);
   const setTraslado = (tipo: string, campo: "combustible" | "dias", valor: string) =>
     setTraslados((prev) => ({ ...prev, [tipo]: { ...prev[tipo], [campo]: valor } }));
   const [combustibles, setCombustibles] = useState<Combustible[]>([]);
@@ -172,6 +178,11 @@ export default function CotizadorPage() {
   const [precioCamion, setPrecioCamion] = useState(PRECIO_CAMION_DIA);
   // Tarifas vigentes (para mostrarlas y para saber cuándo una cotización se aparta de ellas) y los ajustes escritos solo para esta cotización.
   const [vigentes, setVigentes] = useState<Record<string, number>>({});
+  const kmCotizacion = num(formData.distancia_flete_km);
+  const precioCementoTarifa = kmCotizacion <= KM_CEMENTO
+    ? (vigentes.cemento_camion_hasta_60km ?? PRECIO_CEMENTO.hasta)
+    : (vigentes.cemento_camion_mas_60km ?? PRECIO_CEMENTO.mas);
+  const precioCemento = precioCementoPropio === null ? precioCementoTarifa : num(precioCementoPropio);
   const [ajustes, setAjustes] = useState<Record<string, string>>({});
   useEffect(() => {
     fetch("/api/tarifas/")
@@ -277,16 +288,20 @@ export default function CotizadorPage() {
     lleva_radier: !esCasa || llevaRadier,
     tarifa_radier_m2: num(tarifaRadier),
     // Solo se envían los traslados completos; el precio del litro es el que se muestra en pantalla (así lo calculado = lo guardado).
-    traslados: TRASLADOS.filter((x) => (x.camion
+    traslados: TRASLADOS.filter((x) => (x.cemento
+        ? Math.floor(num(traslados[x.tipo].dias)) > 0 && precioCemento > 0
+        : x.camion
         ? traslados[x.tipo].dias !== "" && precioCamion > 0
         : traslados[x.tipo].combustible && traslados[x.tipo].dias !== "" && precioDe(traslados[x.tipo].combustible) > 0))
-      .map((x) => (x.camion
+      .map((x) => (x.cemento
+        ? { tipo: x.tipo, dias: Math.floor(num(traslados[x.tipo].dias)), precio_litro: precioCemento }
+        : x.camion
         ? { tipo: x.tipo, dias: Math.floor(num(traslados[x.tipo].dias)), precio_litro: precioCamion }
         : { tipo: x.tipo, combustible: traslados[x.tipo].combustible, dias: Math.floor(num(traslados[x.tipo].dias)), precio_litro: precioDe(traslados[x.tipo].combustible) })),
   };
 
   // Los traslados de maestros y materiales son obligatorios (0 días si no se usan); el flete es opcional.
-  const faltanTraslados = TRASLADOS.some((x) => !x.camion && !parametrosTarifas.traslados.some((t) => t.tipo === x.tipo));
+  const faltanTraslados = TRASLADOS.some((x) => !x.camion && !x.cemento && !parametrosTarifas.traslados.some((t) => t.tipo === x.tipo));
 
   // Recalcula el presupuesto en el servidor 300 ms después del último cambio.
   const claveLista = JSON.stringify([materialesValidos]);
@@ -601,6 +616,27 @@ export default function CotizadorPage() {
                 const diasTotal = num(e.dias) + extra;
                 const litrosDia = km / 10;
                 const costoDia = litrosDia * precio;
+                if (x.cemento) {
+                  const nCamiones = Math.floor(num(e.dias));
+                  return (
+                    <fieldset key={x.tipo} className="rounded-xl border border-slate-200 p-4 space-y-3">
+                      <legend className="px-2 font-bold text-slate-900">{x.titulo}</legend>
+                      <p className="text-sm text-slate-500 -mt-1">{x.descripcion}</p>
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <NumberField label="Cantidad de camiones" name={`dias-${x.tipo}`} value={e.dias} onChange={(_, v) => setTraslado(x.tipo, "dias", v)}
+                          step="1" suffix="camiones" max={100} />
+                        <NumberField label="Valor por camión" name="precio-cemento" value={precioCementoPropio ?? String(precioCementoTarifa)}
+                          onChange={(_, v) => setPrecioCementoPropio(v)} step="1000" suffix="$/camión"
+                          help={`Según la distancia (${kmCotizacion.toLocaleString("es-CL")} km): ${clp(precioCementoTarifa)} (${kmCotizacion <= KM_CEMENTO ? "hasta" : "más de"} ${KM_CEMENTO} km). Cámbielo solo si en esta obra se cobra distinto.`} />
+                      </div>
+                      {nCamiones > 0 && (
+                        <p className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                          {clp(precioCemento)} por camión × {nCamiones} {nCamiones === 1 ? "camión" : "camiones"} = <strong>{clp(precioCemento * nCamiones)}</strong>
+                        </p>
+                      )}
+                    </fieldset>
+                  );
+                }
                 if (x.camion) {
                   const diasCamion = Math.floor(num(e.dias));
                   return (

@@ -23,6 +23,8 @@ DEFAULTS = {
     "km_por_litro": D("10"),            # rendimiento: 1 litro = 10 km
     "dias_fabricacion_radier": D("4"),  # días que toma fabricar el radier o la base
     "flete_camion_dia": D("120000"),    # traslado en camión: CLP por cada día de traslado
+    "cemento_camion_hasta_60km": D("120000"),  # camión de cemento (radieres): CLP por camión, obra hasta 60 km
+    "cemento_camion_mas_60km": D("135000"),    # camión de cemento: CLP por camión, obra a más de 60 km
 }
 
 
@@ -40,6 +42,8 @@ TARIFAS_META = [
     ("km_por_litro", "Cotizaciones por trabajador", "Rendimiento del vehículo", "km/L", "Kilómetros que rinde un litro de bencina."),
     ("dias_fabricacion_radier", "Cotizaciones por trabajador", "Días de fabricación del radier", "días", "Se suman a los días de traslado."),
     ("flete_camion_dia", "Flete", "Flete camión", "$/día", "Costo del camión por cada día de traslado (se multiplica por la cantidad de días)."),
+    ("cemento_camion_hasta_60km", "Camión de cemento", "Camión de cemento: obra hasta 60 km", "$/camión", "Valor de cada camión de cemento si la distancia de la obra es de 60 km o menos."),
+    ("cemento_camion_mas_60km", "Camión de cemento", "Camión de cemento: obra a más de 60 km", "$/camión", "Valor de cada camión de cemento si la distancia de la obra supera los 60 km."),
 ]
 
 
@@ -149,7 +153,17 @@ def traslado_combustible(km, dias, precio_litro, km_por_litro) -> dict:
 
 
 TIPOS_TRASLADO = {"MAESTROS": "Traslado de maestros", "MATERIALES": "Traslado de materiales", "FLETE": "Flete",
-                  "CAMION": "Traslado flete"}
+                  "CAMION": "Traslado flete", "CEMENTO": "Camión de cemento"}
+TRASLADO_CEMENTO = "CEMENTO"  # camión de cemento: `dias` = cantidad de camiones; cuesta un valor por camión según la distancia
+KM_CEMENTO = 60
+
+
+def precio_cemento_camion(km, p=None) -> D:
+    """Valor de un camión de cemento: tarifa «hasta 60 km» si la distancia es de 60 km o menos, y «más de 60 km» si la supera."""
+    p = p or vigentes()
+    return p["cemento_camion_hasta_60km"] if D(str(km)) <= KM_CEMENTO else p["cemento_camion_mas_60km"]
+
+
 TRASLADO_CAMION = "CAMION"  # no usa combustible: cuesta una tarifa fija por día (`flete_camion_dia`)
 
 
@@ -164,7 +178,7 @@ def traslados_combustible(km, traslados, km_por_litro, dias_extra_maestros=0) ->
     for t in traslados:
         extra = int(dias_extra_maestros) if t["tipo"] == "MAESTROS" else 0
         dias, precio = D(int(t["dias"]) + extra), D(str(t["precio_litro"]))
-        if t["tipo"] == TRASLADO_CAMION:  # tarifa fija por día, sin litros
+        if t["tipo"] in (TRASLADO_CAMION, TRASLADO_CEMENTO):  # tarifa fija por día (o por camión de cemento), sin litros
             lineas.append({"tipo": t["tipo"], "nombre": TIPOS_TRASLADO[t["tipo"]], "combustible": "", "dias": int(t["dias"]),
                            "dias_extra": 0, "dias_total": int(dias), "precio_litro": precio, "litros_por_dia": D(0),
                            "costo_por_dia": _clp(precio), "litros": D(0), "costo": _clp(precio * dias)})
