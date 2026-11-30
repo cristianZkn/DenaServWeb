@@ -396,12 +396,12 @@ class TrasladoInSchema(Schema):
     @classmethod
     def _tipo(cls, x):
         if x not in calculo.TIPOS_TRASLADO:
-            raise ValueError("El tipo de traslado debe ser maestros, materiales, flete o traslado de flete.")
+            raise ValueError("El tipo de traslado debe ser maestros, materiales, flete, traslado de flete o camión de cemento.")
         return x
 
     @model_validator(mode="after")
     def _combustible(self):
-        if self.tipo == calculo.TRASLADO_CAMION:
+        if self.tipo in (calculo.TRASLADO_CAMION, calculo.TRASLADO_CEMENTO):
             self.combustible = ""
         elif self.combustible not in ("93", "95", "97", "DIESEL"):
             raise ValueError("El combustible debe ser 93, 95, 97 o diésel.")
@@ -445,7 +445,7 @@ class CotizacionInSchema(_ContactoMixin, Schema):
     lleva_radier: bool = False
     tarifa_radier_m2: Optional[float] = Field(None, ge=0, le=1_000_000)
     precio_litro: Optional[float] = Field(None, gt=0, le=100_000)
-    traslados: List[TrasladoInSchema] = Field([], max_length=4)  # modo vigente: maestros, materiales, flete y camión
+    traslados: List[TrasladoInSchema] = Field([], max_length=5)  # modo vigente: maestros, materiales, flete, camión y camión de cemento
     tarifas_personalizadas: Dict[str, float] = {}  # tarifas cambiadas solo para esta cotización
 
     @field_validator("traslados")
@@ -762,7 +762,7 @@ class CalculoInSchema(Schema):
     lleva_radier: bool = False
     tarifa_radier_m2: Optional[float] = Field(None, ge=0, le=1_000_000)
     precio_litro: Optional[float] = Field(None, gt=0, le=100_000)
-    traslados: List[TrasladoInSchema] = Field([], max_length=4)
+    traslados: List[TrasladoInSchema] = Field([], max_length=5)
     tarifas_personalizadas: Dict[str, float] = {}
 
     @field_validator("traslados")

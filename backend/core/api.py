@@ -72,7 +72,9 @@ def _calcular_desde_catalogo(data):
                 'rendimiento': i.rendimiento_m2, 'precio_neto': _neto(i)} for i in insumos_db]
     traslados = [{"tipo": x.tipo, "combustible": x.combustible, "dias": x.dias,
                   "precio_litro": x.precio_litro if x.precio_litro is not None else (
-                      calculo.vigentes()["flete_camion_dia"] if x.tipo == calculo.TRASLADO_CAMION else combustibles.precio(x.combustible))}
+                      calculo.vigentes()["flete_camion_dia"] if x.tipo == calculo.TRASLADO_CAMION
+                      else calculo.precio_cemento_camion(data.distancia_km) if x.tipo == calculo.TRASLADO_CEMENTO
+                      else combustibles.precio(x.combustible))}
                  for x in data.traslados]
     return calculo.calcular(
         m2=data.superficie_m2, km=data.distancia_km, traslados=traslados,

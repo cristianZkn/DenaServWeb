@@ -112,7 +112,7 @@ export default function DashboardLayout({
           <button type="button" onClick={() => setAbierto(false)} aria-label="Cerrar menú" className="lg:hidden !min-h-0 h-8 w-8 rounded-lg text-blue-200 hover:bg-white/10 cursor-pointer"><Icono nombre="cerrar" className="h-4 w-4 mx-auto" /></button>
         </div>
 
-        <nav aria-label="Secciones del panel" className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+        <nav aria-label="Secciones del panel" className="barra-verde flex-1 overflow-y-auto py-4 px-3 space-y-1">
           {menu.map((n) => {
             const activo = n.href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(n.href);
             return (

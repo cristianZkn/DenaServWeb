@@ -197,3 +197,11 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px rgb(31 97 89 /
   tr { break-inside: avoid; }
   @page { size: A4 landscape; margin: 1.2cm; }
 }
+
+
+/* Barra de desplazamiento del menú lateral: mismo verde que el panel */
+.barra-verde { scrollbar-width: thin; scrollbar-color: rgba(70, 149, 141, 0.55) transparent; }
+.barra-verde::-webkit-scrollbar { width: 8px; }
+.barra-verde::-webkit-scrollbar-track { background: transparent; }
+.barra-verde::-webkit-scrollbar-thumb { background: rgba(70, 149, 141, 0.55); border-radius: 9999px; }
+.barra-verde::-webkit-scrollbar-thumb:hover { background: rgba(70, 149, 141, 0.85); }

@@ -13,9 +13,9 @@ import { ETIQUETAS, REDES, WHATSAPP_GENERAL } from "@/lib/empresa";
 const SECCIONES = [
   { id: "inicio", texto: "Inicio" },
   { id: "nosotros", texto: "Nosotros" },
+  { id: "proyectos", texto: "Obras" },
   { id: "servicios", texto: "Servicios" },
   { id: "catalogo", texto: "Catálogo" },
-  { id: "proyectos", texto: "Obras" },
   { id: "proceso", texto: "Cómo trabajamos" },
   { id: "contacto", texto: "Contacto" },
 ];
@@ -32,8 +32,6 @@ const FRASES = ["Cotización clara", "Precios al día", "Avance con fotos", "Pag
 const SERVICIOS: { icono: NombreIcono; titulo: string; texto: string }[] = [
   { icono: "casa", titulo: "Casas prefabricadas", texto: "Fabricación y armado de casas a la medida de su terreno y su presupuesto." },
   { icono: "ladrillo", titulo: "Radieres", texto: "Base de hormigón firme y bien nivelada, lista para recibir su casa." },
-  { icono: "escudo", titulo: "Revestimientos", texto: "Smart Panel, siding y terminaciones pensadas para el clima del sur." },
-  { icono: "obra", titulo: "Cubiertas y techumbres", texto: "Cerchas, zinc y estructura de techo con materiales de calidad." },
 ];
 
 const METAS = [
@@ -293,11 +291,52 @@ export default function PortafolioPage() {
         </div>
       </section>
 
+      {/* Obras */}
+      <section id="proyectos" className="scroll-mt-16 bg-blue-950 relative overflow-hidden">
+        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(48rem_24rem_at_15%_0%,rgba(70,149,141,0.35),transparent_70%),radial-gradient(36rem_22rem_at_90%_100%,rgba(217,154,43,0.18),transparent_70%)]" />
+        <div className="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+          <Encabezado claro sobre="Portafolio" titulo="Nuestras obras" texto="Obras reales, entregadas a familias de la zona. Toque una para ver todas sus fotos y detalles." />
+
+          {etiquetasPresentes.length > 0 && (
+            <div className="mt-8 flex flex-wrap justify-center gap-2" role="group" aria-label="Filtrar obras">
+              {["TODAS", ...etiquetasPresentes].map((e) => (
+                <button key={e} type="button" onClick={() => { setFiltro(e); setVerTodas(false); }} aria-pressed={filtro === e}
+                  className={`!min-h-0 px-4 py-1.5 rounded-full text-sm font-bold border transition cursor-pointer ${filtro === e ? "bg-amber-400 border-amber-400 text-blue-950" : "border-white/25 text-blue-100 hover:bg-white/10"}`}>
+                  {e === "TODAS" ? "Todas" : ETIQUETAS[e].texto}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-10">
+            {loading ? (
+              <div className="text-center text-xl font-bold text-blue-200 py-20">Cargando obras...</div>
+            ) : proyectos.length === 0 ? (
+              <div className="text-center text-xl text-blue-200 py-20">Pronto publicaremos aquí nuestras obras terminadas.</div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                  {mostradas.map((p, i) => <Reveal key={p.id} delay={(i % 3) * 120} className="h-full"><TarjetaObra obra={p} onAbrir={() => setVisor(p)} /></Reveal>)}
+                </div>
+                {filtradas.length > 6 && (
+                  <div className="mt-10 text-center">
+                    <button type="button" onClick={() => setVerTodas((v) => !v)}
+                      className="rounded-full border border-white/30 hover:bg-white/10 text-white font-bold px-7 py-3 transition cursor-pointer">
+                      {verTodas ? "Ver menos obras" : `Ver las ${filtradas.length} obras`}
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </section>
+
       {/* Servicios */}
       <section id="servicios" className="scroll-mt-16 bg-white border-y border-slate-200">
         <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
-          <Encabezado sobre="Servicios" titulo="Todo lo que necesita su obra" texto="Desde la base hasta el techo, en una sola cotización." />
-          <div className="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <Encabezado sobre="Servicios" titulo="Todo lo que necesita su obra" texto="Casas y radieres, en una sola cotización." />
+          <div className="mt-10 grid sm:grid-cols-2 gap-5 max-w-3xl mx-auto">
             {SERVICIOS.map((s, i) => (
               <Reveal key={s.titulo} delay={i * 120} className="h-full">
               <div className="group h-full rounded-2xl bg-slate-50 ring-1 ring-slate-200 p-6 hover:bg-blue-900 hover:ring-blue-900 hover:-translate-y-1 hover:shadow-xl transition duration-300">
@@ -362,47 +401,6 @@ export default function PortafolioPage() {
                 </Reveal>
               );
             })}
-          </div>
-        </div>
-      </section>
-
-      {/* Obras */}
-      <section id="proyectos" className="scroll-mt-16 bg-blue-950 relative overflow-hidden">
-        <div aria-hidden className="absolute inset-0 bg-[radial-gradient(48rem_24rem_at_15%_0%,rgba(70,149,141,0.35),transparent_70%),radial-gradient(36rem_22rem_at_90%_100%,rgba(217,154,43,0.18),transparent_70%)]" />
-        <div className="relative max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-          <Encabezado claro sobre="Portafolio" titulo="Nuestras obras" texto="Obras reales, entregadas a familias de la zona. Toque una para ver todas sus fotos y detalles." />
-
-          {etiquetasPresentes.length > 0 && (
-            <div className="mt-8 flex flex-wrap justify-center gap-2" role="group" aria-label="Filtrar obras">
-              {["TODAS", ...etiquetasPresentes].map((e) => (
-                <button key={e} type="button" onClick={() => { setFiltro(e); setVerTodas(false); }} aria-pressed={filtro === e}
-                  className={`!min-h-0 px-4 py-1.5 rounded-full text-sm font-bold border transition cursor-pointer ${filtro === e ? "bg-amber-400 border-amber-400 text-blue-950" : "border-white/25 text-blue-100 hover:bg-white/10"}`}>
-                  {e === "TODAS" ? "Todas" : ETIQUETAS[e].texto}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="mt-10">
-            {loading ? (
-              <div className="text-center text-xl font-bold text-blue-200 py-20">Cargando obras...</div>
-            ) : proyectos.length === 0 ? (
-              <div className="text-center text-xl text-blue-200 py-20">Pronto publicaremos aquí nuestras obras terminadas.</div>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {mostradas.map((p, i) => <Reveal key={p.id} delay={(i % 3) * 120} className="h-full"><TarjetaObra obra={p} onAbrir={() => setVisor(p)} /></Reveal>)}
-                </div>
-                {filtradas.length > 6 && (
-                  <div className="mt-10 text-center">
-                    <button type="button" onClick={() => setVerTodas((v) => !v)}
-                      className="rounded-full border border-white/30 hover:bg-white/10 text-white font-bold px-7 py-3 transition cursor-pointer">
-                      {verTodas ? "Ver menos obras" : `Ver las ${filtradas.length} obras`}
-                    </button>
-                  </div>
-                )}
-              </>
-            )}
           </div>
         </div>
       </section>

@@ -1643,6 +1643,38 @@ class TrasladoCamionTests(TestCase):
         self.assertEqual(float(con.json()["costo_flete"]) - float(sin["costo_flete"]), 2 * 120000)  # 2 días x tarifa «flete_camion_dia»
 
 
+class CamionCementoTests(TestCase):
+    def _calcular(self, km, traslados_extra, h):
+        base = {"superficie_m2": 40, "distancia_km": km, "modo_tarifas": True, "n_trabajadores": 2}
+        tr = [{"tipo": "MAESTROS", "combustible": "93", "dias": 1, "precio_litro": 1000},
+              {"tipo": "MATERIALES", "combustible": "93", "dias": 1, "precio_litro": 1000}]
+        return self.client.post("/api/cotizaciones/calcular", {**base, "traslados": tr + traslados_extra},
+                                content_type="application/json", **h)
+
+    def test_el_valor_del_camion_de_cemento_depende_de_la_distancia_y_se_puede_editar(self):
+        from django.core.cache import cache
+        cache.clear()
+        u = Usuario.objects.create(rut="12345678-9", nombre_completo="A", email="a@d.cl", google_id="g1", activo=True)
+        h = {"HTTP_AUTHORIZATION": f"Bearer {create_jwt_token(u)}"}
+        for km, esperado in ((60, 120000), (61, 135000)):
+            sin = self._calcular(km, [], h).json()
+            con = self._calcular(km, [{"tipo": "CEMENTO", "dias": 1}], h)
+            self.assertEqual(con.status_code, 200)
+            self.assertEqual(float(con.json()["costo_flete"]) - float(sin["costo_flete"]), esperado)
+        # valor escrito a mano en la cotización
+        sin = self._calcular(30, [], h).json()
+        manual = self._calcular(30, [{"tipo": "CEMENTO", "dias": 2, "precio_litro": 150000}], h).json()
+        self.assertEqual(float(manual["costo_flete"]) - float(sin["costo_flete"]), 300000)
+
+    def test_las_tarifas_del_camion_de_cemento_son_editables(self):
+        from . import calculo
+        claves = {t[0] for t in calculo.TARIFAS_META}
+        self.assertIn("cemento_camion_hasta_60km", claves)
+        self.assertIn("cemento_camion_mas_60km", claves)
+        self.assertEqual(calculo.DEFAULTS["cemento_camion_hasta_60km"], 120000)
+        self.assertEqual(calculo.DEFAULTS["cemento_camion_mas_60km"], 135000)
+
+
 class PortafolioEtiquetaTests(TestCase):
     def test_la_vineta_se_guarda_se_publica_y_solo_admite_valores_validos(self):
         from django.core.cache import cache
