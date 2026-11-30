@@ -813,13 +813,26 @@ def editar_cotizacion(request, cotizacion_id: int, data: CotizacionEditSchema):
                            for x in cot.traslados.all()]))
         except ValueError as e:
             return 400, {"message": _msj(e)}
+        d_mat = Decimal(str(r["costo_materiales_total"])) - cot.costo_materiales
+        d_mo = Decimal(str(r["costo_mano_obra"])) - cot.costo_mano_obra
+        d_flete = Decimal(str(r["costo_flete"])) - cot.costo_flete
+        d_ajuste = cot.ajuste_monto - Cotizacion.objects.values_list("ajuste_monto", flat=True).get(id=cotizacion_id)
         cot.costo_materiales, cot.costo_mano_obra, cot.costo_flete = (
             r["costo_materiales_total"], r["costo_mano_obra"], r["costo_flete"])
         nuevo_total = r["total"] + cot.costo_nivelacion + cot.ajuste_monto
+        causas = [("Materiales: precios actuales del catálogo o cantidades distintas", d_mat),
+                  ("Mano de obra: tarifas o cobros distintos", d_mo),
+                  ("Traslado: distancia, combustible o tarifas distintas", d_flete),
+                  ("Ajuste manual ingresado", d_ajuste)]
+        otros = (nuevo_total - total_anterior) - sum(v for _, v in causas)
+        causas.append(("Ganancia, IVA y otros cargos recalculados", otros))
+        causas = [{"concepto": c, "diferencia": v} for c, v in causas if abs(v) >= 1]
+    else:
+        causas = []
     if nuevo_total < 0:
         return 400, {"message": "El descuento es mayor que el valor del proyecto: el total no puede quedar bajo $0."}
     delta = nuevo_total - total_anterior
-    resultado = {"total_anterior": total_anterior, "total_nuevo": nuevo_total, "diferencia": delta}
+    resultado = {"total_anterior": total_anterior, "total_nuevo": nuevo_total, "diferencia": delta, "causas": causas}
     if not aplicar:
         return 200, resultado
     if delta and not motivo:

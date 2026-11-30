@@ -232,7 +232,7 @@ export default function ProyectoInternoPage({ params }: { params: Promise<{ id: 
 
   const [form, setForm] = useState<Record<string, any>>({});
   const [motivo, setMotivo] = useState("");
-  const [previa, setPrevia] = useState<{ total_anterior: string; total_nuevo: string; diferencia: string } | null>(null);
+  const [previa, setPrevia] = useState<{ total_anterior: string; total_nuevo: string; diferencia: string; causas?: { concepto: string; diferencia: string }[] } | null>(null);
   const [avance, setAvance] = useState(0);
   const [bitacora, setBitacora] = useState<RegistroBitacora[]>([]);
   // Tarifas vigentes y las que esta cotización cambió solo para sí misma (texto de los campos; vacío = la vigente).
@@ -618,6 +618,17 @@ export default function ProyectoInternoPage({ params }: { params: Promise<{ id: 
                 <div className={`text-lg font-bold ${dif > 0 ? "text-red-700" : dif < 0 ? "text-green-700" : "text-slate-500"}`}>
                   {dif === 0 ? "Sin cambios en el valor" : dif > 0 ? `Sube ${clp(dif)}` : `Baja ${clp(-dif)}`}
                 </div>
+                {dif !== 0 && !!previa.causas?.length && (
+                  <div className="pt-1">
+                    <p className="text-base font-semibold text-slate-700">Por qué cambia el valor:</p>
+                    <ul className="text-base text-slate-700 list-disc pl-6">
+                      {previa.causas.map((c) => (
+                        <li key={c.concepto}>{c.concepto}: <strong className={Number(c.diferencia) > 0 ? "text-red-700" : "text-green-700"}>
+                          {Number(c.diferencia) > 0 ? "+" : "−"}{clp(Math.abs(Number(c.diferencia)))}</strong></li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 {dif !== 0 && <p className={ayuda}>La diferencia se distribuye entre los pagos aún no recibidos.</p>}
               </>
             ) : (
