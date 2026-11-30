@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import Insignia from "@/components/Insignia";
@@ -12,7 +13,18 @@ interface Registro {
   entidad_id: number;
   detalle: string;
   fecha: string;
+  cotizacion_id: number | null;
 }
+
+/** Pantalla donde se ve el cambio: el proyecto (cotización, hitos, pagos, obra, bitácora) o la lista de la entidad. */
+const destino = (r: Registro): string | null => {
+  if (r.cotizacion_id) return `/dashboard/proyecto/${r.cotizacion_id}`;
+  const lista: Record<string, string> = {
+    Proveedor: "/dashboard/proveedores", CatalogoTipo: "/dashboard/catalogos", Usuario: "/dashboard/usuarios",
+    PortafolioProyecto: "/dashboard/portafolio", CasaCatalogo: "/dashboard/portafolio", Tarifa: "/dashboard/tarifas",
+  };
+  return r.accion === "EXPORTAR" ? "/dashboard/reportes" : lista[r.entidad] ?? null;
+};
 
 const POR_PAGINA = 50;
 const ENTIDADES: [string, string][] = [
@@ -95,7 +107,13 @@ export default function AuditoriaPage() {
                   <td className="px-4 py-2.5 font-semibold text-slate-900">{r.usuario_nombre}</td>
                   <td className="px-4 py-2.5"><Insignia tono={ACCIONES[r.accion].tono}>{ACCIONES[r.accion].texto}</Insignia></td>
                   <td className="px-4 py-2.5 text-sm">
-                    <span className="font-semibold text-slate-800">{nombreEntidad(r.entidad)}{r.accion === "EXPORTAR" ? "" : ` n.º ${r.entidad_id}`}</span>
+                    {destino(r) && r.accion !== "ELIMINAR" ? (
+                      <Link href={destino(r)!} className="font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-900">
+                        {nombreEntidad(r.entidad)}{r.accion === "EXPORTAR" ? "" : ` n.º ${r.entidad_id}`} — ver
+                      </Link>
+                    ) : (
+                      <span className="font-semibold text-slate-800">{nombreEntidad(r.entidad)}{r.accion === "EXPORTAR" ? "" : ` n.º ${r.entidad_id}`}</span>
+                    )}
                     <span className="block text-slate-500 break-words">{r.detalle}</span>
                   </td>
                 </tr>

@@ -274,7 +274,16 @@ def listar_auditoria(request, entidad: Optional[str] = None, usuario_id: Optiona
         qs = qs.filter(usuario_id=usuario_id)
     if accion:
         qs = qs.filter(accion=accion)
-    return qs[max(0, desde):max(0, desde) + min(max(1, limite), 500)]
+    filas = list(qs[max(0, desde):max(0, desde) + min(max(1, limite), 500)])
+    # Para abrir el cambio desde la auditoría: el proyecto (cotización) al que pertenece cada registro, si todavía existe.
+    ids = lambda e: {f.entidad_id for f in filas if f.entidad == e}
+    cot_de = {"Cotizacion": {i: i for i in Cotizacion.objects.filter(id__in=ids("Cotizacion")).values_list("id", flat=True)}}
+    for entidad_, modelo, campo in (("HitoPago", HitoPago, "cotizacion_id"), ("DetalleRegistro", DetalleRegistro, "hito__cotizacion_id"),
+                                    ("ObraEjecucion", ObraEjecucion, "cotizacion_id"), ("BitacoraAvance", BitacoraAvance, "cotizacion_id"),
+                                    ("ContratoNotarial", ContratoNotarial, "cotizacion_id")):
+        cot_de[entidad_] = dict(modelo.objects.filter(id__in=ids(entidad_)).values_list("id", campo))
+    return [{"id": f.id, "usuario_nombre": f.usuario_nombre, "accion": f.accion, "entidad": f.entidad, "entidad_id": f.entidad_id,
+             "detalle": f.detalle, "fecha": f.fecha, "cotizacion_id": cot_de.get(f.entidad, {}).get(f.entidad_id)} for f in filas]
 
 
 # ==============================================================================

@@ -75,6 +75,7 @@ class AuditoriaSchema(Schema):
     entidad_id: int
     detalle: str
     fecha: datetime
+    cotizacion_id: Optional[int] = None  # proyecto al que pertenece el cambio (para abrirlo desde la auditoría)
 
 
 # --- 1b. Usuarios autorizados (administración) ---
