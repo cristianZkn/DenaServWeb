@@ -1,8 +1,10 @@
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
 from django.db import models
 from django.utils import timezone
+
+from .dominio import DIAS_VIGENCIA_COTIZACION
 
 
 # 1. usuario
@@ -150,11 +152,18 @@ class Cotizacion(models.Model):
     # Las que no están aquí siguen las tarifas vigentes. Se guardan para que reajustar o ver el desglose use los mismos valores.
     tarifas_personalizadas = models.JSONField(default=dict, blank=True)
     fecha_creacion = models.DateTimeField(default=timezone.now)
+    # Una cotización sin primer pago se elimina sola al vencer (ver core/vigencia.py). Null en las que ya no pueden vencer.
+    vence_el = models.DateTimeField(null=True, blank=True, db_index=True)
     usuario = models.ForeignKey(
         Usuario,
         on_delete=models.PROTECT,
         related_name='cotizaciones'
     )
+
+    def save(self, *args, **kwargs):
+        if self._state.adding and self.vence_el is None:
+            self.vence_el = self.fecha_creacion + timedelta(days=DIAS_VIGENCIA_COTIZACION)
+        super().save(*args, **kwargs)
 
     def contrato_notarial_existe(self):
         return ContratoNotarial.objects.filter(cotizacion_id=self.pk).exists()

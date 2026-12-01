@@ -498,6 +498,7 @@ class CotizacionSchema(Schema):
     tarifa_radier_m2: float = 35000
     precio_litro: float = 1650
     fecha_creacion: datetime
+    vence_el: Optional[datetime] = None
     usuario_id: int
     usuario: Optional[UsuarioSchema] = None
 

@@ -31,6 +31,8 @@ El rol aparece bajo su nombre en la barra lateral. Si una acción no está permi
 4. Si necesita otra tarifa solo para este proyecto, use **Tarifas de esta cotización**.
 5. Guarde. El proyecto queda en estado **Cotizado**.
 
+**Vigencia:** un proyecto **Cotizado** debe registrar su primer pago (anticipo) dentro de **20 días** desde su creación. Si no hay ningún pago, vence y se **elimina solo**; la baja queda en **Auditoría** (usuario «Sistema», con código, cliente y valor). La lista de proyectos y la ficha muestran «Vence en N días» (en ámbar cuando faltan 5 o menos). Un proyecto con algún pago registrado nunca se elimina por vencimiento.
+
 ### Registrar pagos y avance
 - En el proyecto, **Cronograma de pagos**: cada hito (anticipo 40 %, avance 30 %, entrega 30 %) admite abonos parciales con método, fecha y comprobante (imagen o PDF).
 - El estado cambia solo: **En ejecución** cuando el anticipo está pagado por completo, **Obra terminada** cuando todos los pagos están completos.

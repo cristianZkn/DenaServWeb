@@ -4,6 +4,8 @@ atributos indicados (por eso se prueban sin base de datos, ver DominioPagosTests
 Un «hito» tiene: fase, estado, porcentaje, monto_pago y monto_abonado."""
 from decimal import Decimal
 
+DIAS_VIGENCIA_COTIZACION = 20  # días para registrar el primer pago antes de que la cotización se elimine sola
+
 ETIQUETA_ESTADO = {"BORRADOR": "Cotizado", "ACEPTADA": "En ejecución", "FINALIZADA": "Obra terminada"}
 
 

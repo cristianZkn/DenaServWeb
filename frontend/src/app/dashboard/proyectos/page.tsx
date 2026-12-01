@@ -8,6 +8,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Insignia from "@/components/Insignia";
+import { diasParaVencer, textoVence, POCOS_DIAS } from "@/lib/vigencia";
 import Paginador from "@/components/Paginador";
 import TablaResponsiva from "@/components/TablaResponsiva";
 import FiltroPeriodo from "@/components/FiltroPeriodo";
@@ -42,6 +43,7 @@ interface Cotizacion {
   nivelacion_m3?: number;
   costo_nivelacion?: number;
   fecha_creacion: string;
+  vence_el?: string | null;
   base_terreno?: CatalogoTipo | null;
   revestimiento?: CatalogoTipo | null;
   hitos_pago?: HitoPago[];
@@ -240,6 +242,13 @@ function Proyectos() {
                   <Insignia tono={TONO_ESTADO[c.estado as keyof typeof TONO_ESTADO] ?? "gris"}>
                     <Icono nombre={ICONO_ESTADO[c.estado as keyof typeof ICONO_ESTADO] ?? "ayuda"} className="h-3 w-3" />{etiquetaEstado(c.estado)}
                   </Insignia>
+                  {(() => {
+                    const d = diasParaVencer(c.estado, c.vence_el);
+                    if (d === null) return null;
+                    return d <= POCOS_DIAS
+                      ? <Insignia tono="ambar"><Icono nombre="reloj" className="h-3 w-3" />{textoVence(d)}</Insignia>
+                      : <span className="mt-1 block text-xs text-slate-600">{textoVence(d)}</span>;
+                  })()}
                   {c.tipo_proyecto !== "SOLO_RADIER" && (
                     <button type="button" onClick={() => abrirVisita(c)} className="btn btn-secundario mt-1"
                       title="Medir el relleno de estabilizado tras la visita al terreno">

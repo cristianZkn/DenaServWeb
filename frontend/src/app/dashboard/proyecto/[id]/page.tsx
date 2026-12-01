@@ -21,6 +21,7 @@ import PagoModal, { ETIQUETA_ESTADO, textoBotonPago, type HitoPago } from "@/com
 import type { FichaData } from "@/app/cotizacion/[uuid]/FichaPdf";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import Insignia from "@/components/Insignia";
+import { diasParaVencer, textoVence, POCOS_DIAS } from "@/lib/vigencia";
 import TablaResponsiva, { type Columna } from "@/components/TablaResponsiva";
 import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
 import { FilasCargando, ReglaNivel } from "@/components/Cargando";
@@ -51,6 +52,7 @@ interface Detalle extends FichaData {
   detalles_insumo?: { id: number; etapa_obra: string; es_adicional?: boolean; subtotal_costo: number; cantidad_calculada: number }[];
   id: number;
   estado: string;
+  vence_el?: string | null;
   tipo_proyecto: string;
   base_terreno_id: number | null;
   revestimiento_id: number | null;
@@ -491,6 +493,16 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
             <Insignia tono={TONO_ESTADO[cot.estado as keyof typeof TONO_ESTADO] ?? "gris"}>
               <Icono nombre={cot.estado === "FINALIZADA" ? "check-circulo" : "obra"} className="h-3.5 w-3.5" />{etiquetaEstado(cot.estado)}
             </Insignia>
+            {(() => {
+              const d = diasParaVencer(cot.estado, cot.vence_el);
+              if (d === null) return null;
+              return (
+                <>
+                  <Insignia tono={d <= POCOS_DIAS ? "ambar" : "gris"}><Icono nombre="reloj" className="h-3.5 w-3.5" />{textoVence(d)}</Insignia>
+                  <span className="text-xs">Si no se registra el primer pago antes del {new Date(cot.vence_el!).toLocaleDateString("es-CL")}, esta cotización se eliminará.</span>
+                </>
+              );
+            })()}
           </span>
         }
         resumen={[{ texto: "Valor total, IVA incluido", valor: clp(cot.costo_total) }]}

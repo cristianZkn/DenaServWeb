@@ -35,7 +35,7 @@ from .schemas import (
     CotizacionPublicaSchema, CotizacionEditSchema, TrasladoInSchema, CambioCotizacionSchema,
     BitacoraInSchema, BitacoraFotosInSchema, BitacoraSchema, EstadisticasSchema
 )
-from . import analisis, auditoria, calculo, combustibles, dominio, precios, reportes, resumen, scraper
+from . import analisis, auditoria, calculo, combustibles, dominio, precios, reportes, resumen, scraper, vigencia
 from .servicios import ConfirmacionRequerida, ErrorDeNegocio, ServicioObra, ServicioPagos
 from .limites import AuthRutaThrottle, IpRateThrottle
 
@@ -529,6 +529,7 @@ def eliminar_catalogo_tipo(request, catalogo_id: int):
 # ==============================================================================
 @router.get("/cotizaciones/", response=List[CotizacionSchema], auth=AuthBearer())
 def listar_cotizaciones(request):
+    vigencia.purgar_si_toca()
     return Cotizacion.objects.select_related("base_terreno__proveedor", "revestimiento__proveedor", "usuario").order_by("-fecha_creacion")
 
 
@@ -635,6 +636,7 @@ def progreso_obras(request, buscar: Optional[str] = Query(None, max_length=60), 
     Filtros opcionales: buscar (cliente o código) y rango de avance pct_min..pct_max (ambos incluidos)."""
     if error := _pct_invalido(pct_min, pct_max):
         return 400, error
+    vigencia.purgar_si_toca()
     obras = ObraEjecucion.objects.select_related("cotizacion").filter(cotizacion__estado="ACEPTADA").order_by("id")
     if buscar and buscar.strip():
         obras = obras.filter(Q(cotizacion__cliente_nombre__icontains=buscar.strip()) | Q(cotizacion__codigo_cotizacion__icontains=buscar.strip()))
@@ -655,6 +657,7 @@ def estadisticas_panel(request, anio: Optional[int] = None, buscar: Optional[str
     """Cifras del panel principal: proyectos por estado y, en los últimos 4 trimestres (o T1..T4 de `anio`), cuántos se cotizaron,
     cuántos se terminaron y cuánta ganancia suman las cotizaciones creadas en cada uno. Un proyecto se da por terminado en la fecha de su
     último pago. `buscar` limita todo a las cotizaciones cuyo cliente o código lo contengan."""
+    vigencia.purgar_si_toca()
     hoy = timezone.localdate()
     if anio is not None and not 2000 <= anio <= hoy.year + 1:
         return 400, {"message": f"El año debe estar entre 2000 y {hoy.year + 1}."}
@@ -716,6 +719,7 @@ def reporte(request, tipo: str, formato: str = "json", desde: Optional[date] = N
         return 400, {"message": "Estado no válido."}
     if desde and hasta and desde > hasta:
         return 400, {"message": "La fecha «desde» no puede ser posterior a «hasta»."}
+    vigencia.purgar_si_toca()
     exportar = formato != "json"
     r = reportes.CONSTRUCTORES[tipo](desde=desde, hasta=hasta, estado=estado, buscar=(buscar or "").strip() or None,
                                      pagina=None if exportar else max(1, pagina), por_pagina=por_pagina)
@@ -742,6 +746,7 @@ def dashboard_analisis(request, desde: Optional[date] = None, hasta: Optional[da
         return 400, {"message": "La fecha «desde» no puede ser posterior a «hasta»."}
     if error := _pct_invalido(pct_min, pct_max):
         return 400, error
+    vigencia.purgar_si_toca()
     return 200, analisis.analisis(desde, hasta, estado or None, (buscar or "").strip() or None, pct_min, pct_max)
 
 

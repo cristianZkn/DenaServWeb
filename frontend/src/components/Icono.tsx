@@ -30,6 +30,7 @@ const RUTAS = {
   buscar: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
   filtro: "M3 5h18l-7 8v6l-4 2v-8L3 5z",
   borrador: "M5 3h14v18H5zM9 8h6M9 12h6M9 16h3",
+  reloj: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
   ayuda: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01",
 } as const;
 
