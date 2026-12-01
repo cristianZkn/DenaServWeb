@@ -196,6 +196,7 @@ function Proyectos() {
         resumen={ESTADOS_PROYECTO.map((x) => ({ texto: x.plural, valor: cotizaciones.filter((c) => c.estado === x.key).length }))}
         acciones={<Link href="/dashboard/cotizador" className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Nuevo proyecto</Link>} />
 
+      <div className="superficie space-y-4">
       <div className="space-y-3">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <CampoBusqueda etiqueta="Buscar proyecto" placeholder="Cliente, código, dirección, teléfono o RUN" id="py-buscar" />
@@ -234,7 +235,7 @@ function Proyectos() {
                   </span></span>
               ) },
               { clave: "direccion_terreno", titulo: "Dirección", render: (c) => (
-                <span className="block break-words font-normal text-slate-800">{c.direccion_terreno}<span className="block text-xs text-slate-600">{c.superficie_m2} m²</span></span>
+                <span className="block break-words font-normal text-slate-800">{c.direccion_terreno}<span className="block text-xs text-slate-600">{c.superficie_m2} m²</span>{c.nivelacion_modalidad && <span className="block text-xs text-slate-600">Estabilizado: {c.nivelacion_modalidad === "EMPRESA" ? "empresa" : "cliente"}</span>}</span>
               ) },
               { clave: "costo_total", titulo: "Valor total", alinear: "der", render: (c) => <span className="font-bold text-slate-900">${Number(c.costo_total).toLocaleString("es-CL")}</span> },
               { clave: "estado", titulo: "Estado", render: (c) => (
@@ -249,17 +250,18 @@ function Proyectos() {
                       ? <Insignia tono="ambar"><Icono nombre="reloj" className="h-3 w-3" />{textoVence(d)}</Insignia>
                       : <span className="mt-1 block text-xs text-slate-600">{textoVence(d)}</span>;
                   })()}
-                  {c.tipo_proyecto !== "SOLO_RADIER" && (
-                    <button type="button" onClick={() => abrirVisita(c)} className="btn btn-secundario mt-1"
-                      title="Medir el relleno de estabilizado tras la visita al terreno">
-                      {c.nivelacion_modalidad ? (c.nivelacion_modalidad === "EMPRESA" ? "Estabilizado: lo pone la empresa" : "Estabilizado: lo compra el cliente") : "Medir estabilizado"}
-                    </button>
-                  )}
                 </span>
               ) },
             ]}
             accion={(c) => (
-              <div className="flex flex-wrap items-center justify-end gap-2">
+              <div className="acciones-fila">
+                {c.tipo_proyecto !== "SOLO_RADIER" ? (
+                  <button type="button" onClick={() => abrirVisita(c)} className={BTN_SECUNDARIO}
+                    title={c.nivelacion_modalidad ? `Estabilizado: ${c.nivelacion_modalidad === "EMPRESA" ? "lo pone la empresa" : "lo compra el cliente"}` : "Medir el relleno de estabilizado tras la visita al terreno"}
+                    aria-label={c.nivelacion_modalidad ? `Estabilizado: ${c.nivelacion_modalidad === "EMPRESA" ? "lo pone la empresa" : "lo compra el cliente"}` : undefined}>
+                    {c.nivelacion_modalidad ? "Estabilizado" : "Medir estabilizado"}
+                  </button>
+                ) : <span aria-hidden className={`${BTN_SECUNDARIO} invisible hidden md:inline-flex`}>Medir estabilizado</span>}
                 <button type="button" onClick={() => abrirGestionHitos(c)} className={BTN_SECUNDARIO}>Ver pagos</button>
                 <Link href={`/cotizacion/${c.token_publico}`} className={BTN_SECUNDARIO} title="Abrir la ficha que ve el cliente">Ficha del cliente</Link>
                 <Link href={`/dashboard/proyecto/${c.id}`} className={BTN_PRIMARIO}>Administrar</Link>
@@ -268,6 +270,7 @@ function Proyectos() {
           {visibles.length > 0 && <Paginador total={visibles.length} pagina={pag} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={[10, 20, 50]} />}
         </ZonaLista>
       )}
+      </div>
 
       {/* Modal de visita técnica (estabilizado) */}
       {visita && (

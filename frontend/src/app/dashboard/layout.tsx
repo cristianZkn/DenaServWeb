@@ -155,7 +155,7 @@ export default function DashboardLayout({
   );
 
   return (
-    <div className={`${archivo.variable} panel-fuente min-h-screen bg-hormigon`}>
+    <div className={`${archivo.variable} panel-fuente min-h-screen`}>
       {/* Menú lateral (lg+): la sección actual lleva la regla de nivel ámbar, que se desliza al cambiar de sección */}
       <aside className={`hidden lg:flex fixed inset-y-0 left-0 z-50 ${colapsado ? "w-[4.5rem]" : "w-64"} bg-blue-900 text-white flex-col transition-[width] duration-300`}>
         <div className={`h-16 flex items-center px-5 border-b border-white/10 ${colapsado ? "justify-center px-0" : ""}`}>
@@ -221,7 +221,7 @@ export default function DashboardLayout({
       </main>
 
       {/* Barra inferior (<lg): cuatro accesos y «Más» con el menú completo */}
-      <nav data-barra-superior aria-label="Accesos rápidos" className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-slate-300 bg-papel pb-[env(safe-area-inset-bottom)]">
+      <nav data-barra-superior aria-label="Accesos rápidos" className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-borde bg-papel pb-[env(safe-area-inset-bottom)]">
         <ul className="grid grid-cols-5">
           {INFERIOR.map((n) => {
             const activo = coincide(n.href, pathname);

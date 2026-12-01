@@ -92,6 +92,7 @@ function Auditoria() {
     <div className="space-y-5">
       <EncabezadoPagina icono="documento" titulo="Auditoría" descripcion="Quién creó, modificó o eliminó información del sistema, y cuándo." />
 
+      <div className="superficie space-y-4">
       <div className="flex flex-wrap items-end gap-3">
         <div>
           <label htmlFor="au-entidad" className="mb-1 block text-sm font-semibold text-slate-700">Qué se cambió</label>
@@ -134,6 +135,7 @@ function Auditoria() {
           {registros.length > 0 && <Paginador hayMas={hayMas} enPagina={registros.length} pagina={pagina} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={OPCIONES} />}
         </ZonaLista>
       )}
+      </div>
     </div>
   );
 }

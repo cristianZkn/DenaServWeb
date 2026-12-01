@@ -19,8 +19,8 @@ export default function Cifras({ indicadores, animar }: { indicadores: Indicador
   const panel = useId();
   const sel = indicadores.find((i) => i.clave === abierto);
   return (
-    <section aria-label="Cifras del período">
-      <ul className="-mx-4 flex snap-x snap-mandatory overflow-x-auto px-4 sm:mx-0 sm:px-0 divide-x divide-slate-300 border-y border-slate-300 py-3">
+    <section aria-label="Cifras del período" className="superficie">
+      <ul className="flex snap-x snap-mandatory overflow-x-auto divide-x divide-borde">
         {indicadores.map((i) => (
           <li key={i.clave} className="min-w-40 flex-1 shrink-0 snap-start px-4 first:pl-0">
             <p className="text-sm text-slate-600">{i.nombre}</p>
@@ -34,7 +34,7 @@ export default function Cifras({ indicadores, animar }: { indicadores: Indicador
       </ul>
       <div id={panel} aria-live="polite" className="text-sm text-slate-700">
         {sel && (
-          <div className="mt-2 space-y-1 border-l-4 border-ambar bg-hormigon px-3 py-2">
+          <div className="mt-2 space-y-1 border-l-4 border-ambar bg-tabla-cabecera px-3 py-2">
             <p><strong>{sel.nombre}.</strong> {sel.pregunta}</p>
             <p><strong>Fórmula:</strong> {sel.formula}</p>
           </div>

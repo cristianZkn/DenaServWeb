@@ -27,11 +27,11 @@ const Mensaje = ({ alto, children }: { alto: number; children: ReactNode }) => (
   <div className="flex flex-col items-start justify-center gap-2 text-sm" style={{ minHeight: alto, color: INK2 }}>{children}</div>
 );
 
-/** Marco de un gráfico: título, filtros, estados y tabla accesible. Sin tarjeta: se asienta sobre el papel. */
+/** Marco de un gráfico: título, filtros, estados y tabla accesible. Un marco de papel por gráfico. */
 export function Grafico({ titulo, descripcion, estado, onReintentar, alto, tabla, tipo = "barras", textoCargando = "Cargando gráfico…", filtros, children }: Props) {
   const hayGrafico = estado === "listo" || estado === "refrescando";
   return (
-    <figure role="figure" aria-label={descripcion ? `${titulo}. ${descripcion}` : titulo} aria-busy={estado === "cargando" || estado === "refrescando"} className="grafico m-0">
+    <figure role="figure" aria-label={descripcion ? `${titulo}. ${descripcion}` : titulo} aria-busy={estado === "cargando" || estado === "refrescando"} className="grafico superficie m-0">
       <figcaption className="text-lg font-bold" style={{ color: INK }}>{titulo}</figcaption>
       {descripcion && <p className="text-sm" style={{ color: INK2 }}>{descripcion}</p>}
       {filtros && <div className="mt-2 flex flex-wrap items-center gap-2">{filtros}</div>}
@@ -58,7 +58,7 @@ export function Grafico({ titulo, descripcion, estado, onReintentar, alto, tabla
             <table className="w-full text-left" style={{ fontVariantNumeric: "tabular-nums" }}>
               <caption className="sr-only">{titulo}</caption>
               <thead><tr style={{ color: INK2 }}>{tabla.columnas.map((c) => <th key={c} scope="col" className="py-1 pr-4 font-semibold">{c}</th>)}</tr></thead>
-              <tbody>{tabla.filas.map((f, i) => <tr key={i} className="border-t border-slate-100">{f.map((v, k) => <td key={k} className="py-1 pr-4">{v}</td>)}</tr>)}</tbody>
+              <tbody>{tabla.filas.map((f, i) => <tr key={i} className="border-t border-tabla-linea">{f.map((v, k) => <td key={k} className="py-1 pr-4">{v}</td>)}</tr>)}</tbody>
             </table>
           </div>
         </details>

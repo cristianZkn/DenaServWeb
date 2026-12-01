@@ -86,7 +86,7 @@ const FASES: Record<string, string> = { ANTICIPO_40: "Anticipo", AVANCE_30: "Ava
 const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
 const num = (v: string) => Number(v) || 0;
 
-const inputCls = "w-full min-h-11 px-3 text-base border border-slate-300 rounded-md bg-white";
+const inputCls = "w-full min-h-11 px-3 text-base border border-borde-fuerte rounded-md bg-white";
 const labelCls = "block text-sm font-semibold text-slate-800 mb-1.5";
 const helpCls = "text-sm text-slate-600 mt-1.5";
 const botonPrimario = "btn btn-primario";
@@ -134,10 +134,10 @@ function Paso({ n, titulo, completo, opcional, ultimo, children }: {
           completo ? "bg-blue-800 text-white" : "border border-slate-400 bg-papel text-slate-700"}`}>
           {completo ? <Icono nombre="check" className="h-4 w-4" /> : n}
         </span>
-        {!ultimo && <span className="mt-1 w-px flex-1 bg-slate-300" />}
+        {!ultimo && <span className="mt-1 w-px flex-1 bg-borde-fuerte" />}
       </div>
       <section aria-labelledby={`paso-${n}`} className={`min-w-0 ${ultimo ? "" : "pb-10"}`}>
-        <h2 id={`paso-${n}`} className="flex flex-wrap items-baseline gap-x-3 border-b border-slate-300 pb-2 text-lg text-slate-900">
+        <h2 id={`paso-${n}`} className="flex flex-wrap items-baseline gap-x-3 border-b border-borde pb-2 text-lg text-slate-900">
           <span className="sr-only">Paso {n}: </span>{titulo}
           {opcional && <span className="text-sm font-normal text-slate-600">Opcional</span>}
           {completo && <span className="inline-flex items-center gap-1 text-sm font-normal text-blue-800"><Icono nombre="check" className="h-3.5 w-3.5" />Completo</span>}
@@ -580,7 +580,7 @@ export default function CotizadorPage() {
         descripcion="Complete los pasos en orden: cada uno alimenta al siguiente y el valor de la obra se actualiza al costado." />
 
       <div className="mt-8 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <ol className="min-w-0">
+        <ol className="superficie min-w-0">
           {/* Paso 1: cliente y terreno */}
           <Paso n={1} titulo="Cliente y terreno" completo={clienteOk}>
             <div className="grid gap-5 sm:grid-cols-2">

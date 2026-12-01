@@ -208,6 +208,7 @@ function Catalogos() {
         </details>
       )}
 
+      <div className="superficie space-y-4">
       <div className="space-y-3">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <CampoBusqueda etiqueta="Buscar material" placeholder="Material o proveedor" id="mt-buscar" />
@@ -273,6 +274,7 @@ function Catalogos() {
           {filtrados.length > 0 && <Paginador total={filtrados.length} pagina={pag} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={[20, 50, 100]} />}
         </ZonaLista>
       )}
+      </div>
 
       {modal && (
         <FormularioMaterial

@@ -142,7 +142,7 @@ function Reportes() {
         <FiltroPeriodo />
       </div>
 
-      <div role="tablist" aria-label="Tipo de reporte" className="no-imprimir flex flex-wrap gap-2 border-b border-slate-200">
+      <div role="tablist" aria-label="Tipo de reporte" className="no-imprimir flex flex-wrap gap-2 border-b border-borde-fuerte">
         {tipos.map((t) => (
           <button key={t.clave} type="button" role="tab" aria-selected={tipo === t.clave} onClick={() => { setTipo(t.clave); setPagina(1); }}
             className={`!min-h-0 px-4 py-3 text-base font-bold border-b-2 -mb-px cursor-pointer ${tipo === t.clave ? "border-amber-500 text-blue-900" : "border-transparent text-slate-500 hover:text-blue-800"}`}>
@@ -152,6 +152,7 @@ function Reportes() {
       </div>
       <p className="no-imprimir text-slate-600">{actual.ayuda}</p>
 
+      <div className="superficie space-y-4">
       <form onSubmit={(e) => e.preventDefault()} className="no-imprimir flex flex-wrap items-end gap-3" aria-label="Filtros del reporte">
         {tipo === "operativo" && (
           <>
@@ -181,7 +182,8 @@ function Reportes() {
       {error && <p role="alert" className="rounded-md border-l-4 border-red-500 bg-red-50 p-3 font-semibold text-red-800">{error}</p>}
 
       <Tabla key={tipo} url={consulta("json")} tipo={tipo} pagina={pagina} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} />
-      <p className="no-imprimir text-xs text-slate-500">El CSV usa «;» como separador de columnas y codificación UTF-8, y se abre directo en Excel. Cada descarga queda registrada con su nombre.</p>
+      </div>
+      <p className="no-imprimir text-xs text-slate-700">El CSV usa «;» como separador de columnas y codificación UTF-8, y se abre directo en Excel. Cada descarga queda registrada con su nombre.</p>
     </div>
   );
 }

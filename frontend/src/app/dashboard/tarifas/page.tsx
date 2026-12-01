@@ -138,10 +138,10 @@ export default function TarifasPage() {
       <EncabezadoPagina icono="dolar" titulo="Tarifas del cálculo"
         descripcion="Valores fijos con los que el cotizador calcula el precio de cada obra. Un cambio rige para los proyectos que se cotizan desde ese momento; los ya guardados mantienen su valor, salvo que se les modifique el monto. Cada cotización también puede ajustar algunas de estas tarifas solo para sí misma, desde «Tarifas de esta cotización»." />
 
-      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2 lg:items-start">
+      <div className="grid gap-x-6 gap-y-6 lg:grid-cols-2 lg:items-start">
         {/* Tarifas */}
-        <section aria-labelledby="tar-titulo" className="space-y-6">
-          <h2 id="tar-titulo" className="border-b border-slate-300 pb-2 text-xl text-slate-900">Tarifas</h2>
+        <section aria-labelledby="tar-titulo" className="superficie space-y-6">
+          <h2 id="tar-titulo" className="border-b border-borde pb-2 text-xl text-slate-900">Tarifas</h2>
           {loading ? (
             <FilasCargando filas={5} columnas={2} />
           ) : falloTarifas ? (
@@ -193,9 +193,9 @@ export default function TarifasPage() {
         </section>
 
         {/* Combustibles */}
-        <section aria-labelledby="comb-titulo" className="relative space-y-3">
+        <section aria-labelledby="comb-titulo" className="superficie relative space-y-3">
           {consultando && <ReglaNivel etiqueta="Consultando precios" />}
-          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-300 pb-2">
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-borde pb-2">
             <h2 id="comb-titulo" className="text-xl text-slate-900">Precio del combustible</h2>
             <button type="button" onClick={() => consultarCne()} disabled={consultando} className={btn}>{consultando ? "Consultando…" : "Consultar a la CNE"}</button>
           </div>

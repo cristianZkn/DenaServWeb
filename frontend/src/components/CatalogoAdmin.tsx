@@ -69,7 +69,7 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
   return (
     <div className="space-y-4">
       {dialogo}
-      <div className="flex flex-wrap items-center gap-3 rounded-md bg-papel border border-slate-300 p-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-md bg-tabla-cabecera border border-borde p-4">
         <p className="mr-auto text-blue-900 max-w-2xl">
           {casas.length === 0
             ? "Mientras no agregue casas aquí, la página pública muestra modelos de ejemplo. Agregue las casas prediseñadas reales de la empresa para reemplazarlos."
@@ -87,7 +87,7 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
           <h2 className="text-lg font-bold text-slate-900 mb-3">Así se ve hoy en la página pública (modelos de ejemplo)</h2>
           <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 opacity-70">
             {MODELOS.map((m) => (
-              <li key={m.id} className="rounded-md border border-dashed border-slate-300 bg-white p-4">
+              <li key={m.id} className="rounded-md border border-dashed border-borde-fuerte bg-white p-4">
                 <p className="font-bold text-slate-800">{m.nombre}</p>
                 <p className="text-sm text-slate-500">{m.personalizado ? "A medida" : `${m.m2} m² · ${m.dormitorios} dorm. · ${m.banos} baño(s)`}</p>
               </li>
@@ -97,7 +97,7 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {casas.map((c) => (
-            <article key={c.id} className="group bg-white rounded-md border border-slate-200 overflow-hidden flex flex-col transition-colors">
+            <article key={c.id} className="group bg-white rounded-md border border-borde overflow-hidden flex flex-col transition-colors">
               <div className="relative h-44 bg-slate-200 overflow-hidden">
                 {c.imagenes[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -225,7 +225,7 @@ function FormularioCasa({ casa, siguienteOrden, onCerrar, onGuardado }: { casa: 
 
         <div>
           <label className={lbl} htmlFor="cc-r">Descripción</label>
-          <textarea id="cc-r" rows={3} maxLength={600} value={resumen} onChange={(e) => setResumen(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-md" placeholder="Cuente en pocas líneas cómo es esta casa." />
+          <textarea id="cc-r" rows={3} maxLength={600} value={resumen} onChange={(e) => setResumen(e.target.value)} className="w-full px-3 py-2 border border-borde-fuerte rounded-md" placeholder="Cuente en pocas líneas cómo es esta casa." />
         </div>
         <div>
           <label className={lbl} htmlFor="cc-i">Ideal para</label>
@@ -233,7 +233,7 @@ function FormularioCasa({ casa, siguienteOrden, onCerrar, onGuardado }: { casa: 
         </div>
         <div>
           <label className={lbl} htmlFor="cc-x">Qué incluye (una característica por línea, hasta {MAX_INCLUYE})</label>
-          <textarea id="cc-x" rows={4} value={incluye} onChange={(e) => setIncluye(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-md" placeholder={"Cubierta de zinc\nVentanas de aluminio\nRevestimiento a elección"} />
+          <textarea id="cc-x" rows={4} value={incluye} onChange={(e) => setIncluye(e.target.value)} className="w-full px-3 py-2 border border-borde-fuerte rounded-md" placeholder={"Cubierta de zinc\nVentanas de aluminio\nRevestimiento a elección"} />
         </div>
 
         <SelectorFotos existentes={existentes} nuevas={nuevas} max={MAX_FOTOS} onError={setError}

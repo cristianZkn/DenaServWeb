@@ -22,7 +22,7 @@ export function BarraAvance({ valor, etiqueta, marcador, etiquetaMarcador = "Esp
       </div>
       <div role="progressbar" aria-label={etiqueta} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v)}
         aria-valuetext={m == null ? `${Math.round(v)} %` : `${Math.round(v)} %, ${etiquetaMarcador.toLowerCase()} ${Math.round(m)} %`}
-        className="relative h-2 rounded-full bg-hormigon">
+        className="relative h-2 rounded-full bg-tabla-linea">
         <div className="h-full rounded-full" style={{ width: `${v}%`, background: "var(--color-serie-1)", transition: "width 600ms ease-out" }} />
         {m != null && <span title={`${etiquetaMarcador} ${Math.round(m)} %`} aria-hidden className="absolute -top-1 h-4 w-0.5 rounded-full bg-ambar" style={{ left: `calc(${m}% - 1px)` }} />}
       </div>

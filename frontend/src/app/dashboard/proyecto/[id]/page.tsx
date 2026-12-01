@@ -122,11 +122,11 @@ const fechaCl = (f: string) => new Date(f.length === 10 ? `${f}T00:00:00` : f).t
 const TONO_HITO = { PENDIENTE: "gris", ABONADO: "ambar", PAGADO: "verde" } as const;
 const TONO_ESTADO = { BORRADOR: "ambar", ACEPTADA: "verde", FINALIZADA: "azul" } as const;
 
-/** Sección sin caja: título con línea fina. `scroll-mt` deja el título visible bajo el selector fijo. */
+/** Sección: una superficie de papel con título y línea fina. `scroll-mt` deja el título visible bajo el selector fijo. */
 function Seccion({ id, titulo, nota, children }: { id: string; titulo: string; nota?: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-t`} className="scroll-mt-16 lg:scroll-mt-6">
-      <div className="mb-4 border-b border-slate-300 pb-2">
+    <section id={id} aria-labelledby={`${id}-t`} className="superficie scroll-mt-16 lg:scroll-mt-6">
+      <div className="mb-4 border-b border-borde pb-2">
         <h2 id={`${id}-t`} className="text-xl text-slate-900">{titulo}</h2>
         {nota && <p className="mt-0.5 text-sm text-slate-600">{nota}</p>}
       </div>
@@ -156,7 +156,7 @@ function IndiceSecciones() {
   }, [activa]);
   return (
     <>
-      <nav aria-label="Secciones del proyecto" className="sticky top-0 z-30 border-b border-slate-300 bg-hormigon/95 backdrop-blur lg:hidden">
+      <nav aria-label="Secciones del proyecto" className="sticky top-0 z-30 border-b border-borde-fuerte bg-arena/95 backdrop-blur lg:hidden">
         <div ref={fichas} className="flex snap-x gap-2 overflow-x-auto py-2">
           {SECCIONES.map((s) => (
             <a key={s.id} href={`#${s.id}`} aria-current={activa === s.id ? "location" : undefined}
@@ -165,7 +165,7 @@ function IndiceSecciones() {
         </div>
       </nav>
       <nav aria-label="Secciones del proyecto" className="sticky top-6 hidden self-start lg:block">
-        <ul className="space-y-0.5 border-l border-slate-300 text-sm">
+        <ul className="space-y-0.5 border-l border-borde-fuerte text-sm">
           {SECCIONES.map((s) => (
             <li key={s.id}>
               <a href={`#${s.id}`} aria-current={activa === s.id ? "location" : undefined}
@@ -519,11 +519,11 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
       <div className="grid gap-x-10 gap-y-0 lg:grid-cols-[11rem_minmax(0,1fr)]">
         <IndiceSecciones />
 
-        <div className="relative min-w-0 space-y-12 pt-6">
+        <div className="relative min-w-0 space-y-6 pt-6">
           {recargando && <ReglaNivel etiqueta="Actualizando proyecto" />}
 
           {resumen && (
-            <section aria-label="Resumen generado" className="space-y-3 border-l-4 border-ambar pl-4">
+            <section aria-label="Resumen generado" className="superficie space-y-3 border-l-4 !border-l-ambar">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="text-lg text-slate-900">{resumen.para === "cliente" ? "Mensaje para el cliente" : "Resumen del proyecto"}</h2>

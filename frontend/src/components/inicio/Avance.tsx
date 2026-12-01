@@ -25,7 +25,7 @@ export default function Avance() {
   const refrescando = estado === "refrescando";
 
   return (
-    <section aria-labelledby="av-titulo" aria-busy={estado === "cargando" || refrescando}>
+    <section className="superficie" aria-labelledby="av-titulo" aria-busy={estado === "cargando" || refrescando}>
       <h2 id="av-titulo" className="text-lg font-bold text-slate-900">Avance de obras en ejecución</h2>
       <p className="text-sm text-slate-600">Todas las obras en ejecución, sin importar el período. El avance es el porcentaje de obra terminada.</p>
       <div className="mt-2 flex flex-wrap items-center gap-2"><FiltrosGrafico f={f} /></div>

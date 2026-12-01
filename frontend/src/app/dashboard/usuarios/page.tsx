@@ -134,8 +134,8 @@ function Usuarios() {
         acciones={<button type="button" onClick={nuevo} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Autorizar usuario</button>} />
       <Aviso texto={exito.texto} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[22rem_minmax(0,1fr)] gap-x-10 gap-y-8 items-start">
-        <section aria-labelledby="us-titulo" className="lg:sticky lg:top-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[22rem_minmax(0,1fr)] gap-x-6 gap-y-6 items-start">
+        <section aria-labelledby="us-titulo" className="superficie lg:sticky lg:top-6">
           <h2 id="us-titulo" className="mb-4 flex items-center gap-2 border-b border-slate-300 pb-2 text-lg text-slate-900">
             <Icono nombre={editando ? "lapiz" : "mas"} className="h-5 w-5 text-blue-600" />
             {editando ? "Editar usuario" : "Autorizar usuario"}
@@ -180,7 +180,7 @@ function Usuarios() {
           </form>
         </section>
 
-        <section aria-label="Lista de usuarios" className="min-w-0 space-y-3">
+        <section aria-label="Lista de usuarios" className="superficie min-w-0 space-y-3">
           <div className="flex flex-wrap items-end gap-3"><CampoBusqueda etiqueta="Buscar usuario" placeholder="Nombre, correo o RUN" id="us-buscar" /></div>
           {errorCarga && <ErrorLista texto={errorCarga} onReintentar={cargar} />}
           {!listo && !errorCarga ? <FilasCargando columnas={4} /> : listo && (

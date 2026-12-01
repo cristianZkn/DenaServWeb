@@ -170,8 +170,8 @@ function Proveedores() {
         acciones={admin ? <button type="button" onClick={() => { resetForm(); irAlFormulario(); }} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar proveedor</button> : undefined} />
       <Aviso texto={exito.texto} />
 
-      <div className={`grid grid-cols-1 ${admin ? "lg:grid-cols-[22rem_minmax(0,1fr)]" : ""} gap-x-10 gap-y-8 items-start`}>
-        {admin && <section aria-labelledby="pv-titulo" className="lg:sticky lg:top-6">
+      <div className={`grid grid-cols-1 ${admin ? "lg:grid-cols-[22rem_minmax(0,1fr)]" : ""} gap-x-6 gap-y-6 items-start`}>
+        {admin && <section aria-labelledby="pv-titulo" className="superficie lg:sticky lg:top-6">
           <h2 id="pv-titulo" className="mb-4 flex items-center gap-2 border-b border-slate-300 pb-2 text-lg text-slate-900">
             <Icono nombre={isEditing ? "lapiz" : "mas"} className="h-5 w-5 text-blue-600" />
             {isEditing ? "Editar proveedor" : "Registrar proveedor"}
@@ -217,7 +217,7 @@ function Proveedores() {
           </form>
         </section>}
 
-        <section aria-label="Lista de proveedores" className="min-w-0 space-y-3">
+        <section aria-label="Lista de proveedores" className="superficie min-w-0 space-y-3">
           <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
             <CampoBusqueda etiqueta="Buscar proveedor" placeholder="Razón social, RUT o contacto" id="pv-buscar" />
             <FiltroSegmentado<Filtro> etiqueta="Estado" valor={filtro} onChange={(k) => escribir({ estado: k === "TODOS" ? null : k, pagina: null })}

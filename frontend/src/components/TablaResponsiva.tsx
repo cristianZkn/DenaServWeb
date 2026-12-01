@@ -27,12 +27,12 @@ export default function TablaResponsiva<T extends object>({ columnas, filas, cla
       <table className="hidden md:table w-full text-sm tabular-nums">
         {leyenda && <caption className="sr-only">{leyenda}</caption>}
         <thead>
-          <tr className="border-b border-slate-300 text-slate-600">
+          <tr className="border-b border-borde bg-tabla-cabecera text-slate-600">
             {columnas.map((c) => <th key={c.clave} scope="col" className={`py-2 px-3 font-semibold ${ALINEAR[c.alinear ?? "izq"]}`}>{c.titulo}</th>)}
             {accion && <th scope="col" className="py-2 px-3"><span className="sr-only">Acciones</span></th>}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-200">
+        <tbody className="divide-y divide-tabla-linea">
           {filas.map((f) => (
             <tr key={claveFila(f)}>
               {columnas.map((c) => c === principal
@@ -43,7 +43,7 @@ export default function TablaResponsiva<T extends object>({ columnas, filas, cla
           ))}
         </tbody>
       </table>
-      <ul className="md:hidden divide-y divide-slate-200 border-y border-slate-200 tabular-nums">
+      <ul className="md:hidden divide-y divide-tabla-linea border-y border-tabla-linea tabular-nums">
         {filas.map((f) => (
           <li key={claveFila(f)} className="flex items-start gap-3 py-3">
             <div className="min-w-0 flex-1">

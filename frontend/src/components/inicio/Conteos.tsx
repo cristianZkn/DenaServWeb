@@ -29,7 +29,7 @@ export default function Conteos({ datos, animar }: { datos: ConteoEstados; anima
           return (
             <li key={it.estado}>
               <Link href={`/dashboard/proyectos?estado=${it.estado}`} aria-label={`Ver ${n} ${n === 1 ? "proyecto" : "proyectos"} ${n === 1 ? it.sing : it.plural}`}
-                className="group relative flex min-h-24 items-center gap-4 overflow-hidden rounded-lg border border-slate-300 bg-papel py-3 pl-5 pr-4 transition-colors hover:border-slate-500 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
+                className="group relative flex min-h-24 items-center gap-4 overflow-hidden rounded-lg border border-borde bg-papel shadow-[0_1px_0_rgb(18_51_47/0.06)] py-3 pl-5 pr-4 transition-colors hover:border-borde-fuerte hover:bg-tabla-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-800">
                 <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 ${it.linea}`} />
                 <div className="min-w-0">
                   <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-700"><Icono nombre={it.icono} className="h-4 w-4 shrink-0" />{it.titulo}</p>
@@ -41,7 +41,7 @@ export default function Conteos({ datos, animar }: { datos: ConteoEstados; anima
           );
         })}
       </ul>
-      <p className="mt-1 text-xs text-slate-600">Totales actuales de todos los proyectos, sin importar el período.</p>
+      <p className="mt-1 text-xs text-slate-700">Totales actuales de todos los proyectos, sin importar el período.</p>
     </section>
   );
 }

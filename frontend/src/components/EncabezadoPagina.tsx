@@ -5,7 +5,7 @@ export default function EncabezadoPagina({ icono, titulo, descripcion, acciones,
   icono: NombreIcono; titulo: string; descripcion: React.ReactNode; acciones?: React.ReactNode; resumen?: { texto: string; valor: string | number }[];
 }) {
   return (
-    <header className="border-b border-slate-300 pb-4">
+    <header className="border-b-2 border-blue-900 pb-4">
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
         <div className="mr-auto min-w-0">
           <h1 className="flex items-center gap-2.5 text-2xl leading-tight text-slate-900">

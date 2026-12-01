@@ -17,7 +17,7 @@ export function GraficoCargando({ tipo = "barras", texto = "Cargando gráfico…
   return (
     <div role="status" aria-live="polite" className="relative">
       <ReglaNivel etiqueta={texto} />
-      <svg viewBox="0 0 400 100" preserveAspectRatio="none" width="100%" height={height} aria-hidden className="block pt-3 text-slate-300">
+      <svg viewBox="0 0 400 100" preserveAspectRatio="none" width="100%" height={height} aria-hidden className="block pt-3 text-borde">
         <line x1="0" x2="400" y1="99" y2="99" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" />
         {tipo === "barras"
           ? ALTURAS.map((h, i) => <rect key={i} x={12 + i * 48} y={100 - h * 96} width="30" height={h * 96} rx="2" fill="var(--color-serie-1)" opacity="0.35" className="vertido" style={{ animationDelay: `${i * 0.12}s` }} />)
