@@ -75,7 +75,7 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
             ? "Mientras no agregue casas aquí, la página pública muestra modelos de ejemplo. Agregue las casas prediseñadas reales de la empresa para reemplazarlos."
             : "Estas casas son las que se muestran en la sección «Catálogo» de la página pública, en el orden indicado."}
         </p>
-        {admin && <button onClick={() => setEditando("nueva")} className="bg-blue-900 hover:bg-blue-800 text-white font-semibold px-5 h-11 rounded-md cursor-pointer whitespace-nowrap">
+        {admin && <button onClick={() => setEditando("nueva")} className="btn btn-primario">
           + Agregar casa al catálogo
         </button>}
       </div>
@@ -115,9 +115,9 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
                   {c.publicado ? "Visible en la web" : "Oculta"}
                 </span>
                 <div className="mt-auto pt-3 flex flex-wrap gap-2">
-                  {admin && <button onClick={() => setEditando(c)} className="px-3 py-1.5 rounded-md border border-blue-200 text-blue-800 font-semibold hover:bg-blue-50 cursor-pointer">Editar</button>}
-                  <button onClick={() => alternar(c)} className="px-3 py-1.5 rounded-md border border-slate-300 font-semibold hover:bg-slate-50 cursor-pointer">{c.publicado ? "Ocultar" : "Publicar"}</button>
-                  {admin && <button onClick={() => eliminar(c)} className="px-3 py-1.5 rounded-md text-red-700 font-semibold hover:bg-red-50 cursor-pointer">Eliminar</button>}
+                  {admin && <button onClick={() => setEditando(c)} className="btn btn-secundario">Editar</button>}
+                  <button onClick={() => alternar(c)} className="btn btn-secundario">{c.publicado ? "Ocultar" : "Publicar"}</button>
+                  {admin && <button onClick={() => eliminar(c)} className="btn btn-peligro">Eliminar</button>}
                 </div>
               </div>
             </article>
@@ -254,8 +254,8 @@ function FormularioCasa({ casa, siguienteOrden, onCerrar, onGuardado }: { casa: 
         </div>
 
         <div className="flex justify-end gap-2 pt-2 border-t">
-          <button type="button" onClick={onCerrar} className="px-5 h-11 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer">Cancelar</button>
-          <button type="submit" disabled={guardando} className="px-6 h-11 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-md disabled:opacity-60 cursor-pointer">
+          <button type="button" onClick={onCerrar} className="btn btn-secundario">Cancelar</button>
+          <button type="submit" disabled={guardando} className="btn btn-primario">
             {guardando ? "Guardando…" : "Guardar casa"}
           </button>
         </div>

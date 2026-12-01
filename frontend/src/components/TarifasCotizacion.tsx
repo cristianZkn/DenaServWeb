@@ -41,7 +41,7 @@ export default function TarifasCotizacion({ ajustes, vigentes, valores, onCambia
               </div>
               <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-slate-500">Vigente: <strong className="text-slate-700">{vigentes[a.clave] !== undefined ? fmt(a, vigentes[a.clave]) : "—"}</strong></span>
-                {propia && <button type="button" onClick={() => onCambiar(a.clave, "")} className="!min-h-0 font-semibold text-blue-800 hover:underline cursor-pointer">Usar la vigente</button>}
+                {propia && <button type="button" onClick={() => onCambiar(a.clave, "")} className="btn btn-fantasma">Usar la vigente</button>}
               </div>
               {error && <p id={`${id}-error`} role="alert" className="mt-1 text-xs font-semibold text-red-700">{error}</p>}
             </div>

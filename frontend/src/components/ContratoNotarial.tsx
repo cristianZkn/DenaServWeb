@@ -41,8 +41,7 @@ export default function ContratoNotarial({ cotizacionId, adjunto, onCambio }: { 
     onCambio();
   };
 
-  const btn = "!min-h-0 px-4 py-2 rounded-md font-semibold text-base border cursor-pointer transition";
-  const neutro = `${btn} bg-white border-slate-300 text-slate-700 hover:bg-slate-100`;
+  const neutro = "btn btn-secundario";
   return (
     <section className="space-y-3 border-t border-slate-300 pt-4">
       {dialogo}
@@ -59,10 +58,10 @@ export default function ContratoNotarial({ cotizacionId, adjunto, onCambio }: { 
             <span className="px-3 py-1 rounded-md bg-green-100 text-green-800 font-bold text-sm">Contrato adjunto</span>
             <button type="button" onClick={ver} className={neutro}>Ver PDF</button>
             <button type="button" onClick={() => input.current?.click()} disabled={subiendo} className={neutro}>Reemplazar</button>
-            <button type="button" onClick={quitar} className={`${btn} bg-red-700 border-red-700 text-white hover:bg-red-800`}>Quitar</button>
+            <button type="button" onClick={quitar} className="btn btn-peligro">Quitar</button>
           </>
         ) : (
-          <button type="button" onClick={() => input.current?.click()} disabled={subiendo} className={`${btn} bg-blue-900 border-blue-900 text-white hover:bg-blue-800`}>
+          <button type="button" onClick={() => input.current?.click()} disabled={subiendo} className="btn btn-primario">
             {subiendo ? "Subiendo..." : "Adjuntar contrato (PDF)"}
           </button>
         )}

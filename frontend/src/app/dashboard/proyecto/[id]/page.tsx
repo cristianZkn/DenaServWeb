@@ -103,8 +103,8 @@ const NOMBRE_HITO: Record<string, string> = {
 
 const campo = "block text-sm font-semibold text-slate-800 mb-1";
 const ayuda = "text-sm text-slate-600 mt-1";
-const btn = "px-3.5 py-2 rounded-md border border-slate-300 bg-papel text-sm font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer disabled:opacity-60 disabled:cursor-default";
-const btnPrimario = "px-4 py-2 rounded-md bg-blue-900 text-white text-sm font-semibold hover:bg-blue-800 cursor-pointer disabled:opacity-60 disabled:cursor-default";
+const btn = "btn btn-secundario";
+const btnPrimario = "btn btn-primario";
 
 const SECCIONES = [
   { id: "datos", titulo: "Datos del cliente" },
@@ -158,7 +158,7 @@ function IndiceSecciones() {
         <div ref={fichas} className="flex snap-x gap-2 overflow-x-auto py-2">
           {SECCIONES.map((s) => (
             <a key={s.id} href={`#${s.id}`} aria-current={activa === s.id ? "location" : undefined}
-              className={`snap-start whitespace-nowrap rounded-md border px-3 py-1.5 text-sm font-semibold ${activa === s.id ? "border-blue-900 bg-blue-900 text-white" : "border-slate-300 bg-papel text-slate-700"}`}>{s.titulo}</a>
+              className={`segmento snap-start ${activa === s.id ? "segmento-on" : ""}`}>{s.titulo}</a>
           ))}
         </div>
       </nav>
@@ -235,7 +235,7 @@ function MaterialesProyecto({ cot }: { cot: Detalle }) {
             {grupos.map((g) => (
               <button key={g.clave} type="button" role="tab" aria-selected={g.clave === grupo.clave}
                 onClick={() => { setClave(g.clave); setPagina(1); }}
-                className={`!min-h-0 cursor-pointer rounded-md border px-3 py-1.5 text-sm font-semibold ${g.clave === grupo.clave ? "border-blue-900 bg-blue-900 text-white" : "border-slate-300 bg-papel text-slate-700 hover:border-blue-700"}`}>
+                className={`segmento ${g.clave === grupo.clave ? "segmento-on" : ""}`}>
                 {g.nombre} <span className="opacity-70">({g.filas.length})</span>
               </button>
             ))}
@@ -497,10 +497,10 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
         acciones={
           <>
             <button type="button" onClick={descargarPdf} className={btnPrimario}>Ficha de la empresa (PDF)</button>
-            {cot.token_publico && <Link href={`/cotizacion/${cot.token_publico}`} className={`${btn} inline-flex items-center`}>Ficha del cliente</Link>}
+            {cot.token_publico && <Link href={`/cotizacion/${cot.token_publico}`} className={btn}>Ficha del cliente</Link>}
             <button type="button" onClick={() => resumir("interno")} disabled={resumiendo} className={btn}>{resumiendo ? "Resumiendo…" : "Resumir proyecto"}</button>
             <button type="button" onClick={() => resumir("cliente")} disabled={resumiendo} className={btn}>Mensaje para el cliente</button>
-            <button type="button" onClick={cancelarCotizacion} className={`${btn} !border-red-300 !text-red-700 hover:!bg-red-50`}>Eliminar proyecto</button>
+            <button type="button" onClick={cancelarCotizacion} className="btn btn-peligro">Eliminar proyecto</button>
           </>
         } />
 
@@ -517,7 +517,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
                   <h2 className="text-lg text-slate-900">{resumen.para === "cliente" ? "Mensaje para el cliente" : "Resumen del proyecto"}</h2>
                   <p className="text-sm text-slate-600">{resumen.origen === "ia" ? "Redactado con IA a partir de los datos del proyecto. Revíselo antes de enviarlo." : `Resumen automático sin IA. ${resumen.motivo || ""}`}</p>
                 </div>
-                <button type="button" onClick={() => setResumen(null)} className="!min-h-0 cursor-pointer text-sm font-semibold text-slate-600 hover:underline">Cerrar</button>
+                <button type="button" onClick={() => setResumen(null)} className="btn btn-fantasma">Cerrar</button>
               </div>
               <p className="whitespace-pre-line leading-relaxed text-slate-800">{resumen.texto}</p>
               <button type="button" onClick={() => navigator.clipboard.writeText(resumen.texto).then(() => avisarResumen("Texto copiado."))} className={btn}>Copiar texto</button>
@@ -527,7 +527,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
           {error && (
             <p role="alert" className="flex flex-wrap items-center gap-3 border-l-4 border-red-600 bg-red-50 px-4 py-3 font-semibold text-red-800">
               {error}
-              <button type="button" onClick={() => { setError(""); recargar(); }} className="!min-h-0 cursor-pointer text-sm underline">Reintentar</button>
+              <button type="button" onClick={() => { setError(""); recargar(); }} className="btn btn-secundario">Reintentar</button>
             </p>
           )}
 

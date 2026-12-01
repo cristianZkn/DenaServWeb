@@ -1,6 +1,6 @@
 import Icono, { type NombreIcono } from "@/components/Icono";
 
-/** Encabezado común de las pantallas del panel: título expandido con línea fina, descripción, resumen en texto y acciones a la derecha. */
+/** Encabezado común de las pantallas del panel: título con línea fina, descripción, resumen en texto y acciones a la derecha. */
 export default function EncabezadoPagina({ icono, titulo, descripcion, acciones, resumen }: {
   icono: NombreIcono; titulo: string; descripcion: React.ReactNode; acciones?: React.ReactNode; resumen?: { texto: string; valor: string | number }[];
 }) {

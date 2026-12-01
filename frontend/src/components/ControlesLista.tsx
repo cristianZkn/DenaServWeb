@@ -37,7 +37,7 @@ export function FiltroSegmentado<T extends string>({ etiqueta, opciones, valor, 
         const on = o.k === valor;
         return (
           <button key={o.k} type="button" aria-pressed={on} onClick={() => onChange(o.k)}
-            className={`!min-h-11 md:!min-h-9 rounded-md border-b-2 px-3 text-sm cursor-pointer transition-colors ${on ? "border-blue-900 bg-blue-50 font-bold text-blue-900" : "border-transparent font-semibold text-slate-700 hover:bg-slate-100"}`}>
+            className={`segmento ${on ? "segmento-on" : ""}`}>
             {o.t}{o.n !== undefined && <span className="ml-1 tabular-nums text-slate-600">({o.n})</span>}
           </button>
         );
@@ -52,7 +52,7 @@ export function ErrorLista({ texto, onReintentar }: { texto: string; onReintenta
     <div role="alert" className="flex flex-wrap items-center gap-3 border-l-4 border-red-600 bg-red-50 px-3 py-2 text-red-900">
       <Icono nombre="alerta" className="h-5 w-5 shrink-0" />
       <p className="mr-auto font-semibold">{texto}</p>
-      <button type="button" onClick={onReintentar} className="!min-h-11 md:!min-h-9 rounded-md border border-red-300 bg-papel px-3 text-sm font-semibold hover:bg-red-100 cursor-pointer">Reintentar</button>
+      <button type="button" onClick={onReintentar} className="btn btn-secundario">Reintentar</button>
     </div>
   );
 }
@@ -67,6 +67,7 @@ export function ZonaLista({ recargando, children }: { recargando: boolean; child
   );
 }
 
-export const BTN_PRIMARIO = "inline-flex h-11 items-center justify-center gap-1.5 rounded-md bg-blue-900 px-4 font-semibold text-white transition-colors hover:bg-blue-800 whitespace-nowrap cursor-pointer disabled:opacity-60";
-export const BTN_SECUNDARIO = "inline-flex !min-h-11 md:!min-h-9 items-center justify-center rounded-md border border-slate-300 bg-papel px-3 text-sm font-semibold text-slate-800 transition-colors hover:bg-slate-100 whitespace-nowrap cursor-pointer";
-export const BTN_PELIGRO = "inline-flex !min-h-11 md:!min-h-9 items-center justify-center rounded-md border border-red-300 bg-papel px-3 text-sm font-semibold text-red-800 transition-colors hover:bg-red-50 whitespace-nowrap cursor-pointer";
+/** Alias de las clases `.btn*` de globals.css (fuente única de tamaño y forma). */
+export const BTN_PRIMARIO = "btn btn-primario";
+export const BTN_SECUNDARIO = "btn btn-secundario";
+export const BTN_PELIGRO = "btn btn-peligro";

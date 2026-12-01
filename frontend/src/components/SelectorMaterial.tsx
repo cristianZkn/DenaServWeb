@@ -81,8 +81,7 @@ export default function SelectorMaterial({ catalogo, etiquetasCategoria, selecci
               const activa = categorias.includes(c);
               return (
                 <button key={c} type="button" aria-pressed={activa} onClick={() => setCategorias((p) => alternar(p, c))}
-                  className={`!min-h-11 sm:!min-h-8 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ring-1 ring-inset transition cursor-pointer ${
-                    activa ? "bg-blue-900 text-white ring-blue-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-100"}`}>
+                  className={`segmento ${activa ? "segmento-on" : ""}`}>
                   {activa && <Icono nombre="check" className="h-3.5 w-3.5" />}{etiquetaCategoria(c)}
                   <span className={`text-xs ${activa ? "text-blue-200" : "text-slate-500"}`}>{conteoCategoria[c] ?? 0}</span>
                 </button>
@@ -97,8 +96,7 @@ export default function SelectorMaterial({ catalogo, etiquetasCategoria, selecci
               const activo = proveedores.includes(p);
               return (
                 <button key={p} type="button" aria-pressed={activo} onClick={() => setProveedores((x) => alternar(x, p))}
-                  className={`!min-h-11 sm:!min-h-8 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ring-1 ring-inset transition cursor-pointer ${
-                    activo ? "bg-amber-400 text-blue-950 ring-amber-400" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-100"}`}>
+                  className={`segmento ${activo ? "segmento-on" : ""}`}>
                   {activo && <Icono nombre="check" className="h-3.5 w-3.5" />}{p}
                 </button>
               );
@@ -110,7 +108,7 @@ export default function SelectorMaterial({ catalogo, etiquetasCategoria, selecci
           <span className="text-slate-600"><strong className="text-slate-900">{visibles.length}</strong> de {catalogo.length} materiales</span>
           <div className="flex flex-wrap items-center gap-3">
             {filtrosActivos > 0 && (
-              <button type="button" onClick={() => { setCategorias([]); setProveedores([]); }} className="!min-h-11 sm:!min-h-8 inline-flex items-center gap-1 font-semibold text-blue-800 hover:underline cursor-pointer">
+              <button type="button" onClick={() => { setCategorias([]); setProveedores([]); }} className="btn btn-fantasma">
                 <Icono nombre="cerrar" className="h-3.5 w-3.5" />Limpiar filtros ({filtrosActivos})
               </button>
             )}

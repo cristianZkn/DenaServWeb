@@ -175,7 +175,7 @@ function Usuarios() {
             </label>
             <div className="flex gap-2 pt-1">
               <button type="submit" className={`${BTN_PRIMARIO} flex-1`}>{editando ? "Actualizar" : "Autorizar"}</button>
-              {editando && <button type="button" onClick={reset} className={`${BTN_SECUNDARIO} !min-h-11`}>Cancelar</button>}
+              {editando && <button type="button" onClick={reset} className={BTN_SECUNDARIO}>Cancelar</button>}
             </div>
           </form>
         </section>

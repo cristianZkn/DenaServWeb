@@ -89,10 +89,8 @@ const num = (v: string) => Number(v) || 0;
 const inputCls = "w-full min-h-11 px-3 text-base border border-slate-300 rounded-md bg-white";
 const labelCls = "block text-sm font-semibold text-slate-800 mb-1.5";
 const helpCls = "text-sm text-slate-600 mt-1.5";
-const botonPrimario =
-  "min-h-11 px-5 font-semibold text-white bg-blue-900 hover:bg-blue-800 rounded-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
-const botonSecundario =
-  "min-h-11 px-4 font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer disabled:opacity-50";
+const botonPrimario = "btn btn-primario";
+const botonSecundario = "btn btn-secundario";
 /** Nota breve junto a un dato: filete a la izquierda en vez de recuadro. */
 const notaCls = "border-l-2 border-slate-300 pl-3 text-sm text-slate-700";
 
@@ -161,37 +159,38 @@ function Linea({ concepto, monto }: { concepto: string; monto: number }) {
   );
 }
 
-/** Totales y desglose. Mientras se recalcula conserva los valores anteriores al 50 % con la regla de nivel encima. */
+/** Tarjeta verde con el total, el desglose y el detalle de la lista (columna fija en escritorio y hoja en móvil). */
 function Resumen({ presupuesto, calculando, errorCalculo, pendientes }: {
   presupuesto: Presupuesto | null; calculando: boolean; errorCalculo: string; pendientes: string[];
 }) {
   const totalLineas = presupuesto ? presupuesto.materialesLinea.length + presupuesto.manoObraDetalle.length : 0;
   return (
-    <div className="relative pt-3">
-      {calculando && <ReglaNivel etiqueta="Recalculando el valor de la obra" />}
-      <p role="status" className="sr-only">{calculando ? "Recalculando el valor de la obra…" : ""}</p>
-      <div className={`space-y-5 transition-opacity ${calculando ? "opacity-50" : ""}`}>
-        <div>
-          <p className="text-sm text-slate-600">Valor de la obra, IVA incluido</p>
-          <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{presupuesto ? clp(presupuesto.total) : "—"}</p>
-          {pendientes.length > 0 && (
-            <p className="mt-3 border-l-2 border-ambar pl-3 text-sm text-slate-700">
-              Aún falta indicar: <strong>{pendientes.join(", ")}</strong>. Mientras tanto el valor es parcial.
-            </p>
-          )}
-        </div>
+    <div className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-sm">
+      <div className="bg-blue-900 px-4 py-5 text-white sm:px-6">
+        <p className="text-sm text-blue-200">Valor de la obra, IVA incluido</p>
+        <p className={`mt-1 text-3xl font-extrabold tabular-nums transition-opacity sm:text-4xl ${calculando ? "opacity-60" : ""}`}>
+          {presupuesto ? clp(presupuesto.total) : "—"}
+        </p>
+        <p role="status" className="mt-1 h-5 text-sm text-blue-200">{calculando ? "Calculando…" : ""}</p>
+        {pendientes.length > 0 && (
+          <p className="mt-2 rounded-lg bg-white/10 p-2.5 text-sm text-blue-50">
+            Aún falta indicar: <strong>{pendientes.join(" y ")}</strong>. Mientras tanto el valor es parcial.
+          </p>
+        )}
+      </div>
 
-        {errorCalculo && <p role="alert" className="border-l-2 border-red-600 pl-3 text-sm font-semibold text-red-800">{errorCalculo}</p>}
+      <div className={`space-y-5 px-4 py-5 transition-opacity sm:px-6 ${calculando ? "opacity-60" : ""}`}>
+        {errorCalculo && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{errorCalculo}</p>}
 
         {presupuesto && (
           <>
-            <ul className="space-y-2.5">
+            <ul className="space-y-2.5 text-base">
               <Linea concepto="Materiales" monto={presupuesto.materiales} />
               <Linea concepto="Mano de obra" monto={presupuesto.manoObra} />
               <Linea concepto="Traslado" monto={presupuesto.flete} />
               {presupuesto.vigas > 0 && <Linea concepto="Vigas a la vista" monto={presupuesto.vigas} />}
               <Linea concepto="Margen de la empresa" monto={presupuesto.ganancia} />
-              <li className="border-t border-slate-300 pt-2.5">
+              <li className="border-t border-slate-200 pt-2.5">
                 <ul className="space-y-2.5">
                   <Linea concepto="Valor neto" monto={presupuesto.neto} />
                   <Linea concepto="IVA (19 %)" monto={presupuesto.iva} />
@@ -199,19 +198,19 @@ function Resumen({ presupuesto, calculando, errorCalculo, pendientes }: {
               </li>
             </ul>
 
-            <div className="border-t border-slate-300 pt-4">
-              <h3 className="text-base text-slate-900">Detalle de la lista</h3>
+            <section aria-labelledby="detalle-titulo" className="border-t border-slate-200 pt-4">
+              <h3 id="detalle-titulo" className="text-base font-bold text-slate-900">Detalle de la lista</h3>
               {totalLineas === 0 ? (
                 <p className="py-3 text-sm text-slate-600">Indique los trabajadores y agregue materiales para conformar el valor de la obra.</p>
               ) : (
-                <ul className="mt-2 divide-y divide-slate-200 text-sm">
+                <ul className="mt-2 max-h-72 divide-y divide-slate-100 overflow-y-auto pr-1 text-sm">
                   {presupuesto.manoObraDetalle.map((m, i) => (
                     <li key={`mo-${i}`} className="flex items-start justify-between gap-3 py-2">
                       <div>
                         <div className="font-semibold text-slate-800">{m.concepto}</div>
                         <div className="text-slate-600">{m.m2.toLocaleString("es-CL")} m² × {clp(m.tarifa)} × {m.trabajadores} trab.</div>
                       </div>
-                      <span className="whitespace-nowrap font-semibold tabular-nums">{clp(m.subtotal)}</span>
+                      <span className="whitespace-nowrap font-bold tabular-nums">{clp(m.subtotal)}</span>
                     </li>
                   ))}
                   {presupuesto.materialesLinea.map((a) => (
@@ -220,17 +219,17 @@ function Resumen({ presupuesto, calculando, errorCalculo, pendientes }: {
                         <div className="font-semibold text-slate-800">{a.nombre}</div>
                         <div className="text-slate-600">{a.cantidad.toLocaleString("es-CL")} {a.unidad.toLowerCase()}</div>
                       </div>
-                      <span className="whitespace-nowrap font-semibold tabular-nums">{clp(a.subtotal)}</span>
+                      <span className="whitespace-nowrap font-bold tabular-nums">{clp(a.subtotal)}</span>
                     </li>
                   ))}
                 </ul>
               )}
-            </div>
+            </section>
 
             {presupuesto.hitos.length > 0 && (
-              <div className="border-t border-slate-300 pt-4">
-                <h3 className="mb-2 text-base text-slate-900">Forma de pago</h3>
-                <div className="mb-3 flex h-2 overflow-hidden rounded-full" aria-hidden>
+              <div className="border-t border-slate-200 pt-4">
+                <h3 className="mb-2 text-base font-bold text-slate-900">Forma de pago</h3>
+                <div className="mb-3 flex h-2.5 overflow-hidden rounded-full" aria-hidden>
                   {presupuesto.hitos.map((h, i) => (
                     <div key={h.fase} style={{ width: `${h.porcentaje}%` }} className={i === 0 ? "bg-blue-900" : i === 1 ? "bg-blue-600" : "bg-blue-300"} />
                   ))}
@@ -729,7 +728,7 @@ export default function CotizadorPage() {
             <div className="space-y-2 border-t border-slate-200 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-base text-slate-900">Precio del combustible hoy</h3>
-                <button type="button" onClick={() => cargarCombustibles(true)} disabled={actualizandoCombustible} className={`${botonSecundario} text-sm`}>
+                <button type="button" onClick={() => cargarCombustibles(true)} disabled={actualizandoCombustible} className={botonSecundario}>
                   {actualizandoCombustible ? "Consultando…" : "Actualizar precios"}
                 </button>
               </div>
@@ -903,7 +902,7 @@ export default function CotizadorPage() {
                       <span className="ml-auto text-right font-semibold tabular-nums sm:ml-0 sm:w-28">{linea ? clp(linea.subtotal) : "—"}</span>
                       <button type="button" onClick={() => setMateriales((prev) => prev.filter((x) => x.catalogo_id !== m.catalogo_id))}
                         aria-label={`Quitar ${nombre} de la lista`}
-                        className="inline-flex min-h-11 items-center px-2 font-semibold text-red-700 hover:underline cursor-pointer">Quitar</button>
+                        className="btn btn-peligro">Quitar</button>
                       {conTarifa && (
                         <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2 border-l-2 border-slate-300 pl-3 text-sm">
                           <label className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-slate-700">
@@ -960,7 +959,7 @@ export default function CotizadorPage() {
         </ol>
 
         {/* Columna de totales (escritorio): fija al desplazarse */}
-        <aside aria-label="Valor de la obra" className="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto border-t-2 border-blue-900 bg-papel px-1">
+        <aside aria-label="Valor de la obra" className="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
           <Resumen presupuesto={presupuesto} calculando={calculando} errorCalculo={errorCalculo} pendientes={pendientes} />
         </aside>
       </div>
@@ -985,14 +984,14 @@ export default function CotizadorPage() {
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/40" onClick={cerrarDesglose} aria-hidden />
           <div role="dialog" aria-modal="true" aria-labelledby="desglose-titulo"
-            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[10px] bg-papel px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[10px] bg-papel px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <div className="flex items-center justify-between gap-3 border-b border-slate-300 pb-2">
               <h2 id="desglose-titulo" className="text-lg text-slate-900">Desglose del valor</h2>
-              <button ref={botonCerrarRef} type="button" onClick={cerrarDesglose} className={`${botonSecundario} inline-flex items-center gap-1.5`}>
+              <button ref={botonCerrarRef} type="button" onClick={cerrarDesglose} className={botonSecundario}>
                 <Icono nombre="cerrar" className="h-4 w-4" />Cerrar
               </button>
             </div>
-            <Resumen presupuesto={presupuesto} calculando={calculando} errorCalculo={errorCalculo} pendientes={pendientes} />
+            <div className="mt-3"><Resumen presupuesto={presupuesto} calculando={calculando} errorCalculo={errorCalculo} pendientes={pendientes} /></div>
           </div>
         </div>
       )}

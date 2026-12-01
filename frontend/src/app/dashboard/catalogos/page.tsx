@@ -184,7 +184,7 @@ function Catalogos() {
         resumen={[{ texto: "Activos", valor: items.filter((i) => i.activo).length }, { texto: "Desactivados", valor: items.filter((i) => !i.activo).length }, { texto: "Total", valor: items.length }]}
         acciones={<>
           <button type="button" onClick={sincronizar} disabled={sincronizando}
-            className="inline-flex h-11 items-center rounded-md border border-blue-900 px-4 font-semibold text-blue-900 transition-colors hover:bg-blue-50 disabled:opacity-60 cursor-pointer">
+            className={BTN_SECUNDARIO}>
             {sincronizando ? "Leyendo precios…" : "Sincronizar precios ahora"}
           </button>
           {admin && <button type="button" onClick={() => setModal("nuevo")} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar material</button>}
@@ -380,7 +380,7 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
             <h2 id="m-titulo" className="text-xl font-extrabold leading-tight">{item ? "Editar material" : "Agregar material"}</h2>
             <p className="truncate text-sm text-blue-100">{item ? item.nombre : "Complete los datos del producto para poder cotizarlo."}</p>
           </div>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="!min-h-0 h-9 w-9 shrink-0 rounded-md text-lg text-blue-100 hover:bg-white/15 cursor-pointer"><Icono nombre="cerrar" className="h-4 w-4 mx-auto" /></button>
+          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="btn btn-icono btn-fantasma shrink-0 !text-blue-100 hover:!bg-white/15"><Icono nombre="cerrar" className="h-4 w-4 mx-auto" /></button>
         </header>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
@@ -516,10 +516,10 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
         </div>
 
         <footer className="flex items-center gap-3 border-t border-slate-200 bg-white px-4 sm:px-5 py-3">
-          {item && <button type="button" onClick={eliminar} className="!min-h-0 text-red-700 font-semibold hover:bg-red-50 px-3 py-2 rounded-md cursor-pointer">Eliminar</button>}
+          {item && <button type="button" onClick={eliminar} className="btn btn-peligro">Eliminar</button>}
           <div className="ml-auto flex gap-2">
-            <button type="button" onClick={onCerrar} className="px-5 h-11 bg-slate-100 hover:bg-slate-200 rounded-md font-semibold cursor-pointer">Cancelar</button>
-            <button type="submit" disabled={guardando} className="px-6 h-11 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-md disabled:opacity-60 cursor-pointer">
+            <button type="button" onClick={onCerrar} className="btn btn-secundario">Cancelar</button>
+            <button type="submit" disabled={guardando} className="btn btn-primario">
               {guardando ? "Leyendo la ficha…" : "Guardar"}
             </button>
           </div>

@@ -79,7 +79,6 @@ export default function PortafolioAdminPage() {
     { clave: "catalogo", texto: "Catálogo de casas", n: nCasas },
   ];
 
-  const btnBase = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-4 font-semibold cursor-pointer whitespace-nowrap";
 
   return (
     <div className="space-y-6">
@@ -95,7 +94,7 @@ export default function PortafolioAdminPage() {
           { texto: "Fotos en obras", valor: proyectos.reduce((t, p) => t + p.imagenes.length, 0) },
         ]}
         acciones={
-          <a href="/" target="_blank" rel="noopener noreferrer" className={`${btnBase} border border-slate-300 bg-white text-slate-800 hover:bg-slate-100`}>
+          <a href="/" target="_blank" rel="noopener noreferrer" className="btn btn-secundario">
             Ver página pública<Icono nombre="externo" className="h-4 w-4" /><span className="sr-only"> (se abre en otra pestaña)</span>
           </a>
         }
@@ -125,7 +124,7 @@ export default function PortafolioAdminPage() {
           <div className="flex flex-wrap items-center gap-3">
             <p className="mr-auto max-w-2xl text-slate-700">Obras finalizadas que se exhiben en la sección «Obras» de la página pública.</p>
             {admin && proyectos.length > 0 && (
-              <button type="button" onClick={() => { setAviso(""); setError(""); setEditando("nuevo"); }} className={`${btnBase} bg-blue-900 text-white hover:bg-blue-800`}>
+              <button type="button" onClick={() => { setAviso(""); setError(""); setEditando("nuevo"); }} className="btn btn-primario">
                 <Icono nombre="mas" className="h-4 w-4" />Agregar obra terminada
               </button>
             )}
@@ -151,7 +150,7 @@ export default function PortafolioAdminPage() {
               <h2 className="text-lg text-slate-900">Aún no hay obras en el portafolio</h2>
               <p className="max-w-md text-slate-700">Muestre a sus clientes lo que ya construyó: agregue la primera obra terminada con sus fotos y aparecerá en la página pública.</p>
               {admin ? (
-                <button type="button" onClick={() => { setAviso(""); setError(""); setEditando("nuevo"); }} className={`${btnBase} bg-blue-900 text-white hover:bg-blue-800`}>
+                <button type="button" onClick={() => { setAviso(""); setError(""); setEditando("nuevo"); }} className="btn btn-primario">
                   <Icono nombre="mas" className="h-4 w-4" />Agregar la primera obra
                 </button>
               ) : (
@@ -192,9 +191,9 @@ export default function PortafolioAdminPage() {
                         {admin && (
                           <span className="ml-auto flex gap-1">
                             <button type="button" onClick={() => { setAviso(""); setError(""); setEditando(p); }} aria-label={`Editar ${p.titulo}`}
-                              className="inline-flex min-h-11 items-center rounded-md px-3 font-semibold text-blue-800 hover:bg-blue-50 cursor-pointer">Editar</button>
+                              className="btn btn-secundario">Editar</button>
                             <button type="button" onClick={() => eliminar(p)} aria-label={`Eliminar ${p.titulo}`}
-                              className="inline-flex min-h-11 items-center rounded-md px-3 font-semibold text-red-700 hover:bg-red-50 cursor-pointer">Eliminar</button>
+                              className="btn btn-peligro">Eliminar</button>
                           </span>
                         )}
                       </div>
@@ -307,8 +306,8 @@ function FormularioProyecto({ proyecto, onCerrar, onGuardado }: {
         </label>
 
         <div className="flex justify-end gap-2 pt-3 border-t border-slate-300">
-          <button type="button" onClick={onCerrar} className="px-5 min-h-11 bg-white border border-slate-300 hover:bg-slate-100 font-semibold rounded-md cursor-pointer">Cancelar</button>
-          <button type="submit" disabled={guardando} className="px-6 min-h-11 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-md disabled:opacity-60 cursor-pointer">
+          <button type="button" onClick={onCerrar} className="btn btn-secundario">Cancelar</button>
+          <button type="submit" disabled={guardando} className="btn btn-primario">
             {guardando ? "Guardando…" : "Guardar obra"}
           </button>
         </div>

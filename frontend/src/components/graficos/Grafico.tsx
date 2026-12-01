@@ -46,7 +46,7 @@ export function Grafico({ titulo, descripcion, estado, onReintentar, alto, tabla
         {estado === "error" && (
           <Mensaje alto={alto}>
             <p role="alert" style={{ color: INK }}>No se pudo cargar «{titulo}».</p>
-            {onReintentar && <button type="button" onClick={onReintentar} className="rounded-md border border-slate-300 bg-papel px-3 py-1.5 font-semibold hover:bg-hormigon" style={{ color: INK }}>Reintentar</button>}
+            {onReintentar && <button type="button" onClick={onReintentar} className="btn btn-secundario">Reintentar</button>}
           </Mensaje>
         )}
         {estado === "vacio" && <Mensaje alto={alto}><p>No hay datos para mostrar. Prueba cambiar los filtros o el período.</p></Mensaje>}

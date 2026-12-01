@@ -61,7 +61,7 @@ export function FiltrosGrafico({ f, avance = true }: { f: Filtros; avance?: bool
           {slider(f.max, 100, f.setMax, "Avance máximo, control deslizante")}
         </fieldset>
       )}
-      {f.activo && <button type="button" onClick={f.limpiar} className="h-11 md:h-9 min-h-0 rounded-full border border-slate-300 bg-papel px-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">Limpiar ×</button>}
+      {f.activo && <button type="button" onClick={f.limpiar} className="btn btn-fantasma">Limpiar ×</button>}
       {f.mensaje && <p id={`${id}-msg`} role="alert" className="w-full text-sm text-red-700">{f.mensaje}</p>}
     </>
   );

@@ -32,8 +32,8 @@ interface Combustible {
 }
 const fmt = (n: number) => n.toLocaleString("es-CL", { maximumFractionDigits: 2 });
 
-const btn = "!min-h-0 px-3 py-2 rounded-md border border-slate-300 bg-papel hover:bg-slate-100 text-slate-800 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-default";
-const btnPrimario = "!min-h-0 px-3 py-2 rounded-md bg-blue-900 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default";
+const btn = "btn btn-secundario";
+const btnPrimario = "btn btn-primario";
 
 export default function TarifasPage() {
   const [tarifas, setTarifas] = useState<Tarifa[]>([]);

@@ -23,8 +23,8 @@ export default function Paginador({ total, hayMas, enPagina, pagina, porPagina, 
     }
   }
 
-  const boton = "!min-h-0 h-9 min-w-9 px-3 rounded-md border text-sm font-semibold transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:!outline-[#c27c1e]";
-  const neutro = "border-slate-300 bg-white text-slate-800 hover:bg-papel";
+  const boton = "segmento";
+  const neutro = "";
   return (
     <nav aria-label="Paginación" className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-300 text-sm text-slate-700 tabular-nums">
       <div className="flex items-center gap-3">
@@ -41,9 +41,9 @@ export default function Paginador({ total, hayMas, enPagina, pagina, porPagina, 
       </div>
       {hayNav && (
         <div className="flex items-center gap-1 sm:hidden">
-          <button type="button" onClick={() => onPagina(actual - 1)} disabled={actual === 1} className={`${boton} ${neutro} !h-11 !min-w-11`} aria-label="Página anterior">‹</button>
+          <button type="button" onClick={() => onPagina(actual - 1)} disabled={actual === 1} className={`${boton} ${neutro}`} aria-label="Página anterior">‹</button>
           <span className="px-2 font-semibold text-slate-900" aria-label={conocido ? `Página ${actual} de ${paginas}` : `Página ${actual}`}>{conocido ? `${actual} / ${paginas}` : actual}</span>
-          <button type="button" onClick={() => onPagina(actual + 1)} disabled={!haySiguiente} className={`${boton} ${neutro} !h-11 !min-w-11`} aria-label="Página siguiente">›</button>
+          <button type="button" onClick={() => onPagina(actual + 1)} disabled={!haySiguiente} className={`${boton} ${neutro}`} aria-label="Página siguiente">›</button>
         </div>
       )}
       {hayNav && (
@@ -54,7 +54,7 @@ export default function Paginador({ total, hayMas, enPagina, pagina, porPagina, 
               <span key={`e${i}`} className="px-1 text-slate-500" aria-hidden>…</span>
             ) : (
               <button key={n} type="button" onClick={() => onPagina(n)} aria-current={n === actual ? "page" : undefined}
-                className={`${boton} ${n === actual ? "border-[#c27c1e] bg-[#c27c1e]/15 text-slate-900 border-b-2" : neutro}`}>{n}</button>
+                className={`${boton} ${n === actual ? "segmento-on" : neutro}`}>{n}</button>
             )
           ) : <span className="px-2 font-semibold text-slate-900" aria-current="page">Página {actual}</span>}
           <button type="button" onClick={() => onPagina(actual + 1)} disabled={!haySiguiente} className={`${boton} ${neutro}`} aria-label="Página siguiente">›</button>

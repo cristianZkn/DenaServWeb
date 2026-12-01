@@ -8,7 +8,6 @@ import Paginador from "@/components/Paginador";
 import TablaResponsiva from "@/components/TablaResponsiva";
 import { FilasCargando } from "@/components/Cargando";
 import { BTN_PRIMARIO, BTN_SECUNDARIO, ErrorLista } from "@/components/ControlesLista";
-import Resumen from "@/components/reportes/Resumen";
 import { useCarga } from "@/components/inicio/datos";
 import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
 import { parsePeriodo, toRango } from "@/lib/periodo";
@@ -113,7 +112,6 @@ function Reportes() {
     if (formato === "json") { q.set("pagina", String(pagina)); q.set("por_pagina", String(porPagina)); }
     return `/api/reportes/${tipo}/?${q}`;
   };
-  const urlResumen = `/api/dashboard/analisis/?${filtros(new URLSearchParams())}`;
 
   const exportar = async (formato: Formato) => {
     setExportando(formato);
@@ -167,7 +165,7 @@ function Reportes() {
               <label htmlFor="rp-buscar" className={campo}>Cliente o código</label>
               <input id="rp-buscar" type="search" value={texto} maxLength={60} onChange={(e) => { setTexto(e.target.value); setPagina(1); }} placeholder="Ej: González o COT-2026" />
             </div>
-            {(estado || texto) && <button type="button" onClick={() => { setEstado(""); setTexto(""); setPagina(1); }} className={BTN_SECUNDARIO}>Limpiar ×</button>}
+            {(estado || texto) && <button type="button" onClick={() => { setEstado(""); setTexto(""); setPagina(1); }} className="btn btn-fantasma">Limpiar ×</button>}
           </>
         )}
         <div className="ml-auto flex flex-wrap gap-2" role="group" aria-label="Exportar e imprimir">
@@ -182,7 +180,6 @@ function Reportes() {
 
       {error && <p role="alert" className="rounded-md border-l-4 border-red-500 bg-red-50 p-3 font-semibold text-red-800">{error}</p>}
 
-      <Resumen url={urlResumen} />
       <Tabla key={tipo} url={consulta("json")} tipo={tipo} pagina={pagina} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} />
       <p className="no-imprimir text-xs text-slate-500">El CSV usa «;» como separador de columnas y codificación UTF-8, y se abre directo en Excel. Cada descarga queda registrada con su nombre.</p>
     </div>

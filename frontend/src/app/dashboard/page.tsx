@@ -6,9 +6,10 @@ import { useSearchParams } from "next/navigation";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import FiltroPeriodo from "@/components/FiltroPeriodo";
 import { BTN_PRIMARIO, BTN_SECUNDARIO, ErrorLista } from "@/components/ControlesLista";
-import { Barras, Grafico, Lineas, entero, mesCorto, pesos, useMovil } from "@/components/graficos";
+import { Barras, Grafico, entero, mesCorto, pesos, useMovil } from "@/components/graficos";
 import Avance from "@/components/inicio/Avance";
 import Cifras from "@/components/inicio/Cifras";
+import Conteos, { type ConteoEstados } from "@/components/inicio/Conteos";
 import { FiltrosGrafico, useFiltros } from "@/components/inicio/Filtros";
 import { anioDe, conFiltros, estadoGrafico, useCarga, type Analisis } from "@/components/inicio/datos";
 import { parsePeriodo, toRango } from "@/lib/periodo";
@@ -29,6 +30,7 @@ function Inicio() {
   const fMes = useFiltros();
   const mes = useCarga<Analisis>(conFiltros(base, fMes.qs));
   const fTrim = useFiltros();
+  const conteo = useCarga<ConteoEstados>("/api/cotizaciones/estadisticas/");
   const tri = useCarga<Estadisticas>(conFiltros(`/api/cotizaciones/estadisticas/?anio=${anio}`, fTrim.qs));
 
   const sel = p.tipo === "trimestre" ? `${p.anio}-T${p.trimestre}` : null;
@@ -44,15 +46,14 @@ function Inicio() {
       <FiltroPeriodo />
 
       {kpi.estado === "error" && <ErrorLista texto={kpi.error || "No se pudieron cargar las cifras."} onReintentar={kpi.recargar} />}
+      {conteo.datos && <Conteos datos={conteo.datos} animar={conteo.cargas <= 1} />}
       {kpi.datos && <Cifras indicadores={kpi.datos.indicadores} animar={kpi.cargas <= 1} />}
 
-      <Grafico titulo="Venta neta y cobro por mes" descripcion="Por mes de creación de la cotización; la línea ámbar es el promedio."
-        estado={estadoGrafico(mes.estado, mes.datos !== null && meses.length === 0)} onReintentar={mes.recargar} alto={movil ? 340 : 300} tipo="linea"
+      <Grafico titulo="Venta neta y cobro por mes" descripcion="Por mes de creación de la cotización; cada mes muestra dos barras."
+        estado={estadoGrafico(mes.estado, mes.datos !== null && meses.length === 0)} onReintentar={mes.recargar} alto={movil ? Math.max(320, meses.length * 52 + 60) : 320} tipo="barras"
         filtros={<FiltrosGrafico f={fMes} />}
         tabla={{ columnas: ["Mes", "Cotizaciones", "Venta neta", "Cobrado"], filas: meses.map((m) => [mesCorto(m.mes), m.cotizaciones, pesos(m.neto), pesos(m.cobrado)]) }}>
-        {movil
-          ? <Barras datos={meses} claveX="mes" formatoX={mesCorto} series={SERIES_MES} formato={pesos} orientacion="horizontal" promedio />
-          : <Lineas datos={meses} claveX="mes" formatoX={mesCorto} series={SERIES_MES} formato={pesos} area promedio />}
+        <Barras datos={meses} claveX="mes" formatoX={mesCorto} series={SERIES_MES} formato={pesos} orientacion={movil ? "horizontal" : "vertical"} />
       </Grafico>
 
       <div className="grid gap-8 lg:grid-cols-2">

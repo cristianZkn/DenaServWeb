@@ -26,7 +26,7 @@ export default function Cifras({ indicadores, animar }: { indicadores: Indicador
             <p className="text-sm text-slate-600">{i.nombre}</p>
             <p className="text-xl font-extrabold text-slate-900 whitespace-nowrap" style={{ fontVariantNumeric: "tabular-nums" }}><Valor i={i} animar={animar} /></p>
             <button type="button" aria-expanded={abierto === i.clave} aria-controls={panel} onClick={() => setAbierto(abierto === i.clave ? null : i.clave)}
-              aria-label={`Cómo se calcula: ${i.nombre}`} className="min-h-11 md:min-h-8 text-xs font-semibold text-blue-800 underline-offset-2 hover:underline cursor-pointer">
+              aria-label={`Cómo se calcula: ${i.nombre}`} className="btn btn-fantasma">
               Cómo se calcula
             </button>
           </li>

@@ -241,7 +241,7 @@ function Proyectos() {
                     <Icono nombre={ICONO_ESTADO[c.estado as keyof typeof ICONO_ESTADO] ?? "ayuda"} className="h-3 w-3" />{etiquetaEstado(c.estado)}
                   </Insignia>
                   {c.tipo_proyecto !== "SOLO_RADIER" && (
-                    <button type="button" onClick={() => abrirVisita(c)} className="!min-h-11 md:!min-h-0 mt-1 block text-left text-xs font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-900 cursor-pointer"
+                    <button type="button" onClick={() => abrirVisita(c)} className="btn btn-secundario mt-1"
                       title="Medir el relleno de estabilizado tras la visita al terreno">
                       {c.nivelacion_modalidad ? (c.nivelacion_modalidad === "EMPRESA" ? "Estabilizado: lo pone la empresa" : "Estabilizado: lo compra el cliente") : "Medir estabilizado"}
                     </button>
@@ -253,7 +253,7 @@ function Proyectos() {
               <div className="flex flex-wrap items-center justify-end gap-2">
                 <button type="button" onClick={() => abrirGestionHitos(c)} className={BTN_SECUNDARIO}>Ver pagos</button>
                 <Link href={`/cotizacion/${c.token_publico}`} className={BTN_SECUNDARIO} title="Abrir la ficha que ve el cliente">Ficha del cliente</Link>
-                <Link href={`/dashboard/proyecto/${c.id}`} className="inline-flex !min-h-11 md:!min-h-9 items-center rounded-md bg-amber-400 px-4 text-sm font-bold text-blue-950 transition-colors hover:bg-amber-300">Administrar</Link>
+                <Link href={`/dashboard/proyecto/${c.id}`} className={BTN_PRIMARIO}>Administrar</Link>
               </div>
             )} />
           {visibles.length > 0 && <Paginador total={visibles.length} pagina={pag} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={[10, 20, 50]} />}
@@ -271,7 +271,7 @@ function Proyectos() {
                   Cubicación del estabilizado (polvo de roca) para la base del radier ({visita.superficie_m2} m²).
                 </p>
               </div>
-              <button onClick={() => setVisita(null)} className="text-slate-400 hover:text-slate-600 text-xl font-bold cursor-pointer">
+              <button onClick={() => setVisita(null)} aria-label="Cerrar" className="btn btn-icono btn-fantasma shrink-0">
                 <Icono nombre="cerrar" className="h-4 w-4 mx-auto" />
               </button>
             </div>
@@ -301,13 +301,13 @@ function Proyectos() {
               </p>
             </div>
             <div className="flex justify-end gap-2 pt-2 border-t">
-              <button onClick={() => setVisita(null)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-md text-sm cursor-pointer">
+              <button onClick={() => setVisita(null)} className="btn btn-secundario">
                 Cancelar
               </button>
               <button
                 onClick={guardarVisita}
                 disabled={guardandoVisita || !previa}
-                className="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-md text-sm disabled:opacity-50 cursor-pointer"
+                className="btn btn-primario"
               >
                 {guardandoVisita ? "Guardando..." : "Guardar"}
               </button>
@@ -331,7 +331,8 @@ function Proyectos() {
               </div>
               <button
                 onClick={() => setModalHitosAbierto(false)}
-                className="text-slate-400 hover:text-slate-600 text-xl font-bold cursor-pointer"
+                aria-label="Cerrar"
+                className="btn btn-icono btn-fantasma shrink-0"
               >
                 <Icono nombre="cerrar" className="h-4 w-4 mx-auto" />
               </button>
@@ -373,11 +374,7 @@ function Proyectos() {
                       </span>
                       <button
                         onClick={() => setPagando(hito)}
-                        className={`text-sm font-semibold px-3 py-2 rounded-md border transition cursor-pointer ${
-                          hito.estado === "PAGADO"
-                            ? "bg-white text-slate-700 hover:bg-slate-100 border-slate-300"
-                            : "bg-green-700 text-white hover:bg-green-800 border-green-700"
-                        }`}
+                        className={hito.estado === "PAGADO" ? BTN_SECUNDARIO : BTN_PRIMARIO}
                       >
                         {textoBotonPago(hito)}
                       </button>
@@ -390,7 +387,7 @@ function Proyectos() {
             <div className="flex justify-end pt-3 border-t">
               <button
                 onClick={() => setModalHitosAbierto(false)}
-                className="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold rounded-md text-sm cursor-pointer"
+                className={BTN_SECUNDARIO}
               >
                 Cerrar
               </button>

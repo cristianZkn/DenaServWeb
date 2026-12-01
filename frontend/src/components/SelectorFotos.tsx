@@ -23,7 +23,7 @@ export default function SelectorFotos({ existentes, nuevas, max, onAgregar, onQu
     }
   };
 
-  const quitar = "absolute top-1 right-1 bg-black/70 hover:bg-black text-white w-6 h-6 rounded-full text-sm leading-none cursor-pointer !min-h-0";
+  const quitar = "btn btn-icono absolute top-1 right-1 !border-0 !bg-black/70 text-white hover:!bg-black";
   return (
     <div>
       <label className="block text-base font-semibold text-slate-800 mb-1" htmlFor="sf-i">Fotos ({total} de {max})</label>

@@ -202,17 +202,17 @@ export default function PagoModal({
                     {r.usuario ? ` · registró ${r.usuario}` : ""}
                   </div>
                   {r.nota && <div className="text-sm text-slate-700">{r.nota}</div>}
-                  <div className="flex gap-4 text-sm font-semibold">
+                  <div className="flex flex-wrap items-center gap-2">
                     {r.tiene_comprobante ? (
-                      <button type="button" onClick={() => verComprobante(r)} className="!min-h-0 text-blue-800 hover:underline cursor-pointer">Ver comprobante</button>
+                      <button type="button" onClick={() => verComprobante(r)} className="btn btn-secundario">Ver comprobante</button>
                     ) : (
                       <span className="text-slate-400 font-normal">Sin comprobante</span>
                     )}
-                    <label className="!min-h-0 text-blue-800 hover:underline cursor-pointer">
+                    <label className="btn btn-secundario">
                       {r.tiene_comprobante ? "Reemplazar comprobante" : "Adjuntar comprobante"}
                       <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => { reemplazarComprobante(r, e.target.files?.[0]); e.target.value = ""; }} />
                     </label>
-                    <button type="button" onClick={() => anular(r)} className="!min-h-0 text-red-700 hover:underline cursor-pointer">Anular</button>
+                    <button type="button" onClick={() => anular(r)} className="btn btn-peligro">Anular</button>
                   </div>
                 </li>
               ))}
@@ -229,7 +229,7 @@ export default function PagoModal({
                 <input id="monto-pago" type="number" inputMode="numeric" min="1" max={pendiente} required value={monto}
                   onChange={(e) => setMonto(e.target.value)} onFocus={(e) => e.target.select()} placeholder="Ej.: 500000" />
                 <button type="button" onClick={() => setMonto(String(pendiente))}
-                  className="!min-h-0 whitespace-nowrap px-3 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-sm font-semibold cursor-pointer">
+                  className="btn btn-secundario">
                   Lo que falta
                 </button>
               </div>
@@ -263,8 +263,8 @@ export default function PagoModal({
             </div>
             {alerta}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-md bg-white border border-slate-300 hover:bg-slate-100 font-semibold cursor-pointer">Cerrar</button>
-              <button type="submit" disabled={guardando} className="px-5 py-2.5 rounded-md bg-green-700 hover:bg-green-800 text-white font-bold cursor-pointer disabled:opacity-50">
+              <button type="button" onClick={onClose} className="btn btn-secundario">Cerrar</button>
+              <button type="submit" disabled={guardando} className="btn btn-primario">
                 {guardando ? "Guardando..." : "Registrar pago"}
               </button>
             </div>
@@ -274,7 +274,7 @@ export default function PagoModal({
             <p className="text-green-800 bg-green-50 border border-green-200 rounded-md p-3 font-semibold">Este hito está pagado por completo.</p>
             {alerta}
             <div className="flex justify-end">
-              <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-md bg-slate-100 hover:bg-slate-200 font-semibold cursor-pointer">Cerrar</button>
+              <button type="button" onClick={onClose} className="btn btn-secundario">Cerrar</button>
             </div>
           </>
         )}

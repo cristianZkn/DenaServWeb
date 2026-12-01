@@ -70,7 +70,7 @@ function Dialogo({ titulo, mensaje, textoConfirmar, peligro, soloAviso, onCerrar
         {mensaje && <p id="dialogo-mensaje" className="mt-2 text-sm text-slate-600">{mensaje}</p>}
         <div className="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
           {!soloAviso && (
-            <button type="button" onClick={() => onCerrar(false)} className="px-4 h-11 sm:h-10 rounded-md border border-slate-300 bg-white hover:bg-papel text-slate-800 font-semibold cursor-pointer">
+            <button type="button" onClick={() => onCerrar(false)} className="btn btn-secundario">
               Cancelar
             </button>
           )}
@@ -78,9 +78,7 @@ function Dialogo({ titulo, mensaje, textoConfirmar, peligro, soloAviso, onCerrar
             ref={botonOk}
             type="button"
             onClick={() => onCerrar(true)}
-            className={`px-4 h-11 sm:h-10 rounded-md font-semibold text-white cursor-pointer ${
-              peligro ? "bg-red-700 hover:bg-red-800" : "bg-blue-900 hover:bg-blue-800"
-            }`}
+            className={`btn ${peligro ? "btn-peligro" : "btn-primario"}`}
           >
             {textoConfirmar || (soloAviso ? "Entendido" : peligro ? "Eliminar" : "Confirmar")}
           </button>

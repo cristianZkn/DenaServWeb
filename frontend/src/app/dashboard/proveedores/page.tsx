@@ -212,7 +212,7 @@ function Proveedores() {
             </label>
             <div className="flex gap-2 pt-1">
               <button type="submit" className={`${BTN_PRIMARIO} flex-1`}>{isEditing ? "Actualizar" : "Crear proveedor"}</button>
-              {isEditing && <button type="button" onClick={resetForm} className={`${BTN_SECUNDARIO} !min-h-11`}>Cancelar</button>}
+              {isEditing && <button type="button" onClick={resetForm} className={BTN_SECUNDARIO}>Cancelar</button>}
             </div>
           </form>
         </section>}

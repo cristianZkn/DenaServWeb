@@ -159,13 +159,13 @@ export default function BitacoraAvance({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={f} alt={`Foto nueva ${i + 1}`} className="w-full h-full object-cover" />
                     <button type="button" onClick={() => setFotos((p) => p.filter((_, k) => k !== i))} aria-label={`Quitar foto ${i + 1}`}
-                      className="absolute top-1 right-1 bg-black/70 text-white w-6 h-6 rounded-full text-sm leading-none cursor-pointer !min-h-0"><Icono nombre="cerrar" className="h-4 w-4 mx-auto" /></button>
+                      className="btn btn-icono absolute top-1 right-1 !border-0 !bg-black/70 text-white hover:!bg-black"><Icono nombre="cerrar" className="h-4 w-4 mx-auto" /></button>
                   </li>
                 ))}
               </ul>
             )}
           </div>
-          <button type="submit" className="px-6 py-3 rounded-md text-lg font-bold cursor-pointer disabled:opacity-50 bg-blue-900 text-white hover:bg-blue-800">
+          <button type="submit" className="btn btn-primario">
             {guardando ? "Guardando..." : "Registrar avance"}
           </button>
         </fieldset>
@@ -186,7 +186,7 @@ export default function BitacoraAvance({
                       {new Date(r.fecha).toLocaleDateString("es-CL")}{r.usuario ? ` · ${r.usuario}` : ""}
                     </div>
                   </div>
-                  <button type="button" onClick={() => eliminar(r)} className="!min-h-0 text-sm font-semibold text-red-700 hover:underline cursor-pointer">Eliminar</button>
+                  <button type="button" onClick={() => eliminar(r)} className="btn btn-peligro">Eliminar</button>
                 </div>
                 <p className="mt-2 text-base text-slate-800 whitespace-pre-line">{r.comentario}</p>
                 {r.fotos.length > 0 && (

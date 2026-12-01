@@ -9,8 +9,8 @@ import { RolContext, type Rol } from "@/lib/rol";
 import { useCierreConEsc } from "@/lib/useCierreConEsc";
 import Migas from "@/components/Migas";
 
-// Fuente solo del panel (el sitio público conserva la suya). Eje de ancho para los títulos expandidos.
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], display: "swap", variable: "--font-archivo" });
+// Fuente solo del panel (el sitio público conserva la suya), ancho normal.
+const archivo = Archivo({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap", variable: "--font-archivo" });
 
 const ico = (d: string) => (
   <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -200,11 +200,11 @@ export default function DashboardLayout({
             )}
           </div>
           <button onClick={handleLogout} title="Cerrar sesión" aria-label="Cerrar sesión"
-            className="w-full !min-h-0 border border-white/25 hover:bg-white/10 text-white text-sm py-2 rounded-md font-semibold transition cursor-pointer flex items-center justify-center gap-2">
+            className={`btn w-full !border-white/25 text-white hover:bg-white/10 ${colapsado ? "!px-0" : ""}`}>
             <Icono nombre="salir" className="h-4 w-4" /><span className={colapsado ? "hidden" : ""}>Cerrar sesión</span>
           </button>
           <button type="button" onClick={() => setManual(!colapsado)} aria-label={colapsado ? "Expandir menú" : "Minimizar menú"} title={colapsado ? "Expandir menú" : "Minimizar menú"}
-            className="flex w-full !min-h-0 items-center justify-center gap-2 rounded-md py-2 text-sm font-medium text-blue-100/80 hover:bg-white/10 hover:text-white transition cursor-pointer">
+            className={`btn w-full text-blue-100/80 hover:bg-white/10 hover:text-white ${colapsado ? "!px-0" : ""}`}>
             <Icono nombre={colapsado ? "chevron-der" : "chevron-izq"} className="h-4 w-4" />{!colapsado && "Minimizar"}
           </button>
         </div>
@@ -248,7 +248,7 @@ export default function DashboardLayout({
             className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[10px] bg-papel pb-[calc(1rem+env(safe-area-inset-bottom))]">
             <div className="flex items-center justify-between px-5 pt-4 pb-2">
               <p className="text-lg font-bold">Menú</p>
-              <button type="button" onClick={cerrarHoja} aria-label="Cerrar menú" className="!min-h-11 h-11 w-11 rounded-md text-slate-600 hover:bg-slate-100"><Icono nombre="cerrar" className="h-5 w-5 mx-auto" /></button>
+              <button type="button" onClick={cerrarHoja} aria-label="Cerrar menú" className="btn btn-icono btn-fantasma"><Icono nombre="cerrar" className="h-5 w-5" /></button>
             </div>
             <ul className="px-3">
               {menu.map((n) => (
@@ -264,7 +264,7 @@ export default function DashboardLayout({
               <Link href="/" target="_blank" className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-slate-700">Ver sitio público<Icono nombre="externo" className="h-3.5 w-3.5" /></Link>
               {rol === "ADMIN" && <a href="/api/docs" target="_blank" rel="noreferrer" className="flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium text-slate-700">Documentación de la API<Icono nombre="externo" className="h-3.5 w-3.5" /></a>}
               {userNombre && <p className="px-3 py-1 text-sm text-slate-600 truncate" title={userEmail}>{userNombre} · {rol === "ADMIN" ? "Admin" : "Operador"}</p>}
-              <button type="button" onClick={handleLogout} className="flex w-full !min-h-11 items-center gap-2 rounded-md px-3 text-sm font-semibold text-slate-800 hover:bg-slate-100"><Icono nombre="salir" className="h-4 w-4" />Cerrar sesión</button>
+              <button type="button" onClick={handleLogout} className="btn btn-secundario w-full"><Icono nombre="salir" className="h-4 w-4" />Cerrar sesión</button>
             </div>
           </div>
         </div>

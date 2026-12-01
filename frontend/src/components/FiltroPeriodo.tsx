@@ -4,8 +4,7 @@ import { Suspense, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ANIO_MAX, ANIO_MIN, etiquetaPeriodo, fechaValida, parsePeriodo, serializarPeriodo, toRango, type Periodo } from "@/lib/periodo";
 
-const base = "!min-h-11 md:!min-h-9 shrink-0 snap-start rounded-md border px-3 text-sm font-semibold cursor-pointer transition-colors";
-const claseBoton = (on: boolean) => `${base} ${on ? "border-blue-900 bg-blue-900 text-white" : "border-slate-300 bg-papel text-slate-700 hover:bg-slate-100"}`;
+const claseBoton = (on: boolean) => `segmento shrink-0 snap-start ${on ? "segmento-on" : ""}`;
 
 function Control() {
   const router = useRouter();
