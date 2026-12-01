@@ -1,9 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import Insignia from "@/components/Insignia";
+import Icono, { type NombreIcono } from "@/components/Icono";
+import Paginador from "@/components/Paginador";
+import TablaResponsiva from "@/components/TablaResponsiva";
+import { FilasCargando } from "@/components/Cargando";
+import { ErrorLista, ZonaLista } from "@/components/ControlesLista";
+import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
+import { useParamsUrl } from "@/lib/useParamsUrl";
 
 interface Registro {
   id: number;
@@ -26,108 +33,107 @@ const destino = (r: Registro): string | null => {
   return r.accion === "EXPORTAR" ? "/dashboard/reportes" : lista[r.entidad] ?? null;
 };
 
-const POR_PAGINA = 50;
+const OPCIONES = [20, 50, 100];
 const ENTIDADES: [string, string][] = [
   ["Cotizacion", "Cotizaciones"], ["HitoPago", "Hitos de pago"], ["DetalleRegistro", "Pagos registrados"], ["ObraEjecucion", "Obras"],
   ["BitacoraAvance", "Bitácora"], ["Proveedor", "Proveedores"], ["CatalogoTipo", "Materiales"], ["Usuario", "Usuarios"],
   ["PortafolioProyecto", "Portafolio"], ["CasaCatalogo", "Catálogo de casas"], ["Tarifa", "Tarifas"], ["ContratoNotarial", "Contratos"],
 ];
-const ACCIONES = { CREAR: { texto: "Creó", tono: "verde" }, MODIFICAR: { texto: "Modificó", tono: "azul" }, ELIMINAR: { texto: "Eliminó", tono: "rojo" }, EXPORTAR: { texto: "Exportó", tono: "ambar" } } as const;
+const ACCIONES: Record<Registro["accion"], { texto: string; tono: "verde" | "azul" | "rojo" | "ambar"; icono: NombreIcono }> = {
+  CREAR: { texto: "Creó", tono: "verde", icono: "mas" }, MODIFICAR: { texto: "Modificó", tono: "azul", icono: "lapiz" },
+  ELIMINAR: { texto: "Eliminó", tono: "rojo", icono: "cerrar" }, EXPORTAR: { texto: "Exportó", tono: "ambar", icono: "externo" },
+};
 const nombreEntidad = (e: string) => ENTIDADES.find(([k]) => k === e)?.[1] ?? e;
 
 /** Historial de cambios del sistema (solo Admin): quién creó, modificó o eliminó qué, y cuándo. */
 export default function AuditoriaPage() {
+  return <Suspense fallback={<FilasCargando />}><Auditoria /></Suspense>;
+}
+
+function Auditoria() {
+  const { params, escribir } = useParamsUrl();
+  const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl(OPCIONES, 50);
+  const entidad = params.get("entidad") ?? "";
+  const accion = params.get("accion") ?? "";
   const [registros, setRegistros] = useState<Registro[]>([]);
-  const [entidad, setEntidad] = useState("");
-  const [accion, setAccion] = useState("");
   const [hayMas, setHayMas] = useState(false);
   const [cargando, setCargando] = useState(true);
+  const [listo, setListo] = useState(false);
   const [error, setError] = useState("");
 
-  const cargar = useCallback(async (desde: number) => {
+  const cargar = useCallback(async () => {
     setCargando(true);
     setError("");
-    const q = new URLSearchParams({ limite: String(POR_PAGINA), desde: String(desde) });
+    // Se pide una fila de más para saber si existe una página siguiente (el servidor no informa el total).
+    const q = new URLSearchParams({ limite: String(porPagina + 1), desde: String((pagina - 1) * porPagina) });
     if (entidad) q.set("entidad", entidad);
     if (accion) q.set("accion", accion);
     try {
       const r = await fetch(`/api/auditoria/?${q}`);
       if (!r.ok) throw new Error();
       const datos: Registro[] = await r.json();
-      setRegistros((previos) => (desde ? [...previos, ...datos] : datos));
-      setHayMas(datos.length === POR_PAGINA);
+      setHayMas(datos.length > porPagina);
+      setRegistros(datos.slice(0, porPagina));
+      setListo(true);
     } catch {
       setError("No se pudo cargar el historial de cambios.");
     } finally {
       setCargando(false);
     }
-  }, [entidad, accion]);
+  }, [entidad, accion, pagina, porPagina]);
 
   useEffect(() => {
-    void Promise.resolve().then(() => cargar(0));
+    void Promise.resolve().then(cargar);
   }, [cargar]);
 
+  const filtrado = entidad !== "" || accion !== "";
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <EncabezadoPagina icono="documento" titulo="Auditoría" descripcion="Quién creó, modificó o eliminó información del sistema, y cuándo." />
-      <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="flex flex-wrap items-end gap-3 p-4 border-b border-slate-100">
-          <div>
-            <label htmlFor="au-entidad" className="block text-sm font-semibold text-slate-700 mb-1">Qué se cambió</label>
-            <select id="au-entidad" value={entidad} onChange={(e) => setEntidad(e.target.value)}>
-              <option value="">Todo</option>
-              {ENTIDADES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="au-accion" className="block text-sm font-semibold text-slate-700 mb-1">Acción</label>
-            <select id="au-accion" value={accion} onChange={(e) => setAccion(e.target.value)}>
-              <option value="">Todas</option>
-              {Object.entries(ACCIONES).map(([k, a]) => <option key={k} value={k}>{a.texto}</option>)}
-            </select>
-          </div>
+
+      <div className="flex flex-wrap items-end gap-3">
+        <div>
+          <label htmlFor="au-entidad" className="mb-1 block text-sm font-semibold text-slate-700">Qué se cambió</label>
+          <select id="au-entidad" value={entidad} onChange={(e) => escribir({ entidad: e.target.value || null, pagina: null })} >
+            <option value="">Todo</option>
+            {ENTIDADES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+          </select>
         </div>
-        {error && <p role="alert" className="m-4 rounded-md border-l-4 border-red-500 bg-red-50 p-3 font-semibold text-red-800">{error}</p>}
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left border-collapse">
-            <caption className="sr-only">Historial de cambios, del más reciente al más antiguo</caption>
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
-                <th scope="col" className="px-4 py-3">Fecha</th>
-                <th scope="col" className="px-4 py-3">Usuario</th>
-                <th scope="col" className="px-4 py-3">Acción</th>
-                <th scope="col" className="px-4 py-3">Detalle</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {registros.length === 0 && !cargando && <tr><td colSpan={4} className="p-8 text-center text-slate-500">No hay cambios registrados con ese filtro.</td></tr>}
-              {registros.map((r) => (
-                <tr key={r.id} className="hover:bg-slate-50 align-top">
-                  <td className="px-4 py-2.5 text-sm tabular-nums whitespace-nowrap">{new Date(r.fecha).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" })}</td>
-                  <td className="px-4 py-2.5 font-semibold text-slate-900">{r.usuario_nombre}</td>
-                  <td className="px-4 py-2.5"><Insignia tono={ACCIONES[r.accion].tono}>{ACCIONES[r.accion].texto}</Insignia></td>
-                  <td className="px-4 py-2.5 text-sm">
-                    {destino(r) && r.accion !== "ELIMINAR" ? (
-                      <Link href={destino(r)!} className="font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-900">
-                        {nombreEntidad(r.entidad)}{r.accion === "EXPORTAR" ? "" : ` n.º ${r.entidad_id}`} — ver
-                      </Link>
-                    ) : (
-                      <span className="font-semibold text-slate-800">{nombreEntidad(r.entidad)}{r.accion === "EXPORTAR" ? "" : ` n.º ${r.entidad_id}`}</span>
-                    )}
-                    <span className="block text-slate-500 break-words">{r.detalle}</span>
-                  </td>
-                </tr>
-              ))}
-              {cargando && <tr><td colSpan={4} className="p-6 text-center text-slate-500">Cargando…</td></tr>}
-            </tbody>
-          </table>
+        <div>
+          <label htmlFor="au-accion" className="mb-1 block text-sm font-semibold text-slate-700">Acción</label>
+          <select id="au-accion" value={accion} onChange={(e) => escribir({ accion: e.target.value || null, pagina: null })} >
+            <option value="">Todas</option>
+            {Object.entries(ACCIONES).map(([k, a]) => <option key={k} value={k}>{a.texto}</option>)}
+          </select>
         </div>
-        {hayMas && !cargando && (
-          <div className="p-4 text-center border-t border-slate-100">
-            <button type="button" onClick={() => cargar(registros.length)} className="font-semibold text-blue-800 border border-blue-200 hover:bg-blue-50 px-5 h-11 rounded-lg cursor-pointer">Ver más cambios</button>
-          </div>
-        )}
-      </section>
+      </div>
+
+      {error && <ErrorLista texto={error} onReintentar={cargar} />}
+      {!listo && !error ? <FilasCargando columnas={4} /> : listo && (
+        <ZonaLista recargando={cargando}>
+          <TablaResponsiva<Registro> leyenda="Historial de cambios, del más reciente al más antiguo" filas={registros} claveFila={(r) => r.id}
+            vacio={<p className="py-8 text-center text-slate-600">{filtrado ? "No hay cambios registrados con ese filtro." : "Aún no hay cambios registrados."}</p>}
+            columnas={[
+              { clave: "fecha", titulo: "Fecha", principal: true, render: (r) => new Date(r.fecha).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }) },
+              { clave: "usuario_nombre", titulo: "Usuario" },
+              { clave: "accion", titulo: "Acción", render: (r) => <Insignia tono={ACCIONES[r.accion].tono}><Icono nombre={ACCIONES[r.accion].icono} className="h-3 w-3" />{ACCIONES[r.accion].texto}</Insignia> },
+              { clave: "detalle", titulo: "Detalle", render: (r) => (
+                <span className="font-normal">
+                  {destino(r) && r.accion !== "ELIMINAR" ? (
+                    <Link href={destino(r)!} className="font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-900">
+                      {nombreEntidad(r.entidad)}{r.accion === "EXPORTAR" ? "" : ` n.º ${r.entidad_id}`}: ver
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-slate-800">{nombreEntidad(r.entidad)}{r.accion === "EXPORTAR" ? "" : ` n.º ${r.entidad_id}`}</span>
+                  )}
+                  <span className="block break-words text-slate-600">{r.detalle}</span>
+                </span>
+              ) },
+            ]} />
+          {registros.length > 0 && <Paginador hayMas={hayMas} enPagina={registros.length} pagina={pagina} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={OPCIONES} />}
+        </ZonaLista>
+      )}
     </div>
   );
 }

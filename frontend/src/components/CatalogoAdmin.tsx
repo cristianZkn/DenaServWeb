@@ -69,13 +69,13 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
   return (
     <div className="space-y-4">
       {dialogo}
-      <div className="flex flex-wrap items-center gap-3 rounded-xl bg-blue-50 border border-blue-100 p-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-md bg-papel border border-slate-300 p-4">
         <p className="mr-auto text-blue-900 max-w-2xl">
           {casas.length === 0
             ? "Mientras no agregue casas aquí, la página pública muestra modelos de ejemplo. Agregue las casas prediseñadas reales de la empresa para reemplazarlos."
             : "Estas casas son las que se muestran en la sección «Catálogo» de la página pública, en el orden indicado."}
         </p>
-        {admin && <button onClick={() => setEditando("nueva")} className="bg-blue-900 hover:bg-blue-800 text-white font-semibold px-5 h-11 rounded-lg shadow-sm cursor-pointer whitespace-nowrap">
+        {admin && <button onClick={() => setEditando("nueva")} className="bg-blue-900 hover:bg-blue-800 text-white font-semibold px-5 h-11 rounded-md cursor-pointer whitespace-nowrap">
           + Agregar casa al catálogo
         </button>}
       </div>
@@ -87,7 +87,7 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
           <h2 className="text-lg font-bold text-slate-900 mb-3">Así se ve hoy en la página pública (modelos de ejemplo)</h2>
           <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 opacity-70">
             {MODELOS.map((m) => (
-              <li key={m.id} className="rounded-xl border border-dashed border-slate-300 bg-white p-4">
+              <li key={m.id} className="rounded-md border border-dashed border-slate-300 bg-white p-4">
                 <p className="font-bold text-slate-800">{m.nombre}</p>
                 <p className="text-sm text-slate-500">{m.personalizado ? "A medida" : `${m.m2} m² · ${m.dormitorios} dorm. · ${m.banos} baño(s)`}</p>
               </li>
@@ -97,7 +97,7 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {casas.map((c) => (
-            <article key={c.id} className="group bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col hover:shadow-lg hover:-translate-y-0.5 transition duration-300">
+            <article key={c.id} className="group bg-white rounded-md border border-slate-200 overflow-hidden flex flex-col transition-colors">
               <div className="relative h-44 bg-slate-200 overflow-hidden">
                 {c.imagenes[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -105,7 +105,7 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
                 ) : (
                   <div className="absolute inset-0 flex items-center justify-center text-slate-500 text-sm">Sin fotos (se usará una ilustración)</div>
                 )}
-                {c.etiqueta && <span className="absolute top-2 left-2 rounded-full bg-amber-400 text-blue-950 text-xs font-black px-2.5 py-0.5 shadow">{c.etiqueta}</span>}
+                {c.etiqueta && <span className="absolute top-2 left-2 rounded-full bg-amber-400 text-blue-950 text-xs font-black px-2.5 py-0.5">{c.etiqueta}</span>}
                 <span className="absolute top-2 right-2 bg-black/60 text-white text-xs font-semibold px-2 py-0.5 rounded">Posición {c.orden}</span>
               </div>
               <div className="p-4 flex-1 flex flex-col gap-2">
@@ -115,9 +115,9 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
                   {c.publicado ? "Visible en la web" : "Oculta"}
                 </span>
                 <div className="mt-auto pt-3 flex flex-wrap gap-2">
-                  {admin && <button onClick={() => setEditando(c)} className="px-3 py-1.5 rounded-lg border border-blue-200 text-blue-800 font-semibold hover:bg-blue-50 cursor-pointer">Editar</button>}
-                  <button onClick={() => alternar(c)} className="px-3 py-1.5 rounded-lg border border-slate-300 font-semibold hover:bg-slate-50 cursor-pointer">{c.publicado ? "Ocultar" : "Publicar"}</button>
-                  {admin && <button onClick={() => eliminar(c)} className="px-3 py-1.5 rounded-lg text-red-700 font-semibold hover:bg-red-50 cursor-pointer">Eliminar</button>}
+                  {admin && <button onClick={() => setEditando(c)} className="px-3 py-1.5 rounded-md border border-blue-200 text-blue-800 font-semibold hover:bg-blue-50 cursor-pointer">Editar</button>}
+                  <button onClick={() => alternar(c)} className="px-3 py-1.5 rounded-md border border-slate-300 font-semibold hover:bg-slate-50 cursor-pointer">{c.publicado ? "Ocultar" : "Publicar"}</button>
+                  {admin && <button onClick={() => eliminar(c)} className="px-3 py-1.5 rounded-md text-red-700 font-semibold hover:bg-red-50 cursor-pointer">Eliminar</button>}
                 </div>
               </div>
             </article>
@@ -194,7 +194,7 @@ function FormularioCasa({ casa, siguienteOrden, onCerrar, onGuardado }: { casa: 
   const lbl = "block text-base font-semibold text-slate-800 mb-1";
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="cc-titulo">
-      <form onSubmit={guardar} className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl p-4 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+      <form onSubmit={guardar} className="bg-white rounded-[10px] shadow-lg w-full max-w-2xl p-4 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
         <h2 id="cc-titulo" className="text-xl font-bold text-slate-900">{casa ? "Editar casa del catálogo" : "Agregar casa al catálogo"}</h2>
         {error && <div role="alert" className="bg-red-50 border-l-4 border-red-500 text-red-800 p-3 rounded-r-md text-sm font-semibold">{error}</div>}
 
@@ -225,7 +225,7 @@ function FormularioCasa({ casa, siguienteOrden, onCerrar, onGuardado }: { casa: 
 
         <div>
           <label className={lbl} htmlFor="cc-r">Descripción</label>
-          <textarea id="cc-r" rows={3} maxLength={600} value={resumen} onChange={(e) => setResumen(e.target.value)} className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg" placeholder="Cuente en pocas líneas cómo es esta casa." />
+          <textarea id="cc-r" rows={3} maxLength={600} value={resumen} onChange={(e) => setResumen(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-md" placeholder="Cuente en pocas líneas cómo es esta casa." />
         </div>
         <div>
           <label className={lbl} htmlFor="cc-i">Ideal para</label>
@@ -233,7 +233,7 @@ function FormularioCasa({ casa, siguienteOrden, onCerrar, onGuardado }: { casa: 
         </div>
         <div>
           <label className={lbl} htmlFor="cc-x">Qué incluye (una característica por línea, hasta {MAX_INCLUYE})</label>
-          <textarea id="cc-x" rows={4} value={incluye} onChange={(e) => setIncluye(e.target.value)} className="w-full px-3 py-2 border-2 border-slate-300 rounded-lg" placeholder={"Cubierta de zinc\nVentanas de aluminio\nRevestimiento a elección"} />
+          <textarea id="cc-x" rows={4} value={incluye} onChange={(e) => setIncluye(e.target.value)} className="w-full px-3 py-2 border border-slate-300 rounded-md" placeholder={"Cubierta de zinc\nVentanas de aluminio\nRevestimiento a elección"} />
         </div>
 
         <SelectorFotos existentes={existentes} nuevas={nuevas} max={MAX_FOTOS} onError={setError}
@@ -254,8 +254,8 @@ function FormularioCasa({ casa, siguienteOrden, onCerrar, onGuardado }: { casa: 
         </div>
 
         <div className="flex justify-end gap-2 pt-2 border-t">
-          <button type="button" onClick={onCerrar} className="px-5 h-11 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">Cancelar</button>
-          <button type="submit" disabled={guardando} className="px-6 h-11 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-lg disabled:opacity-60 cursor-pointer">
+          <button type="button" onClick={onCerrar} className="px-5 h-11 bg-slate-100 hover:bg-slate-200 rounded-md cursor-pointer">Cancelar</button>
+          <button type="submit" disabled={guardando} className="px-6 h-11 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-md disabled:opacity-60 cursor-pointer">
             {guardando ? "Guardando…" : "Guardar casa"}
           </button>
         </div>

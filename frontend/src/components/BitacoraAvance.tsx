@@ -124,7 +124,7 @@ export default function BitacoraAvance({
   return (
     <div className="space-y-6">
       {dialogo}
-      <form onSubmit={guardar} className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+      <form onSubmit={guardar} className="border-t border-slate-300 pt-4 space-y-4">
         <div>
           <h3 className="text-2xl font-black">Registrar avance de obra</h3>
           <p className="text-base text-slate-600 mt-1">
@@ -155,7 +155,7 @@ export default function BitacoraAvance({
             {fotos.length > 0 && (
               <ul className="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-3">
                 {fotos.map((f, i) => (
-                  <li key={i} className="relative h-20 rounded-lg overflow-hidden bg-slate-200">
+                  <li key={i} className="relative h-20 rounded-md overflow-hidden bg-slate-200">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={f} alt={`Foto nueva ${i + 1}`} className="w-full h-full object-cover" />
                     <button type="button" onClick={() => setFotos((p) => p.filter((_, k) => k !== i))} aria-label={`Quitar foto ${i + 1}`}
@@ -165,20 +165,20 @@ export default function BitacoraAvance({
               </ul>
             )}
           </div>
-          <button type="submit" className="px-6 py-3 rounded-xl text-lg font-bold shadow cursor-pointer disabled:opacity-50 bg-blue-900 text-white hover:bg-blue-800">
+          <button type="submit" className="px-6 py-3 rounded-md text-lg font-bold cursor-pointer disabled:opacity-50 bg-blue-900 text-white hover:bg-blue-800">
             {guardando ? "Guardando..." : "Registrar avance"}
           </button>
         </fieldset>
       </form>
 
-      <section className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4" aria-labelledby="hist-bit">
+      <section className="border-t border-slate-300 pt-4 space-y-4" aria-labelledby="hist-bit">
         <h3 id="hist-bit" className="text-2xl font-black">Historial de la bitácora ({registros.length})</h3>
         {registros.length === 0 ? (
           <p className="text-base text-slate-500">Aún no hay registros de avance.</p>
         ) : (
           <ol className="space-y-4">
             {registros.map((r) => (
-              <li key={r.id} className="border border-slate-200 rounded-xl p-4">
+              <li key={r.id} className="border border-slate-300 rounded-md p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <span className="inline-block px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-900 font-extrabold text-sm">{r.porcentaje} % de obra</span>
@@ -192,7 +192,7 @@ export default function BitacoraAvance({
                 {r.fotos.length > 0 && (
                   <ul className="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-3">
                     {r.fotos.map((f, i) => (
-                      <li key={f} className="h-20 rounded-lg overflow-hidden bg-slate-200"><FotoPrivada url={f} alt={`Foto ${i + 1} del registro`} /></li>
+                      <li key={f} className="h-20 rounded-md overflow-hidden bg-slate-200"><FotoPrivada url={f} alt={`Foto ${i + 1} del registro`} /></li>
                     ))}
                   </ul>
                 )}

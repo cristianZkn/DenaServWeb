@@ -13,7 +13,7 @@ export default function TarifasCotizacion({ ajustes, vigentes, valores, onCambia
   const cuantas = ajustes.filter(personalizada).length;
 
   return (
-    <details className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 sm:p-5" open={cuantas > 0}>
+    <details className="border-t border-slate-300 pt-4" open={cuantas > 0}>
       <summary className="cursor-pointer text-base sm:text-lg font-bold text-slate-800 flex flex-wrap items-center gap-2">
         Ajustar tarifas de esta cotización <span className="text-sm font-semibold text-slate-500">(opcional)</span>
         {cuantas > 0 && <span className="rounded-full bg-amber-100 text-amber-800 ring-1 ring-inset ring-amber-200 px-2.5 py-0.5 text-xs font-bold">{cuantas} personalizada{cuantas === 1 ? "" : "s"}</span>}
@@ -28,7 +28,7 @@ export default function TarifasCotizacion({ ajustes, vigentes, valores, onCambia
           const propia = personalizada(a);
           const id = `ajuste-${a.clave}`;
           return (
-            <div key={a.clave} className={`rounded-lg border p-3 ${propia ? "border-amber-300 bg-amber-50/60" : "border-slate-200 bg-white"}`}>
+            <div key={a.clave} className={`rounded-md border p-3 ${propia ? "border-[#c27c1e] bg-[#c27c1e]/10" : "border-slate-200 bg-white"}`}>
               <label htmlFor={id} className="block text-sm font-bold text-slate-800">{a.etiqueta}</label>
               <p className="text-xs text-slate-500 mb-2">{a.ayuda}</p>
               <div className="flex items-center gap-2">
@@ -36,7 +36,7 @@ export default function TarifasCotizacion({ ajustes, vigentes, valores, onCambia
                   value={valores[a.clave] ?? ""} placeholder={vigentes[a.clave] !== undefined ? String(vigentes[a.clave]) : "—"}
                   onFocus={(e) => e.target.select()} onWheel={(e) => (e.target as HTMLInputElement).blur()}
                   onChange={(e) => onCambiar(a.clave, e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined}
-                  className="!w-32 !min-h-0 h-10 px-2 border-2 border-slate-300 rounded-lg" />
+                  className="!w-32 !min-h-0 h-10 px-2 border border-slate-300 rounded-md" />
                 <span className="text-sm text-slate-500">{a.unidad}</span>
               </div>
               <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">

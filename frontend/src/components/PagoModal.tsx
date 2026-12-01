@@ -171,13 +171,13 @@ export default function PagoModal({
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-[60]" role="dialog" aria-modal="true" aria-labelledby="pago-titulo">
       {dialogo}
-      <div className="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 space-y-5 border border-slate-200">
+      <div className="bg-white rounded-[10px] shadow-lg max-w-lg w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 space-y-5 border border-slate-200">
         <div>
           <h2 id="pago-titulo" className="text-xl font-black text-slate-900">Pagos del hito</h2>
           <p className="text-slate-600 mt-1">{NOMBRE_HITO[actual.fase] || actual.fase}</p>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
             {resumen.map(([k, v, c]) => (
-              <div key={k} className="bg-slate-50 border border-slate-200 rounded-xl py-2">
+              <div key={k} className="bg-slate-50 border border-slate-200 rounded-md py-2">
                 <dt className="text-xs font-semibold text-slate-500">{k}</dt>
                 <dd className={`text-lg font-black tabular-nums ${c}`}>{v}</dd>
               </div>
@@ -188,9 +188,9 @@ export default function PagoModal({
         <section aria-labelledby="hist-pagos">
           <h3 id="hist-pagos" className="text-lg font-bold text-slate-800 mb-2">Historial de pagos ({registros.length})</h3>
           {registros.length === 0 ? (
-            <p className="text-slate-500 text-sm bg-slate-50 border border-dashed border-slate-300 rounded-xl p-4">Aún no hay pagos registrados en este hito.</p>
+            <p className="text-slate-500 text-sm bg-slate-50 border border-dashed border-slate-300 rounded-md p-4">Aún no hay pagos registrados en este hito.</p>
           ) : (
-            <ul className="divide-y divide-slate-200 border border-slate-200 rounded-xl">
+            <ul className="divide-y divide-slate-200 border border-slate-200 rounded-md">
               {registros.map((r) => (
                 <li key={r.id} className="p-3 space-y-1">
                   <div className="flex items-baseline justify-between gap-3">
@@ -221,7 +221,7 @@ export default function PagoModal({
         </section>
 
         {pendiente > 0 ? (
-          <form onSubmit={registrar} className="space-y-4 bg-slate-50 border border-slate-200 rounded-xl p-4">
+          <form onSubmit={registrar} className="space-y-4 bg-slate-50 border border-slate-200 rounded-md p-4">
             <h3 className="text-lg font-bold text-slate-800">Registrar un pago</h3>
             <div>
               <label htmlFor="monto-pago" className={etiqueta}>¿Cuánto se pagó? ($) *</label>
@@ -229,7 +229,7 @@ export default function PagoModal({
                 <input id="monto-pago" type="number" inputMode="numeric" min="1" max={pendiente} required value={monto}
                   onChange={(e) => setMonto(e.target.value)} onFocus={(e) => e.target.select()} placeholder="Ej.: 500000" />
                 <button type="button" onClick={() => setMonto(String(pendiente))}
-                  className="!min-h-0 whitespace-nowrap px-3 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-sm font-semibold cursor-pointer">
+                  className="!min-h-0 whitespace-nowrap px-3 rounded-md border border-slate-300 bg-white hover:bg-slate-100 text-sm font-semibold cursor-pointer">
                   Lo que falta
                 </button>
               </div>
@@ -263,18 +263,18 @@ export default function PagoModal({
             </div>
             {alerta}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 font-semibold cursor-pointer">Cerrar</button>
-              <button type="submit" disabled={guardando} className="px-5 py-2.5 rounded-lg bg-green-700 hover:bg-green-800 text-white font-bold cursor-pointer disabled:opacity-50">
+              <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-md bg-white border border-slate-300 hover:bg-slate-100 font-semibold cursor-pointer">Cerrar</button>
+              <button type="submit" disabled={guardando} className="px-5 py-2.5 rounded-md bg-green-700 hover:bg-green-800 text-white font-bold cursor-pointer disabled:opacity-50">
                 {guardando ? "Guardando..." : "Registrar pago"}
               </button>
             </div>
           </form>
         ) : (
           <>
-            <p className="text-green-800 bg-green-50 border border-green-200 rounded-xl p-3 font-semibold">Este hito está pagado por completo.</p>
+            <p className="text-green-800 bg-green-50 border border-green-200 rounded-md p-3 font-semibold">Este hito está pagado por completo.</p>
             {alerta}
             <div className="flex justify-end">
-              <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 font-semibold cursor-pointer">Cerrar</button>
+              <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-md bg-slate-100 hover:bg-slate-200 font-semibold cursor-pointer">Cerrar</button>
             </div>
           </>
         )}

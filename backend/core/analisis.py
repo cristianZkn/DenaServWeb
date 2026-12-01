@@ -6,11 +6,20 @@ def _pct(a, b):
     return round(float(a) * 100 / float(b), 1) if b else 0
 
 
-def analisis(desde=None, hasta=None, estado=None):
+def analisis(desde=None, hasta=None, estado=None, buscar=None, pct_min=None, pct_max=None):
     desde, hasta = _rango(desde, hasta)
     donde, p = ["fecha_local BETWEEN %s AND %s"], [desde, hasta]
     if estado:
         donde.append("estado = %s"), p.append(estado)
+    if buscar:
+        # % y _ del usuario son literales, no comodines (mismo criterio que icontains del ORM).
+        literal = buscar.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        donde.append("(cliente_nombre ILIKE %s OR codigo_cotizacion ILIKE %s)"), p.extend([f"%{literal}%"] * 2)
+    # avance = % de obra de la ficha (0 si la cotización aún no tiene obra); el rango lo compara tal cual, así 0..N incluye las sin obra.
+    if pct_min is not None:
+        donde.append("avance >= %s"), p.append(pct_min)
+    if pct_max is not None:
+        donde.append("avance <= %s"), p.append(pct_max)
     where = " AND ".join(donde)
     n, concretadas, venta, neto, ganancia, cobrado, venta_conc = _consultar(
         "SELECT COUNT(*), COUNT(*) FILTER (WHERE estado <> 'BORRADOR'), COALESCE(SUM(costo_total), 0), "

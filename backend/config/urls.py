@@ -50,7 +50,8 @@ def datos_invalidos(request, exc):
                  "telefono": "Teléfono", "email": "Correo", "rut_empresa": "RUT de la empresa", "razon_social": "Razón social",
                  "descuento_pct": "Descuento", "m2_vigas_vista": "Metros con vigas", "nombre": "Nombre", "unidad_medida": "Unidad", "categoria": "Categoría",
                  "precio_base_unitario": "Precio", "fuente_url": "Dirección de la ficha", "comentario": "Comentario", "porcentaje": "Avance", "titulo": "Título",
-                 "monto": "Monto", "metodo": "Método de pago", "desde": "Fecha desde", "hasta": "Fecha hasta"}
+                 "monto": "Monto", "metodo": "Método de pago", "desde": "Fecha desde", "hasta": "Fecha hasta",
+                 "buscar": "Búsqueda", "pct_min": "Avance mínimo", "pct_max": "Avance máximo"}
     # Mensajes de validación de los límites numéricos y de largo, en español (los de Pydantic vienen en inglés).
     traduccion = {"greater_than": "debe ser mayor que {gt}", "greater_than_equal": "no puede ser menor que {ge}", "less_than": "debe ser menor que {lt}",
                   "less_than_equal": "no puede ser mayor que {le}", "missing": "es obligatorio", "string_too_short": "debe tener al menos {min_length} caracteres",

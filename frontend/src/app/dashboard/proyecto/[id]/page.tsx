@@ -4,7 +4,7 @@ import Icono from "@/components/Icono";
 import { useDialogo } from "@/components/ConfirmDialog";
 import { urlSegura } from "@/lib/url";
 
-import { use, useCallback, useEffect, useState } from "react";
+import { Suspense, use, useCallback, useEffect, useRef, useState } from "react";
 import Paginador from "@/components/Paginador";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -15,10 +15,15 @@ import { AJUSTE_DIAS_RADIER, AJUSTE_MANO_OBRA, AJUSTE_RENDIMIENTO, AJUSTE_VIGAS,
 import ContratoNotarial from "@/components/ContratoNotarial";
 import { bajarContrato, unirContrato } from "@/lib/contrato";
 import BitacoraAvance, { type RegistroBitacora } from "@/components/BitacoraAvance";
-import { claseEstado, etiquetaEstado } from "@/lib/estados";
+import { etiquetaEstado } from "@/lib/estados";
 import { fotoPrivadaADataUrl } from "@/lib/imagenes";
-import PagoModal, { COLOR_ESTADO, ETIQUETA_ESTADO, textoBotonPago, type HitoPago } from "@/components/PagoModal";
+import PagoModal, { ETIQUETA_ESTADO, textoBotonPago, type HitoPago } from "@/components/PagoModal";
 import type { FichaData } from "@/app/cotizacion/[uuid]/FichaPdf";
+import EncabezadoPagina from "@/components/EncabezadoPagina";
+import Insignia from "@/components/Insignia";
+import TablaResponsiva, { type Columna } from "@/components/TablaResponsiva";
+import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
+import { FilasCargando, ReglaNivel } from "@/components/Cargando";
 
 const JSON_HDR = { "Content-Type": "application/json" };
 
@@ -72,7 +77,6 @@ interface Cambio {
   total_nuevo: number;
   motivo: string;
 }
-type Panel = "datos" | "valor" | "materiales" | "avance";
 
 interface LineaMaterial {
   id: number;
@@ -97,11 +101,82 @@ const NOMBRE_HITO: Record<string, string> = {
   ENTREGA_30: "3.º pago: al entregar las llaves (30 %)",
 };
 
-const campo = "block text-base font-semibold text-slate-800 mb-1";
-const ayuda = "text-sm text-slate-500 mt-1";
-const botonGrande = "px-6 py-3 rounded-xl text-lg font-bold shadow cursor-pointer disabled:opacity-50";
+const campo = "block text-sm font-semibold text-slate-800 mb-1";
+const ayuda = "text-sm text-slate-600 mt-1";
+const btn = "px-3.5 py-2 rounded-md border border-slate-300 bg-papel text-sm font-semibold text-slate-800 hover:bg-slate-100 cursor-pointer disabled:opacity-60 disabled:cursor-default";
+const btnPrimario = "px-4 py-2 rounded-md bg-blue-900 text-white text-sm font-semibold hover:bg-blue-800 cursor-pointer disabled:opacity-60 disabled:cursor-default";
 
-/** Materiales con los que se trabaja el proyecto: una sola tabla con pestañas por grupo (etapas y agregados), búsqueda y paginación. */
+const SECCIONES = [
+  { id: "datos", titulo: "Datos del cliente" },
+  { id: "costos", titulo: "Costos y valor" },
+  { id: "desglose", titulo: "Desglose" },
+  { id: "pagos", titulo: "Hitos de pago" },
+  { id: "bitacora", titulo: "Bitácora" },
+  { id: "ganancias", titulo: "Ganancias" },
+  { id: "historial", titulo: "Historial" },
+];
+
+const fechaCl = (f: string) => new Date(f.length === 10 ? `${f}T00:00:00` : f).toLocaleDateString("es-CL");
+const TONO_HITO = { PENDIENTE: "gris", ABONADO: "ambar", PAGADO: "verde" } as const;
+const TONO_ESTADO = { BORRADOR: "ambar", ACEPTADA: "verde", FINALIZADA: "azul" } as const;
+
+/** Sección sin caja: título con línea fina. `scroll-mt` deja el título visible bajo el selector fijo. */
+function Seccion({ id, titulo, nota, children }: { id: string; titulo: string; nota?: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-t`} className="scroll-mt-16 lg:scroll-mt-6">
+      <div className="mb-4 border-b border-slate-300 pb-2">
+        <h2 id={`${id}-t`} className="text-xl text-slate-900">{titulo}</h2>
+        {nota && <p className="mt-0.5 text-sm text-slate-600">{nota}</p>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Índice de secciones: lateral fijo desde lg; en móvil, fichas con scroll horizontal bajo el encabezado. Resalta la sección visible. */
+function IndiceSecciones() {
+  const [activa, setActiva] = useState(SECCIONES[0].id);
+  const fichas = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const visibles = new Set<string>();
+    const obs = new IntersectionObserver((es) => {
+      es.forEach((e) => (e.isIntersecting ? visibles.add(e.target.id) : visibles.delete(e.target.id)));
+      const primera = SECCIONES.find((s) => visibles.has(s.id));
+      if (primera) setActiva(primera.id);
+    }, { rootMargin: "-10% 0px -70% 0px" });
+    SECCIONES.forEach((s) => { const el = document.getElementById(s.id); if (el) obs.observe(el); });
+    return () => obs.disconnect();
+  }, []);
+  useEffect(() => {
+    const c = fichas.current;
+    const el = c?.querySelector<HTMLElement>("[aria-current]");
+    if (c && el) c.scrollTo({ left: el.offsetLeft - c.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+  }, [activa]);
+  return (
+    <>
+      <nav aria-label="Secciones del proyecto" className="sticky top-0 z-30 border-b border-slate-300 bg-hormigon/95 backdrop-blur lg:hidden">
+        <div ref={fichas} className="flex snap-x gap-2 overflow-x-auto py-2">
+          {SECCIONES.map((s) => (
+            <a key={s.id} href={`#${s.id}`} aria-current={activa === s.id ? "location" : undefined}
+              className={`snap-start whitespace-nowrap rounded-md border px-3 py-1.5 text-sm font-semibold ${activa === s.id ? "border-blue-900 bg-blue-900 text-white" : "border-slate-300 bg-papel text-slate-700"}`}>{s.titulo}</a>
+          ))}
+        </div>
+      </nav>
+      <nav aria-label="Secciones del proyecto" className="sticky top-6 hidden self-start lg:block">
+        <ul className="space-y-0.5 border-l border-slate-300 text-sm">
+          {SECCIONES.map((s) => (
+            <li key={s.id}>
+              <a href={`#${s.id}`} aria-current={activa === s.id ? "location" : undefined}
+                className={`-ml-px block border-l-2 py-1.5 pl-3 ${activa === s.id ? "border-ambar font-semibold text-slate-900" : "border-transparent text-slate-600 hover:text-slate-900"}`}>{s.titulo}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </>
+  );
+}
+
+/** Materiales con los que se trabaja el proyecto: una tabla con grupos (etapas y agregados), búsqueda y paginación guardada en la URL. */
 function MaterialesProyecto({ cot }: { cot: Detalle }) {
   const lineas = (cot.detalles_insumo ?? []) as unknown as LineaMaterial[];
   const obra = cot as unknown as { modo_tarifas?: boolean; n_trabajadores?: number; dias_obra?: number; lleva_radier?: boolean };
@@ -121,93 +196,57 @@ function MaterialesProyecto({ cot }: { cot: Detalle }) {
   ];
   const [clave, setClave] = useState("");
   const [busca, setBusca] = useState("");
-  const [pagina, setPagina] = useState(1);
-  const [porPagina, setPorPagina] = useState(10);
+  const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl([10, 20, 50]);
   const grupo = grupos.find((g) => g.clave === clave) ?? grupos[0];
   const q = busca.trim().toLowerCase();
   const filtradas = grupo ? grupo.filas.filter((l) => !q || `${l.catalogo_tipo?.nombre ?? ""} ${l.catalogo_tipo?.proveedor?.razon_social ?? ""}`.toLowerCase().includes(q)) : [];
   const visibles = filtradas.slice((pagina - 1) * porPagina, pagina * porPagina);
 
+  const columnas: Columna<LineaMaterial>[] = [
+    { clave: "material", titulo: "Material", principal: true, render: (l) => l.catalogo_tipo?.fuente_url
+      ? <a href={urlSegura(l.catalogo_tipo.fuente_url)} target="_blank" rel="noreferrer" className="hover:underline">{l.catalogo_tipo.nombre}<Icono nombre="externo" className="ml-1 -mt-0.5 inline h-3.5 w-3.5" /></a>
+      : (l.catalogo_tipo?.nombre ?? "Material eliminado") },
+    { clave: "proveedor", titulo: "Proveedor", render: (l) => l.catalogo_tipo?.proveedor?.razon_social ?? "—" },
+    { clave: "cantidad", titulo: "Cantidad", alinear: "der", render: cantidad },
+    { clave: "costo", titulo: "Costo", alinear: "der", render: (l) => <strong>{clp(l.subtotal_costo)}</strong> },
+  ];
+
   return (
-    <section className="space-y-4 animate-entrar">
+    <div className="space-y-4">
       {(cot.revestimiento || cot.base_terreno || obra.modo_tarifas) && (
-        <div className="flex flex-wrap gap-2 text-base">
-          {cot.revestimiento && <span className="px-3 py-1 rounded-lg bg-blue-50 text-blue-900 border border-blue-100">Material exterior: <strong>{cot.revestimiento.nombre}</strong></span>}
-          {cot.base_terreno && <span className="px-3 py-1 rounded-lg bg-blue-50 text-blue-900 border border-blue-100">Base: <strong>{cot.base_terreno.nombre}</strong></span>}
-          {obra.modo_tarifas && (
-            <span className="px-3 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200">
-              <strong>{obra.n_trabajadores ?? 0}</strong> {obra.n_trabajadores === 1 ? "trabajador" : "trabajadores"} · <strong>{obra.dias_obra ?? 0}</strong> días de construcción{obra.lleva_radier ? " · lleva radier o base" : ""}
-            </span>
-          )}
-        </div>
+        <p className="text-sm text-slate-700">
+          {cot.revestimiento && <>Material exterior: <strong>{cot.revestimiento.nombre}</strong>. </>}
+          {cot.base_terreno && <>Base: <strong>{cot.base_terreno.nombre}</strong>. </>}
+          {obra.modo_tarifas && <><strong>{obra.n_trabajadores ?? 0}</strong> {obra.n_trabajadores === 1 ? "trabajador" : "trabajadores"} · <strong>{obra.dias_obra ?? 0}</strong> días de construcción{obra.lleva_radier ? " · lleva radier o base" : ""}.</>}
+        </p>
       )}
-
       {lineas.length === 0 ? (
-        <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm text-center text-slate-500 text-lg">
-          Este proyecto no tiene una lista de materiales registrada.
-        </div>
+        <p className="py-6 text-slate-600">Este proyecto no tiene una lista de materiales registrada.</p>
       ) : (
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-slate-100 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-xl font-black text-slate-900">Materiales del proyecto</h3>
-                <p className="text-sm text-slate-500">{lineas.length} materiales · total {clp(suma(lineas))}</p>
-              </div>
-              <div className="w-full sm:w-72">
-                <input type="search" aria-label="Buscar material o proveedor" placeholder="Buscar material o proveedor…" value={busca}
-                  onChange={(e) => { setBusca(e.target.value); setPagina(1); }} />
-              </div>
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <p className="text-sm text-slate-600">{lineas.length} materiales · total <strong className="tabular-nums text-slate-900">{clp(suma(lineas))}</strong></p>
+            <div className="w-full sm:w-72">
+              <input type="search" aria-label="Buscar material o proveedor" placeholder="Buscar material o proveedor…" value={busca}
+                onChange={(e) => { setBusca(e.target.value); setPagina(1); }} />
             </div>
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Grupos de materiales">
-              {grupos.map((g) => (
-                <button key={g.clave} type="button" role="tab" aria-selected={g.clave === grupo.clave}
-                  onClick={() => { setClave(g.clave); setPagina(1); }}
-                  className={`!min-h-0 px-4 py-1.5 rounded-full text-sm font-bold border transition-colors cursor-pointer ${g.clave === grupo.clave ? "bg-blue-900 border-blue-900 text-white" : "bg-white border-slate-300 text-blue-900 hover:border-blue-700"}`}>
-                  {g.nombre} <span className="opacity-70">({g.filas.length})</span>
-                </button>
-              ))}
-            </div>
-            <p className="text-sm text-slate-500">{grupo.ayuda} Subtotal del grupo: <strong className="text-slate-900">{clp(suma(grupo.filas))}</strong></p>
           </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-left text-base">
-              <thead>
-                <tr className="text-sm font-semibold text-slate-500 bg-slate-50 border-b border-slate-200">
-                  <th className="py-2.5 px-4 sm:px-5">Material</th>
-                  <th className="py-2.5 pr-3">Proveedor</th>
-                  <th className="py-2.5 pr-3 text-right">Cantidad</th>
-                  <th className="py-2.5 px-4 sm:px-5 text-right">Costo</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {visibles.map((l) => (
-                  <tr key={l.id} className="hover:bg-slate-50 transition-colors">
-                    <td className="py-2.5 px-4 sm:px-5 font-semibold text-slate-900">
-                      {l.catalogo_tipo?.fuente_url ? (
-                        <a href={urlSegura(l.catalogo_tipo.fuente_url)} target="_blank" rel="noreferrer" className="hover:underline">{l.catalogo_tipo.nombre}<Icono nombre="externo" className="inline h-3.5 w-3.5 ml-1 -mt-0.5" /></a>
-                      ) : (
-                        l.catalogo_tipo?.nombre ?? "Material eliminado"
-                      )}
-                    </td>
-                    <td className="py-2.5 pr-3 text-slate-600">{l.catalogo_tipo?.proveedor?.razon_social ?? "—"}</td>
-                    <td className="py-2.5 pr-3 text-right tabular-nums">{cantidad(l)}</td>
-                    <td className="py-2.5 px-4 sm:px-5 text-right tabular-nums font-bold">{clp(l.subtotal_costo)}</td>
-                  </tr>
-                ))}
-                {visibles.length === 0 && (
-                  <tr><td colSpan={4} className="py-8 text-center text-slate-500">No hay materiales que coincidan con la búsqueda.</td></tr>
-                )}
-              </tbody>
-            </table>
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Grupos de materiales">
+            {grupos.map((g) => (
+              <button key={g.clave} type="button" role="tab" aria-selected={g.clave === grupo.clave}
+                onClick={() => { setClave(g.clave); setPagina(1); }}
+                className={`!min-h-0 cursor-pointer rounded-md border px-3 py-1.5 text-sm font-semibold ${g.clave === grupo.clave ? "border-blue-900 bg-blue-900 text-white" : "border-slate-300 bg-papel text-slate-700 hover:border-blue-700"}`}>
+                {g.nombre} <span className="opacity-70">({g.filas.length})</span>
+              </button>
+            ))}
           </div>
-          <div className="px-4 sm:px-5 pb-4">
-            <Paginador total={filtradas.length} pagina={pagina} porPagina={porPagina} onPagina={setPagina} onPorPagina={(n) => { setPorPagina(n); setPagina(1); }} />
-          </div>
-        </div>
+          <p className="text-sm text-slate-600">{grupo.ayuda} Subtotal del grupo: <strong className="tabular-nums text-slate-900">{clp(suma(grupo.filas))}</strong></p>
+          <TablaResponsiva columnas={columnas} filas={visibles} claveFila={(l) => l.id} leyenda={`Materiales de ${grupo.nombre}`}
+            vacio={<p className="py-8 text-center text-slate-600">No hay materiales que coincidan con la búsqueda.</p>} />
+          <Paginador total={filtradas.length} pagina={pagina} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} />
+        </>
       )}
-    </section>
+    </div>
   );
 }
 
@@ -220,15 +259,23 @@ const ajustesDe = (c: Detalle, vigas: number): AjusteTarifa[] => [
 ];
 
 export default function ProyectoInternoPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <Suspense fallback={<FilasCargando filas={6} columnas={3} />}>
+      <ProyectoInterno params={params} />
+    </Suspense>
+  );
+}
+
+function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [cot, setCot] = useState<Detalle | null>(null);
   const [gan, setGan] = useState<Ganancias | null>(null);
   const [cambios, setCambios] = useState<Cambio[]>([]);
   const [bases, setBases] = useState<Item[]>([]);
   const [revest, setRevest] = useState<Item[]>([]);
-  const [panel, setPanel] = useState<Panel>("valor");
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
+  const [recargando, setRecargando] = useState(false);
 
   const [form, setForm] = useState<Record<string, any>>({});
   const [motivo, setMotivo] = useState("");
@@ -276,11 +323,15 @@ export default function ProyectoInternoPage({ params }: { params: Promise<{ id: 
       setAvance(o ? Number(o.porcentaje_avance_real) : 0);
     } catch (e: any) {
       setError(e.message);
+    } finally {
+      setRecargando(false);
     }
   }, [id]);
 
+  const recargar = () => { setRecargando(true); return cargar(); };
+
   useEffect(() => {
-    cargar();
+    cargar(); // primera carga: sin regla de nivel (se muestra el esqueleto)
     Promise.all([
       fetch("/api/catalogo-tipos/?categoria=BASE_TERRENO&activo=true"),
       fetch("/api/catalogo-tipos/?categoria=REVESTIMIENTO&activo=true"),
@@ -317,14 +368,14 @@ export default function ProyectoInternoPage({ params }: { params: Promise<{ id: 
 
   // Vista previa del valor nuevo mientras se escribe
   useEffect(() => {
-    if (!cot || panel !== "valor" || !form.superficie_m2) return;
+    if (!cot || !form.superficie_m2) return;
     const t = setTimeout(async () => {
       const res = await fetch(`/api/cotizaciones/${id}`, { method: "PATCH", headers: JSON_HDR, body: JSON.stringify(payload(false)) });
       setPrevia(res.ok ? await res.json() : null);
     }, 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, cot, panel, ajustes, vigentes]);
+  }, [form, cot, ajustes, vigentes]);
 
   const avisar = (texto: string, esError = false) => {
     setMsg(esError ? "" : texto);
@@ -344,7 +395,7 @@ export default function ProyectoInternoPage({ params }: { params: Promise<{ id: 
     const res = await fetch(`/api/cotizaciones/${id}`, { method: "PATCH", headers: JSON_HDR, body: JSON.stringify(payload(true, true)) });
     if (!res.ok) return avisar((await res.json()).message || "No se pudo guardar.", true);
     avisar("Listo: los datos del cliente quedaron guardados.");
-    cargar();
+    recargar();
   };
 
   const guardarValor = async () => {
@@ -359,7 +410,7 @@ export default function ProyectoInternoPage({ params }: { params: Promise<{ id: 
     if (!res.ok) return avisar(data.message || "No se pudo guardar.", true);
     setMotivo("");
     avisar(Number(data.diferencia) ? `Listo: el valor de la casa ahora es ${clp(data.total_nuevo)}.` : "Listo: cambios guardados.");
-    cargar();
+    recargar();
   };
 
   const [pagando, setPagando] = useState<Hito | null>(null);
@@ -416,309 +467,285 @@ export default function ProyectoInternoPage({ params }: { params: Promise<{ id: 
     URL.revokeObjectURL(a.href);
   };
 
-  if (error && !cot) return <div className="p-8 text-center text-red-700 text-lg">{error}</div>;
-  if (!cot) return <div className="p-8 text-center text-slate-500 text-lg font-semibold">Cargando...</div>;
+  if (error && !cot) {
+    return (
+      <div role="alert" className="mx-auto max-w-md py-16 text-center">
+        <p className="text-lg text-red-700">{error}</p>
+        <button type="button" onClick={() => { setError(""); recargar(); }} className={`${btnPrimario} mt-4`}>Reintentar</button>
+      </div>
+    );
+  }
+  if (!cot) return <div className="mx-auto max-w-6xl py-6"><FilasCargando filas={6} columnas={3} /></div>;
 
   const set = (k: string) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
   const esCasa = cot.tipo_proyecto !== "SOLO_RADIER";
   const dif = previa ? Number(previa.diferencia) : 0;
-  const pestana = (p: Panel, texto: string) => (
-    <button
-      onClick={() => setPanel(p)}
-      className={`flex-1 px-4 py-2.5 rounded-xl text-base font-bold border-2 cursor-pointer transition ${
-        panel === p ? "bg-blue-900 text-white border-blue-900" : "bg-white text-blue-900 border-slate-300 hover:border-blue-700"
-      }`}
-    >
-      {texto}
-    </button>
-  );
 
   return (
-    <div className="max-w-6xl mx-auto grid lg:grid-cols-[19rem_minmax(0,1fr)] gap-5 items-start">
+    <div className="mx-auto max-w-6xl space-y-5">
       {dialogo}
-      {/* Resumen siempre a la vista a la izquierda: no hay que volver arriba para ver el valor ni descargar fichas */}
-      <aside className="lg:sticky lg:top-6 space-y-3">
-        <Link href="/dashboard/proyectos" className="inline-block text-base font-semibold text-blue-800 hover:underline">
-          <Icono nombre="flecha-izq" className="inline h-4 w-4 -mt-0.5 mr-1" />Proyectos
-        </Link>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <div>
-            <h1 className="text-2xl font-black text-slate-900 leading-tight">{cot.cliente_nombre}</h1>
-            <p className="text-base text-slate-600 mt-1">{cot.direccion_terreno}</p>
-            <p className="text-sm text-slate-500">{cot.superficie_m2} m² · {cot.codigo_cotizacion}</p>
-            <span className={`inline-block mt-2 text-sm font-semibold px-2.5 py-1 rounded-md border ${claseEstado(cot.estado)}`}>
-              {etiquetaEstado(cot.estado)}
-            </span>
-          </div>
-          <div className="bg-blue-900 text-white rounded-xl p-4">
-            <div className="text-sm text-blue-200">Valor total, IVA incluido</div>
-            <div className="text-2xl sm:text-3xl font-black tabular-nums break-words">{clp(cot.costo_total)}</div>
-          </div>
-          <div className="grid gap-2">
-            <Link href={`/cotizacion/${(cot as any).token_publico}`} className="px-4 py-2.5 text-center text-base font-semibold border border-slate-300 rounded-xl hover:bg-slate-50">
-              Ficha del cliente
-            </Link>
-            <button onClick={descargarPdf} className="px-4 py-2.5 text-base font-semibold border border-slate-300 rounded-xl hover:bg-slate-50 cursor-pointer">
-              Descargar ficha de la empresa (PDF)
-            </button>
-            <button onClick={() => resumir("interno")} disabled={resumiendo} className="px-4 py-2.5 text-base font-semibold border border-slate-300 rounded-xl hover:bg-slate-50 cursor-pointer disabled:opacity-60">
-              {resumiendo ? "Resumiendo…" : "Resumir proyecto"}
-            </button>
-            <button onClick={() => resumir("cliente")} disabled={resumiendo} className="px-4 py-2.5 text-base font-semibold border border-slate-300 rounded-xl hover:bg-slate-50 cursor-pointer disabled:opacity-60">
-              Mensaje para el cliente
-            </button>
-            <button onClick={cancelarCotizacion} className="px-4 py-2.5 text-base font-semibold text-red-700 border border-red-200 rounded-xl hover:bg-red-50 cursor-pointer">
-              Eliminar proyecto
-            </button>
-          </div>
-        </div>
-      </aside>
+      <EncabezadoPagina icono="obra" titulo={cot.cliente_nombre}
+        descripcion={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>{cot.direccion_terreno} · {cot.superficie_m2} m² · {cot.codigo_cotizacion}</span>
+            <Insignia tono={TONO_ESTADO[cot.estado as keyof typeof TONO_ESTADO] ?? "gris"}>
+              <Icono nombre={cot.estado === "FINALIZADA" ? "check-circulo" : "obra"} className="h-3.5 w-3.5" />{etiquetaEstado(cot.estado)}
+            </Insignia>
+          </span>
+        }
+        resumen={[{ texto: "Valor total, IVA incluido", valor: clp(cot.costo_total) }]}
+        acciones={
+          <>
+            <button type="button" onClick={descargarPdf} className={btnPrimario}>Ficha de la empresa (PDF)</button>
+            {cot.token_publico && <Link href={`/cotizacion/${cot.token_publico}`} className={`${btn} inline-flex items-center`}>Ficha del cliente</Link>}
+            <button type="button" onClick={() => resumir("interno")} disabled={resumiendo} className={btn}>{resumiendo ? "Resumiendo…" : "Resumir proyecto"}</button>
+            <button type="button" onClick={() => resumir("cliente")} disabled={resumiendo} className={btn}>Mensaje para el cliente</button>
+            <button type="button" onClick={cancelarCotizacion} className={`${btn} !border-red-300 !text-red-700 hover:!bg-red-50`}>Eliminar proyecto</button>
+          </>
+        } />
 
-      <div className="space-y-5 min-w-0">
-      {resumen && (
-        <section className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-black text-slate-900">{resumen.para === "cliente" ? "Mensaje para el cliente" : "Resumen del proyecto"}</h2>
-              <p className="text-sm text-slate-500">{resumen.origen === "ia" ? "Redactado con IA a partir de los datos del proyecto. Revíselo antes de enviarlo." : `Resumen automático sin IA. ${resumen.motivo || ""}`}</p>
-            </div>
-            <button onClick={() => setResumen(null)} className="!min-h-0 text-sm font-semibold text-slate-600 hover:underline cursor-pointer">Cerrar</button>
-          </div>
-          <p className="whitespace-pre-line text-lg leading-relaxed text-slate-800">{resumen.texto}</p>
-          <button onClick={() => navigator.clipboard.writeText(resumen.texto).then(() => avisarResumen("Texto copiado."))}
-            className="px-4 py-2 text-base font-semibold border border-slate-300 rounded-xl hover:bg-slate-50 cursor-pointer">Copiar texto</button>
-        </section>
-      )}
-      {msg && <div className="bg-green-50 border-l-8 border-green-600 text-green-900 p-4 rounded-r-xl text-lg font-semibold">{msg}</div>}
-      {error && <div className="bg-red-50 border-l-8 border-red-600 text-red-800 p-4 rounded-r-xl text-lg font-semibold">{error}</div>}
+      <div className="grid gap-x-10 gap-y-0 lg:grid-cols-[11rem_minmax(0,1fr)]">
+        <IndiceSecciones />
 
-      <div className="flex flex-col sm:flex-row gap-2">
-        {pestana("valor", "Modificar valor")}
-        {pestana("datos", "Datos del cliente")}
-        {pestana("materiales", "Materiales")}
-        {pestana("avance", "Avance y pagos")}
-      </div>
+        <div className="relative min-w-0 space-y-12 pt-6">
+          {recargando && <ReglaNivel etiqueta="Actualizando proyecto" />}
 
-      {panel === "datos" && (
-        <section className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <div>
-            <label className={campo} htmlFor="pd-nombre">Nombre del cliente *</label>
-            <input {...ep("pd-nombre")} value={form.cliente_nombre} onChange={(e) => { setForm({ ...form, cliente_nombre: e.target.value }); limpiar("pd-nombre"); }} maxLength={150} />
-            <ErrorCampo id="pd-nombre" texto={errores["pd-nombre"]} />
-          </div>
-          <div>
-            <label className={campo} htmlFor="pd-rut">RUN del cliente</label>
-            <input {...ep("pd-rut")} autoComplete="off" value={form.cliente_rut} onChange={(e) => { setForm({ ...form, cliente_rut: formatearRut(e.target.value) }); limpiar("pd-rut"); }} placeholder="12.345.678-5" maxLength={12} />
-            <ErrorCampo id="pd-rut" texto={errores["pd-rut"]} />
-          </div>
-          <div>
-            <label className={campo} htmlFor="pd-tel">Teléfono</label>
-            <input {...ep("pd-tel")} type="tel" value={form.cliente_telefono} onChange={(e) => { setForm({ ...form, cliente_telefono: formatearTelefono(e.target.value) }); limpiar("pd-tel"); }} placeholder="+56 9 8765 4321" maxLength={16} />
-            <ErrorCampo id="pd-tel" texto={errores["pd-tel"]} />
-          </div>
-          <div>
-            <label className={campo} htmlFor="pd-dir">Dirección del terreno *</label>
-            <input {...ep("pd-dir")} value={form.direccion_terreno} onChange={(e) => { setForm({ ...form, direccion_terreno: e.target.value }); limpiar("pd-dir"); }} maxLength={255} />
-            <ErrorCampo id="pd-dir" texto={errores["pd-dir"]} />
-          </div>
-          <p className={ayuda}>La modificación de estos datos no altera el valor de la obra.</p>
-          <button onClick={guardarDatos} className={`${botonGrande} bg-blue-900 text-white hover:bg-blue-800`}>
-            Guardar datos
-          </button>
-        </section>
-      )}
-
-      {panel === "valor" && (
-        <section className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
-          <p className="text-lg text-slate-700">
-            Cambie lo que haya variado. Abajo verá cuánto quedaría el valor de la casa <strong>antes de guardar</strong>.
-          </p>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label className={campo}>Metros cuadrados de la casa</label>
-              <input type="number" min="1" step="0.5" value={form.superficie_m2} onChange={set("superficie_m2")} />
-            </div>
-            <div>
-              <label className={campo}>Distancia total ida y vuelta (km)</label>
-              <input type="number" min="0" value={form.distancia_flete_km} onChange={set("distancia_flete_km")} />
-            </div>
-            {cot.modo_lista ? null : esCasa ? (
-              <div className="sm:col-span-2">
-                <label className={campo}>Material exterior de la casa</label>
-                <select value={form.revestimiento_id} onChange={set("revestimiento_id")}>
-                  <option value="">Sin elegir</option>
-                  {revest.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.nombre} ({clp(r.precio_base_unitario)} por m²)
-                    </option>
-                  ))}
-                </select>
+          {resumen && (
+            <section aria-label="Resumen generado" className="space-y-3 border-l-4 border-ambar pl-4">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-lg text-slate-900">{resumen.para === "cliente" ? "Mensaje para el cliente" : "Resumen del proyecto"}</h2>
+                  <p className="text-sm text-slate-600">{resumen.origen === "ia" ? "Redactado con IA a partir de los datos del proyecto. Revíselo antes de enviarlo." : `Resumen automático sin IA. ${resumen.motivo || ""}`}</p>
+                </div>
+                <button type="button" onClick={() => setResumen(null)} className="!min-h-0 cursor-pointer text-sm font-semibold text-slate-600 hover:underline">Cerrar</button>
               </div>
-            ) : (
-              <div className="sm:col-span-2">
-                <label className={campo}>Precio del radier por m²</label>
-                <input type="number" min="0" step="500" value={form.radier_m2} onChange={set("radier_m2")} />
-              </div>
-            )}
-          </div>
-
-          <div className="bg-amber-50 border-2 border-amber-300 rounded-xl p-4 space-y-3">
-            <h3 className="text-xl font-bold text-slate-900">Ajuste manual del valor total</h3>
-            <p className={ayuda}>
-              Utilícelo cuando un costo haya variado (por ejemplo, el alza del zinc). Ingrese un monto positivo para <strong>sumar</strong> o
-              negativo para <strong>descontar</strong>; por ejemplo, -50000.
+              <p className="whitespace-pre-line leading-relaxed text-slate-800">{resumen.texto}</p>
+              <button type="button" onClick={() => navigator.clipboard.writeText(resumen.texto).then(() => avisarResumen("Texto copiado."))} className={btn}>Copiar texto</button>
+            </section>
+          )}
+          {msg && <p role="status" className="border-l-4 border-green-600 bg-green-50 px-4 py-3 font-semibold text-green-900">{msg}</p>}
+          {error && (
+            <p role="alert" className="flex flex-wrap items-center gap-3 border-l-4 border-red-600 bg-red-50 px-4 py-3 font-semibold text-red-800">
+              {error}
+              <button type="button" onClick={() => { setError(""); recargar(); }} className="!min-h-0 cursor-pointer text-sm underline">Reintentar</button>
             </p>
-            <div>
-              <label className={campo}>Monto a sumar o restar ($)</label>
-              <input type="number" step="1000" value={form.ajuste_monto} onChange={set("ajuste_monto")} />
-            </div>
-          </div>
+          )}
 
-          <details className="border border-slate-200 rounded-xl p-4" open={Object.keys(cot.tarifas_personalizadas ?? {}).length > 0}>
-            <summary className="text-lg font-semibold text-slate-700 cursor-pointer">Opciones avanzadas</summary>
-            <div className="grid sm:grid-cols-2 gap-4 pt-4">
-              {esCasa && !cot.modo_lista && (
-                <>
-                  <div>
-                    <label className={campo}>Metros con vigas a la vista</label>
-                    <input type="number" min="0" value={form.m2_vigas_vista} onChange={set("m2_vigas_vista")} />
-                    <p className={ayuda}>Suma el adicional por m² vigente (ver Tarifas).</p>
-                  </div>
-                  <div>
-                    <label className={campo}>Ganancia de la empresa por m² ($)</label>
-                    <input type="number" min="0" step="1000" value={form.ganancia_m2} onChange={set("ganancia_m2")} />
-                  </div>
+          <Seccion id="datos" titulo="Datos del cliente" nota="La modificación de estos datos no altera el valor de la obra.">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <label className={campo} htmlFor="pd-nombre">Nombre del cliente *</label>
+                <input {...ep("pd-nombre")} value={form.cliente_nombre ?? ""} onChange={(e) => { setForm({ ...form, cliente_nombre: e.target.value }); limpiar("pd-nombre"); }} maxLength={150} />
+                <ErrorCampo id="pd-nombre" texto={errores["pd-nombre"]} />
+              </div>
+              <div>
+                <label className={campo} htmlFor="pd-rut">RUN del cliente</label>
+                <input {...ep("pd-rut")} autoComplete="off" value={form.cliente_rut ?? ""} onChange={(e) => { setForm({ ...form, cliente_rut: formatearRut(e.target.value) }); limpiar("pd-rut"); }} placeholder="12.345.678-5" maxLength={12} />
+                <ErrorCampo id="pd-rut" texto={errores["pd-rut"]} />
+              </div>
+              <div>
+                <label className={campo} htmlFor="pd-tel">Teléfono</label>
+                <input {...ep("pd-tel")} type="tel" value={form.cliente_telefono ?? ""} onChange={(e) => { setForm({ ...form, cliente_telefono: formatearTelefono(e.target.value) }); limpiar("pd-tel"); }} placeholder="+56 9 8765 4321" maxLength={16} />
+                <ErrorCampo id="pd-tel" texto={errores["pd-tel"]} />
+              </div>
+              <div>
+                <label className={campo} htmlFor="pd-dir">Dirección del terreno *</label>
+                <input {...ep("pd-dir")} value={form.direccion_terreno ?? ""} onChange={(e) => { setForm({ ...form, direccion_terreno: e.target.value }); limpiar("pd-dir"); }} maxLength={255} />
+                <ErrorCampo id="pd-dir" texto={errores["pd-dir"]} />
+              </div>
+            </div>
+            <button type="button" onClick={guardarDatos} className={`${btnPrimario} mt-4`}>Guardar datos</button>
+          </Seccion>
+
+          <Seccion id="costos" titulo="Costos y valor" nota="Cambie lo que haya variado. Abajo verá cuánto quedaría el valor de la casa antes de guardar.">
+            <div className="space-y-5">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label className={campo} htmlFor="pv-m2">Metros cuadrados de la casa</label>
+                  <input id="pv-m2" type="number" min="1" step="0.5" value={form.superficie_m2 ?? ""} onChange={set("superficie_m2")} />
+                </div>
+                <div>
+                  <label className={campo} htmlFor="pv-km">Distancia total ida y vuelta (km)</label>
+                  <input id="pv-km" type="number" min="0" value={form.distancia_flete_km ?? ""} onChange={set("distancia_flete_km")} />
+                </div>
+                {cot.modo_lista ? null : esCasa ? (
                   <div className="sm:col-span-2">
-                    <label className={campo}>Tipo de base</label>
-                    <select value={form.base_terreno_id} onChange={set("base_terreno_id")}>
+                    <label className={campo} htmlFor="pv-rev">Material exterior de la casa</label>
+                    <select id="pv-rev" value={form.revestimiento_id ?? ""} onChange={set("revestimiento_id")}>
                       <option value="">Sin elegir</option>
-                      {bases.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.nombre}
-                        </option>
+                      {revest.map((r) => (
+                        <option key={r.id} value={r.id}>{r.nombre} ({clp(r.precio_base_unitario)} por m²)</option>
                       ))}
                     </select>
                   </div>
-                </>
-              )}
-            </div>
-            {cot.modo_tarifas && (
-              <div className="pt-4">
-                <TarifasCotizacion ajustes={ajustesDe(cot, Number(form.m2_vigas_vista) || 0)} vigentes={vigentes} valores={ajustes}
-                  onCambiar={(clave, texto) => setAjustes((prev) => ({ ...prev, [clave]: texto }))} />
-              </div>
-            )}
-          </details>
-
-          <div className="rounded-xl border-2 border-blue-900 p-4 space-y-1">
-            {previa ? (
-              <>
-                <div className="text-lg">Valor actual: <strong>{clp(previa.total_anterior)}</strong></div>
-                <div className="text-2xl font-black text-blue-900">Valor nuevo: {clp(previa.total_nuevo)}</div>
-                <div className={`text-lg font-bold ${dif > 0 ? "text-red-700" : dif < 0 ? "text-green-700" : "text-slate-500"}`}>
-                  {dif === 0 ? "Sin cambios en el valor" : dif > 0 ? `Sube ${clp(dif)}` : `Baja ${clp(-dif)}`}
-                </div>
-                {dif !== 0 && !!previa.causas?.length && (
-                  <div className="pt-1">
-                    <p className="text-base font-semibold text-slate-700">Por qué cambia el valor:</p>
-                    <ul className="text-base text-slate-700 list-disc pl-6">
-                      {previa.causas.map((c) => (
-                        <li key={c.concepto}>{c.concepto}: <strong className={Number(c.diferencia) > 0 ? "text-red-700" : "text-green-700"}>
-                          {Number(c.diferencia) > 0 ? "+" : "−"}{clp(Math.abs(Number(c.diferencia)))}</strong></li>
-                      ))}
-                    </ul>
+                ) : (
+                  <div className="sm:col-span-2">
+                    <label className={campo} htmlFor="pv-radier">Precio del radier por m²</label>
+                    <input id="pv-radier" type="number" min="0" step="500" value={form.radier_m2 ?? ""} onChange={set("radier_m2")} />
                   </div>
                 )}
-                {dif !== 0 && <p className={ayuda}>La diferencia se distribuye entre los pagos aún no recibidos.</p>}
-              </>
-            ) : (
-              <div className="text-lg text-slate-400">Calculando...</div>
-            )}
-          </div>
+              </div>
 
-          {dif !== 0 && (
-            <div>
-              <label className={campo} htmlFor="pv-motivo">Motivo de la modificación *</label>
-              <input id="pv-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej: subió el precio del zinc" />
-            </div>
-          )}
+              <div className="space-y-2 border-l-4 border-ambar bg-amber-50 p-4">
+                <h3 className="text-base text-slate-900">Ajuste manual del valor total</h3>
+                <p className={ayuda}>
+                  Utilícelo cuando un costo haya variado (por ejemplo, el alza del zinc). Ingrese un monto positivo para <strong>sumar</strong> o
+                  negativo para <strong>descontar</strong>; por ejemplo, -50000.
+                </p>
+                <div className="sm:max-w-xs">
+                  <label className={campo} htmlFor="pv-ajuste">Monto a sumar o restar ($)</label>
+                  <input id="pv-ajuste" type="number" step="1000" value={form.ajuste_monto ?? ""} onChange={set("ajuste_monto")} />
+                </div>
+              </div>
 
-          <button onClick={guardarValor} className={`${botonGrande} bg-blue-900 text-white hover:bg-blue-800`}>
-            Guardar cambios
-          </button>
-        </section>
-      )}
-
-      {panel === "materiales" && <MaterialesProyecto cot={cot} />}
-
-      {panel === "avance" && (
-        <section className="space-y-6">
-          <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-            <h3 className="text-2xl font-black">Pagos del contrato</h3>
-            {cot.hitos_pago.map((h) => (
-              <div key={h.id} className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-2 border-slate-200 rounded-xl p-4">
-                <div>
-                  <div className="text-base text-slate-600">{NOMBRE_HITO[h.fase] || h.fase}</div>
-                  <div className="text-2xl font-black">{clp(h.monto_pago)}</div>
-                  <span className={`inline-block mt-1 px-2.5 py-0.5 rounded border text-sm font-bold ${COLOR_ESTADO[h.estado] || ""}`}>
-                    {ETIQUETA_ESTADO[h.estado] || h.estado}
-                  </span>
-                  {h.estado === "ABONADO" && (
-                    <div className="text-base text-orange-900 font-semibold mt-1">
-                      Abonado {clp(h.monto_abonado)} · falta {clp(h.monto_pendiente)}
-                    </div>
+              <details className="border-y border-slate-300 py-3" open={Object.keys(cot.tarifas_personalizadas ?? {}).length > 0}>
+                <summary className="cursor-pointer font-semibold text-slate-700">Opciones avanzadas</summary>
+                <div className="grid gap-4 pt-4 sm:grid-cols-2">
+                  {esCasa && !cot.modo_lista && (
+                    <>
+                      <div>
+                        <label className={campo} htmlFor="pv-vigas">Metros con vigas a la vista</label>
+                        <input id="pv-vigas" type="number" min="0" value={form.m2_vigas_vista ?? ""} onChange={set("m2_vigas_vista")} />
+                        <p className={ayuda}>Suma el adicional por m² vigente (ver Tarifas).</p>
+                      </div>
+                      <div>
+                        <label className={campo} htmlFor="pv-gan">Ganancia de la empresa por m² ($)</label>
+                        <input id="pv-gan" type="number" min="0" step="1000" value={form.ganancia_m2 ?? ""} onChange={set("ganancia_m2")} />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className={campo} htmlFor="pv-base">Tipo de base</label>
+                        <select id="pv-base" value={form.base_terreno_id ?? ""} onChange={set("base_terreno_id")}>
+                          <option value="">Sin elegir</option>
+                          {bases.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
+                        </select>
+                      </div>
+                    </>
                   )}
                 </div>
-                <button
-                  onClick={() => setPagando(h)}
-                  className={`px-5 py-3 rounded-xl text-lg font-bold border-2 cursor-pointer ${
-                    h.estado === "PAGADO" ? "bg-white text-slate-700 border-slate-300 hover:bg-slate-50" : "bg-green-700 text-white border-green-700 hover:bg-green-800"
-                  }`}
-                >
-                  {textoBotonPago(h)}
-                </button>
+                {cot.modo_tarifas && (
+                  <div className="pt-4">
+                    <TarifasCotizacion ajustes={ajustesDe(cot, Number(form.m2_vigas_vista) || 0)} vigentes={vigentes} valores={ajustes}
+                      onCambiar={(clave, texto) => setAjustes((prev) => ({ ...prev, [clave]: texto }))} />
+                  </div>
+                )}
+              </details>
+
+              <div aria-live="polite" className="space-y-1 border-t-2 border-blue-900 pt-3 tabular-nums">
+                {previa ? (
+                  <>
+                    <p>Valor actual: <strong>{clp(previa.total_anterior)}</strong></p>
+                    <p className="text-2xl font-bold text-blue-900">Valor nuevo: {clp(previa.total_nuevo)}</p>
+                    <p className={`font-bold ${dif > 0 ? "text-red-700" : dif < 0 ? "text-green-700" : "text-slate-600"}`}>
+                      {dif === 0 ? "Sin cambios en el valor" : dif > 0 ? `Sube ${clp(dif)}` : `Baja ${clp(-dif)}`}
+                    </p>
+                    {dif !== 0 && !!previa.causas?.length && (
+                      <div className="pt-1">
+                        <p className="text-sm font-semibold text-slate-700">Por qué cambia el valor:</p>
+                        <ul className="list-disc pl-6 text-sm text-slate-700">
+                          {previa.causas.map((c) => (
+                            <li key={c.concepto}>{c.concepto}: <strong className={Number(c.diferencia) > 0 ? "text-red-700" : "text-green-700"}>
+                              {Number(c.diferencia) > 0 ? "+" : "−"}{clp(Math.abs(Number(c.diferencia)))}</strong></li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {dif !== 0 && <p className={ayuda}>La diferencia se distribuye entre los pagos aún no recibidos.</p>}
+                  </>
+                ) : (
+                  <p className="text-slate-500">Calculando…</p>
+                )}
               </div>
-            ))}
-          </div>
 
-          <BitacoraAvance
-            cotizacionId={cot.id}
-            avanceActual={avance}
-            minimo={gan?.avance_minimo ?? 0}
-            maximo={gan?.avance_maximo ?? 0}
-            onCambio={cargar}
-            onRegistros={setBitacora}
-          />
+              {dif !== 0 && (
+                <div>
+                  <label className={campo} htmlFor="pv-motivo">Motivo de la modificación *</label>
+                  <input id="pv-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej: subió el precio del zinc" />
+                </div>
+              )}
 
-          <ContratoNotarial cotizacionId={cot.id} adjunto={!!cot.tiene_contrato} onCambio={cargar} />
-
-          {gan && (
-            <div className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-2 text-lg">
-              <h3 className="text-2xl font-black mb-2">Resumen económico</h3>
-              <div className="flex justify-between"><span>Ganancia estimada</span><strong>{clp(gan.ganancia_estimada)}</strong></div>
-              <div className="flex justify-between text-slate-500 text-base"><span>Cobrado sin IVA</span><span>{clp(gan.neto_cobrado)}</span></div>
+              <button type="button" onClick={guardarValor} className={btnPrimario}>Guardar cambios</button>
             </div>
-          )}
-        </section>
-      )}
+          </Seccion>
 
-      {pagando && <PagoModal hito={pagando} onClose={() => setPagando(null)} onSaved={() => { avisar("Listo: los pagos quedaron actualizados. El estado y el avance se ajustaron según lo pagado."); cargar(); }} />}
+          <Seccion id="desglose" titulo="Desglose de materiales">
+            <MaterialesProyecto cot={cot} />
+          </Seccion>
 
-      <details className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <summary className="text-xl font-bold cursor-pointer">Historial de modificaciones del valor ({cambios.length})</summary>
-        {cambios.length === 0 ? (
-          <p className="text-base text-slate-500 pt-3">Este proyecto no registra modificaciones de valor.</p>
-        ) : (
-          <ul className="divide-y divide-slate-200 pt-3">
-            {cambios.map((c) => (
-              <li key={c.id} className="py-3 text-base">
-                <strong>{clp(c.total_anterior)} <Icono nombre="flecha-der" className="inline h-3.5 w-3.5 -mt-0.5" /> {clp(c.total_nuevo)}</strong> · {c.motivo}
-                <div className="text-sm text-slate-500">{c.usuario} · {new Date(c.fecha).toLocaleDateString("es-CL")}</div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </details>
+          <Seccion id="pagos" titulo="Hitos de pago" nota="Pagos del contrato, en el orden en que se cobran.">
+            <ol className="relative">
+              {cot.hitos_pago.map((h, i) => {
+                const pagado = h.estado === "PAGADO";
+                const ultimo = i === cot.hitos_pago.length - 1;
+                return (
+                  <li key={h.id} className="relative pb-6 pl-9 last:pb-0">
+                    {!ultimo && <span aria-hidden className="absolute bottom-0 left-[0.6875rem] top-6 w-px bg-slate-300" />}
+                    <span aria-hidden className={`absolute left-0 top-0.5 flex h-6 w-6 items-center justify-center rounded-full border-2 ${pagado ? "border-green-700 bg-green-700 text-white" : h.estado === "ABONADO" ? "border-ambar bg-papel" : "border-slate-400 bg-papel"}`}>
+                      {pagado ? <Icono nombre="check" className="h-3.5 w-3.5" /> : <span className="text-xs font-bold text-slate-600 tabular-nums">{i + 1}</span>}
+                    </span>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                      <div className="min-w-0">
+                        <p className="text-sm text-slate-600">{NOMBRE_HITO[h.fase] || h.fase}</p>
+                        <p className="text-2xl font-bold tabular-nums text-slate-900">{clp(h.monto_pago)}</p>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
+                          <Insignia tono={TONO_HITO[h.estado as keyof typeof TONO_HITO] ?? "gris"}>
+                            <Icono nombre={pagado ? "check-circulo" : "alerta"} className="h-3.5 w-3.5" />{ETIQUETA_ESTADO[h.estado] || h.estado}
+                          </Insignia>
+                          <span>{h.fecha_pago ? `Fecha de pago: ${fechaCl(h.fecha_pago)}` : "Sin fecha de pago"}</span>
+                        </p>
+                        {h.estado === "ABONADO" && (
+                          <p className="mt-1 text-sm font-semibold tabular-nums text-orange-900">Abonado {clp(h.monto_abonado)} · falta {clp(h.monto_pendiente)}</p>
+                        )}
+                      </div>
+                      <button type="button" onClick={() => setPagando(h)} className={pagado ? btn : btnPrimario}>{textoBotonPago(h)}</button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </Seccion>
+
+          <Seccion id="bitacora" titulo="Bitácora y contrato" nota="Avance de la obra, fotos y contrato notarial.">
+            <div className="space-y-6">
+              <BitacoraAvance
+                cotizacionId={cot.id}
+                avanceActual={avance}
+                minimo={gan?.avance_minimo ?? 0}
+                maximo={gan?.avance_maximo ?? 0}
+                onCambio={recargar}
+                onRegistros={setBitacora}
+              />
+              <ContratoNotarial cotizacionId={cot.id} adjunto={!!cot.tiene_contrato} onCambio={recargar} />
+            </div>
+          </Seccion>
+
+          <Seccion id="ganancias" titulo="Ganancias">
+            {gan ? (
+              <dl className="max-w-md space-y-2 tabular-nums">
+                <div className="flex justify-between gap-4"><dt>Ganancia estimada</dt><dd className="text-lg font-bold">{clp(gan.ganancia_estimada)}</dd></div>
+                <div className="flex justify-between gap-4 text-sm text-slate-600"><dt>Cobrado sin IVA</dt><dd>{clp(gan.neto_cobrado)}</dd></div>
+              </dl>
+            ) : (
+              <p className="text-slate-600">Aún no hay datos de ganancias para este proyecto.</p>
+            )}
+          </Seccion>
+
+          <Seccion id="historial" titulo={`Historial de modificaciones del valor (${cambios.length})`}>
+            {cambios.length === 0 ? (
+              <p className="text-slate-600">Este proyecto no registra modificaciones de valor.</p>
+            ) : (
+              <ul className="divide-y divide-slate-200 border-y border-slate-200">
+                {cambios.map((c) => (
+                  <li key={c.id} className="py-3">
+                    <strong className="tabular-nums">{clp(c.total_anterior)} <Icono nombre="flecha-der" className="-mt-0.5 inline h-3.5 w-3.5" /> {clp(c.total_nuevo)}</strong> · {c.motivo}
+                    <div className="text-sm text-slate-600">{c.usuario} · {new Date(c.fecha).toLocaleDateString("es-CL")}</div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Seccion>
+
+          {pagando && <PagoModal hito={pagando} onClose={() => setPagando(null)} onSaved={() => { avisar("Listo: los pagos quedaron actualizados. El estado y el avance se ajustaron según lo pagado."); recargar(); }} />}
+        </div>
       </div>
     </div>
   );

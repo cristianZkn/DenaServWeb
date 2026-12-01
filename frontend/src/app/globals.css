@@ -38,6 +38,16 @@
   --color-text-muted: #4f5b61;
   --color-border: #c4cccf;
 
+  /* "Cuaderno de obra": fondos del panel, ámbar de la regla de nivel y colores categóricos de gráficos (orden fijo) */
+  --color-hormigon: #eef1f0;
+  --color-papel: #fbfcfb;
+  --color-ambar: #c27c1e;
+  --color-serie-1: #0a8f7a;
+  --color-serie-2: #c27c1e;
+  --color-serie-3: #4d6fc4;
+  --color-serie-4: #b24f73;
+  --color-serie-5: #6b8e3a;
+
   --font-sans: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -73,6 +83,9 @@ body {
     width: 100%;
     background-color: #fff;
   }
+
+  /* Panel administrativo: controles de 6 px */
+  .panel-fuente :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { border-radius: 0.375rem; }
 
   input:focus, select:focus, textarea:focus {
     outline: 2px solid var(--color-blue-600);
@@ -141,29 +154,18 @@ html { scroll-behavior: smooth; }
 .brillo-boton::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.45) 50%, transparent 65%); transform: translateX(-120%); transition: transform 0.7s ease; }
 .brillo-boton:hover::after { transform: translateX(120%); }
 
-/* ---- Panel administrativo: cada bloque de la página entra con un escalonado (sube, se agranda un poco y se aclara) ---- */
-@keyframes panel-entrar { from { opacity: 0; transform: translateY(18px) scale(0.975); } to { opacity: 1; transform: none; } }
-@keyframes panel-lado { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
-.panel-anim > * > * { animation: panel-entrar 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
-.panel-anim > * > *:nth-child(1) { animation-name: panel-lado; animation-duration: 0.5s; }
-.panel-anim > * > *:nth-child(2) { animation-delay: 0.08s; }
-.panel-anim > * > *:nth-child(3) { animation-delay: 0.16s; }
-.panel-anim > * > *:nth-child(4) { animation-delay: 0.24s; }
-.panel-anim > * > *:nth-child(5) { animation-delay: 0.32s; }
-.panel-anim > * > *:nth-child(6) { animation-delay: 0.4s; }
-.panel-anim > * > *:nth-child(n + 7) { animation-delay: 0.48s; }
+/* ---- Panel administrativo: un solo fundido corto al entrar cada bloque ---- */
+@keyframes panel-entrar { from { opacity: 0; transform: translateY(4px) scale(0.99); } to { opacity: 1; transform: none; } }
+@keyframes panel-lado { from { opacity: 0; } to { opacity: 1; } }
+.panel-anim > * > * { animation: panel-entrar 0.18s ease-out backwards; }
 
 /* Tablas (listados de los CRUD): las filas aparecen una tras otra y la fila bajo el cursor se marca con una barra ámbar */
-.panel-anim tbody tr { animation: panel-lado 0.4s ease-out backwards; transition: background-color 0.15s ease, box-shadow 0.2s ease; }
-.panel-anim tbody tr:nth-child(2) { animation-delay: 0.04s; } .panel-anim tbody tr:nth-child(3) { animation-delay: 0.08s; }
-.panel-anim tbody tr:nth-child(4) { animation-delay: 0.12s; } .panel-anim tbody tr:nth-child(5) { animation-delay: 0.16s; }
-.panel-anim tbody tr:nth-child(6) { animation-delay: 0.2s; } .panel-anim tbody tr:nth-child(7) { animation-delay: 0.24s; }
-.panel-anim tbody tr:nth-child(n + 8) { animation-delay: 0.28s; }
+.panel-anim tbody tr { animation: panel-lado 0.18s ease-out backwards; transition: background-color 0.15s ease, box-shadow 0.2s ease; }
 .panel-anim tbody tr:hover { box-shadow: inset 3px 0 0 #d99a2b; background-color: rgb(246 248 248 / 0.8); }
 
-/* Formularios y ventanas de los CRUD (crear, editar, confirmar): el fondo se aclara y la ventana sube con un leve rebote */
-[role="dialog"] { animation: aparecer 0.2s ease-out backwards; }
-[role="dialog"] > * { animation: subir 0.35s cubic-bezier(0.34, 1.3, 0.64, 1) backwards; }
+/* Formularios y ventanas de los CRUD (crear, editar, confirmar): fundido corto del fondo y de la ventana */
+[role="dialog"], [role="alertdialog"] { animation: aparecer 0.15s ease-out backwards; }
+[role="dialog"] > *, [role="alertdialog"] > * { animation: panel-entrar 0.18s ease-out backwards; }
 /* Avisos de guardado, éxito o error: se deslizan al aparecer */
 [role="status"], [role="alert"] { animation: panel-lado 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
 /* Campos: el borde y el resplandor del foco cambian suavemente */
@@ -180,6 +182,30 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px rgb(31 97 89 /
   @keyframes subir { from { opacity: 0; } to { opacity: 1; } }
   @keyframes entrar { from { opacity: 0; } to { opacity: 1; } }
   html { scroll-behavior: auto; }
+}
+
+/* ---- Cuaderno de obra: tipografía del panel (Archivo la carga dashboard/layout.tsx) ---- */
+.panel-fuente { font-family: var(--font-archivo), "Segoe UI", system-ui, sans-serif; }
+.panel-fuente :is(h1, h2, h3) { font-stretch: 118%; font-weight: 700; letter-spacing: -0.01em; }
+.panel-fuente :is(table, .tabular) { font-variant-numeric: tabular-nums; }
+
+/* ---- Regla de nivel: línea ámbar de 2 px con burbuja ---- */
+@keyframes regla-viaje { from { transform: translateX(-100%); } to { transform: translateX(333%); } }
+@keyframes vertido { 0% { transform: scaleY(0.15); } 55%, 70% { transform: scaleY(1); } 100% { transform: scaleY(0.15); } }
+@keyframes trazo { 0% { stroke-dashoffset: 1; } 60%, 100% { stroke-dashoffset: 0; } }
+@keyframes pulso-suave { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+.regla-viaje { width: 30%; animation: regla-viaje 1.6s cubic-bezier(0.45, 0, 0.25, 1) infinite; }
+.regla-burbuja { box-shadow: 0 0 0 2px var(--color-papel); }
+.regla-activa { transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), width 0.35s cubic-bezier(0.4, 0, 0.2, 1); }
+.vertido { transform-box: fill-box; transform-origin: bottom; animation: vertido 2s ease-in-out infinite; }
+.trazo { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trazo 2.4s ease-in-out infinite; }
+.esqueleto { background: var(--color-slate-200); border-radius: 6px; animation: pulso-suave 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .regla-viaje { width: 100%; transform: none; animation: pulso-suave 2s ease-in-out infinite; }
+  .regla-activa { transition: none; }
+  .vertido { transform: none; animation: pulso-suave 2s ease-in-out infinite; }
+  .trazo { stroke-dashoffset: 0; animation: pulso-suave 2s ease-in-out infinite; }
+  .esqueleto { animation: none; }
 }
 
 /* Impresión limpia de los reportes: sin menú, barra superior, filtros ni botones; la tabla ocupa toda la hoja. */
@@ -205,3 +231,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px rgb(31 97 89 /
 .barra-verde::-webkit-scrollbar-track { background: transparent; }
 .barra-verde::-webkit-scrollbar-thumb { background: rgba(70, 149, 141, 0.55); border-radius: 9999px; }
 .barra-verde::-webkit-scrollbar-thumb:hover { background: rgba(70, 149, 141, 0.85); }
+
+/* Gráficos (src/components/graficos): foco visible con la regla ámbar y sin borde propio de recharts. */
+.grafico .recharts-wrapper, .grafico .recharts-surface { outline: none; }
+.grafico .recharts-wrapper:focus-visible, .grafico .recharts-surface:focus-visible { outline: 2px solid var(--color-ambar); outline-offset: 2px; }
+.grafico .recharts-tooltip-wrapper { z-index: 10; }

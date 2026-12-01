@@ -1,4 +1,5 @@
 from django.test import TestCase, TransactionTestCase, Client, override_settings
+from django.utils import timezone
 from decimal import Decimal
 from .api import create_jwt_token
 from .models import Usuario, Proveedor, CatalogoTipo, Cotizacion, HitoPago, ObraEjecucion, PortafolioProyecto, RegistroAuditoria, DetalleRegistro
@@ -668,6 +669,22 @@ class PagosEstadosPortafolioTests(TestCase):
         self.pagar(self.hitos[0], pago_completo=True)
         self.pagar(self.hitos[0], estado="PENDIENTE")
         self.assertEqual(self.estado_actual(), "BORRADOR")
+
+    def test_progreso_filtros_buscar_y_porcentaje(self):
+        self.pagar(self.hitos[0], pago_completo=True)
+        obra = ObraEjecucion.objects.get(cotizacion_id=self.cot["id"])
+        self.c.patch(f"/api/obras/{obra.id}/", {"porcentaje_avance_real": 35}, content_type="application/json", **self.h)
+        url = "/api/cotizaciones/progreso/"
+        nombre = Cotizacion.objects.get(id=self.cot["id"]).cliente_nombre
+        self.assertEqual(len(self.c.get(url, **self.h).json()), 1)                       # sin parámetros: igual que antes
+        self.assertEqual(len(self.c.get(url, {"buscar": nombre[:3].lower()}, **self.h).json()), 1)
+        self.assertEqual(self.c.get(url, {"buscar": "zzz-no-existe"}, **self.h).json(), [])
+        self.assertEqual(self.c.get(url, {"buscar": "' OR 1=1 --"}, **self.h).json(), [])
+        self.assertEqual(len(self.c.get(url, {"pct_min": 35, "pct_max": 35}, **self.h).json()), 1)
+        self.assertEqual(self.c.get(url, {"pct_min": 36}, **self.h).json(), [])
+        self.assertEqual(self.c.get(url, {"pct_max": 34}, **self.h).json(), [])
+        for malo in ({"pct_min": 50, "pct_max": 10}, {"pct_min": -1}, {"pct_max": 101}, {"pct_min": "x"}, {"buscar": "a" * 61}):
+            self.assertIn(self.c.get(url, malo, **self.h).status_code, (400, 422), malo)
 
     def test_progreso_solo_obras_en_ejecucion(self):
         self.assertEqual(self.c.get("/api/cotizaciones/progreso/", **self.h).json(), [])
@@ -1528,6 +1545,22 @@ class EstadisticasPanelTests(TestCase):
         actual = self.c.get("/api/cotizaciones/estadisticas/", **self.h).json()["trimestres"][-1]
         self.assertEqual((actual["ganancia_terminadas"], actual["ganancia_cotizadas"], actual["ganancia_ejecucion"]), (esperada, esperada, 0))
         self.assertEqual(self.c.get("/api/cotizaciones/estadisticas/", **self.h).json()["trimestres"][0]["ganancia_terminadas"], 0)
+
+    def test_estadisticas_por_anio_y_buscar(self):
+        self.crear("Cliente Uno")
+        self.crear("Otra Persona")
+        url = "/api/cotizaciones/estadisticas/"
+        año = timezone.localdate().year
+        e = self.c.get(url, {"anio": año}, **self.h).json()
+        self.assertEqual([t["etiqueta"] for t in e["trimestres"]], [f"T{i} {año}" for i in (1, 2, 3, 4)])
+        self.assertEqual(sum(t["creados"] for t in e["trimestres"]), 2)
+        self.assertEqual(sum(t["creados"] for t in self.c.get(url, {"anio": año - 1}, **self.h).json()["trimestres"]), 0)
+        e = self.c.get(url, {"buscar": "otra"}, **self.h).json()
+        self.assertEqual((e["cotizados"], e["trimestres"][-1]["creados"]), (1, 1))
+        self.assertEqual(self.c.get(url, {"buscar": "' OR 1=1 --"}, **self.h).json()["cotizados"], 0)
+        self.assertEqual(len(self.c.get(url, **self.h).json()["trimestres"]), 4)         # sin parámetros: últimos 4 trimestres
+        for malo in ({"anio": 1999}, {"anio": año + 2}, {"anio": "x"}, {"buscar": "a" * 61}):
+            self.assertIn(self.c.get(url, malo, **self.h).status_code, (400, 422), malo)
 
     def test_requiere_sesion(self):
         self.assertEqual(self.client.get("/api/cotizaciones/estadisticas/").status_code, 401)

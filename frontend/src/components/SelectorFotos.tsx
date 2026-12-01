@@ -32,7 +32,7 @@ export default function SelectorFotos({ existentes, nuevas, max, onAgregar, onQu
       {total > 0 && (
         <ul className="grid grid-cols-3 sm:grid-cols-4 gap-2 mt-3">
           {existentes.map((u, i) => (
-            <li key={u} className="relative h-20 rounded-lg overflow-hidden bg-slate-200 ring-1 ring-slate-200">
+            <li key={u} className="relative h-20 rounded-md overflow-hidden bg-slate-200 ring-1 ring-slate-300">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={u} alt={`Foto ${i + 1}`} className="w-full h-full object-cover" />
               {i === 0 && <span className="absolute bottom-1 left-1 rounded bg-amber-400 px-1.5 text-[10px] font-black text-blue-950">Portada</span>}
@@ -40,7 +40,7 @@ export default function SelectorFotos({ existentes, nuevas, max, onAgregar, onQu
             </li>
           ))}
           {nuevas.map((u, i) => (
-            <li key={i} className="relative h-20 rounded-lg overflow-hidden bg-slate-200 ring-2 ring-green-500">
+            <li key={i} className="relative h-20 rounded-md overflow-hidden bg-slate-200 ring-1 ring-green-600">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={u} alt={`Foto nueva ${i + 1}`} className="w-full h-full object-cover" />
               <span className="absolute bottom-1 left-1 rounded bg-green-600 px-1.5 text-[10px] font-black text-white">Nueva</span>

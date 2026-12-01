@@ -1,12 +1,18 @@
 "use client";
 
 import Icono from "@/components/Icono";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Aviso, { useAviso } from "@/components/Aviso";
 import { useDialogo } from "@/components/ConfirmDialog";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import Insignia from "@/components/Insignia";
+import Paginador from "@/components/Paginador";
+import TablaResponsiva from "@/components/TablaResponsiva";
+import { FilasCargando } from "@/components/Cargando";
+import { BTN_PELIGRO, BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, FiltroSegmentado, ZonaLista } from "@/components/ControlesLista";
+import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
+import { useParamsUrl } from "@/lib/useParamsUrl";
 import { useEsAdmin } from "@/lib/rol";
 import { errorCorreo, errorRut, errorTelefono, formatearRut, formatearTelefono } from "@/lib/validar";
 
@@ -21,35 +27,47 @@ interface Proveedor {
 }
 
 const VACIO = { id: 0, rut_empresa: "", razon_social: "", contacto_nombre: "", telefono: "", email: "", activo: true };
+type Filtro = "TODOS" | "ACTIVOS" | "INACTIVOS";
 
 export default function ProveedoresPage() {
+  return <Suspense fallback={<FilasCargando />}><Proveedores /></Suspense>;
+}
+
+function Proveedores() {
   const admin = useEsAdmin(); // el Operador solo consulta
+  const { params, escribir } = useParamsUrl();
+  const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl([10, 20, 50], 20);
+  const busqueda = params.get("q") ?? "";
+  const e = params.get("estado");
+  const filtro: Filtro = e === "ACTIVOS" || e === "INACTIVOS" ? e : "TODOS";
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [loading, setLoading] = useState(true);
+  const [listo, setListo] = useState(false);
+  const [errorCarga, setErrorCarga] = useState("");
   const [formData, setFormData] = useState(VACIO);
   const [isEditing, setIsEditing] = useState(false);
-  const [busqueda, setBusqueda] = useState("");
-  const [filtro, setFiltro] = useState<"TODOS" | "ACTIVOS" | "INACTIVOS">("TODOS");
   const { preguntar, dialogo } = useDialogo();
   const avisar = (mensaje: string) => void preguntar({ titulo: "No se pudo completar la acción", mensaje, soloAviso: true });
   const exito = useAviso();
   const { errores, limpiar, fallar, props } = useErrores();
 
-  const fetchProveedores = async () => {
+  const fetchProveedores = useCallback(async () => {
+    setLoading(true);
+    setErrorCarga("");
     try {
       const res = await fetch("/api/proveedores");
-      if (res.ok) setProveedores(await res.json());
-      else avisar("Error al cargar proveedores");
+      if (res.ok) { setProveedores(await res.json()); setListo(true); }
+      else setErrorCarga("No se pudo cargar la lista de proveedores.");
     } catch {
-      avisar("Error de red");
+      setErrorCarga("No hay conexión con el servidor: no se pudo cargar la lista de proveedores.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchProveedores();
-  }, []);
+    void Promise.resolve().then(fetchProveedores);
+  }, [fetchProveedores]);
 
   const set = (campo: keyof typeof VACIO, id: string, valor: string | boolean) => {
     setFormData((f) => ({ ...f, [campo]: valor }));
@@ -97,12 +115,18 @@ export default function ProveedoresPage() {
     }
   };
 
+  const irAlFormulario = () => {
+    const c = document.getElementById("pv-rut");
+    c?.scrollIntoView({ behavior: "smooth", block: "center" });
+    c?.focus({ preventScroll: true });
+  };
+
   const handleEdit = (p: Proveedor) => {
     setFormData({ id: p.id, rut_empresa: p.rut_empresa, razon_social: p.razon_social, contacto_nombre: p.contacto_nombre || "",
       telefono: p.telefono || "", email: p.email || "", activo: p.activo });
     fallar({});
     setIsEditing(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    irAlFormulario();
   };
 
   const handleDelete = async (p: Proveedor) => {
@@ -133,20 +157,23 @@ export default function ProveedoresPage() {
       .filter((p) => !q || `${p.razon_social} ${p.rut_empresa} ${p.contacto_nombre ?? ""} ${p.email ?? ""}`.toLowerCase().includes(q))
       .sort((a, b) => a.razon_social.localeCompare(b.razon_social, "es"));
   }, [proveedores, busqueda, filtro]);
+  const pag = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / porPagina)));
+  const filas = visibles.slice((pag - 1) * porPagina, pag * porPagina);
+  const nActivos = proveedores.filter((p) => p.activo).length;
 
   const lbl = "block font-semibold mb-1 text-slate-700";
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {dialogo}
       <EncabezadoPagina icono="edificio" titulo="Proveedores" descripcion="Empresas a las que se les compran los materiales. Cada material elige su proveedor y lleva su propio descuento."
-        resumen={[{ texto: "Total", valor: proveedores.length }, { texto: "Activos", valor: proveedores.filter((p) => p.activo).length }]} />
+        resumen={[{ texto: "Total", valor: proveedores.length }, { texto: "Activos", valor: nActivos }]}
+        acciones={admin ? <button type="button" onClick={() => { resetForm(); irAlFormulario(); }} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar proveedor</button> : undefined} />
       <Aviso texto={exito.texto} />
 
-      <div className={`grid grid-cols-1 ${admin ? "lg:grid-cols-[22rem_minmax(0,1fr)]" : ""} gap-6 items-start`}>
-        {/* Formulario */}
-        {admin && <section className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm lg:sticky lg:top-6">
-          <h2 className="text-lg font-bold text-slate-800 mb-4 pb-2 border-b flex items-center gap-2">
-            <Icono nombre={isEditing ? "lapiz" : "mas"} className="h-5 w-5 text-amber-500" />
+      <div className={`grid grid-cols-1 ${admin ? "lg:grid-cols-[22rem_minmax(0,1fr)]" : ""} gap-x-10 gap-y-8 items-start`}>
+        {admin && <section aria-labelledby="pv-titulo" className="lg:sticky lg:top-6">
+          <h2 id="pv-titulo" className="mb-4 flex items-center gap-2 border-b border-slate-300 pb-2 text-lg text-slate-900">
+            <Icono nombre={isEditing ? "lapiz" : "mas"} className="h-5 w-5 text-blue-600" />
             {isEditing ? "Editar proveedor" : "Registrar proveedor"}
           </h2>
           <form onSubmit={handleSubmit} noValidate className="space-y-4 text-sm">
@@ -179,71 +206,50 @@ export default function ProveedoresPage() {
                 onChange={(e) => set("email", "pv-email", e.target.value)} placeholder="contacto@proveedor.cl" maxLength={254} />
               <ErrorCampo id="pv-email" texto={errores["pv-email"]} />
             </div>
-            <label className="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+            <label className="flex min-h-11 items-center gap-2 font-semibold text-slate-700 cursor-pointer">
               <input type="checkbox" className="!w-4 !min-h-0" checked={formData.activo} onChange={(e) => set("activo", "pv-activo", e.target.checked)} />
               Proveedor activo
             </label>
-            <div className="flex gap-2 pt-2">
-              <button type="submit" className="flex-1 bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2.5 px-4 rounded-lg shadow-sm cursor-pointer">
-                {isEditing ? "Actualizar" : "Crear proveedor"}
-              </button>
-              {isEditing && (
-                <button type="button" onClick={resetForm} className="bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2.5 px-3 rounded-lg cursor-pointer">Cancelar</button>
-              )}
+            <div className="flex gap-2 pt-1">
+              <button type="submit" className={`${BTN_PRIMARIO} flex-1`}>{isEditing ? "Actualizar" : "Crear proveedor"}</button>
+              {isEditing && <button type="button" onClick={resetForm} className={`${BTN_SECUNDARIO} !min-h-11`}>Cancelar</button>}
             </div>
           </form>
         </section>}
 
-        {/* Listado */}
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="flex flex-wrap items-center gap-3 p-4 border-b border-slate-100">
-            <input type="search" aria-label="Buscar proveedor" placeholder="Buscar por razón social, RUT o contacto" value={busqueda}
-              onChange={(e) => setBusqueda(e.target.value)} className="flex-1 min-w-0 sm:!w-72 sm:flex-none" />
-            <div className="flex gap-1.5" role="group" aria-label="Filtrar por estado">
-              {([["TODOS", "Todos"], ["ACTIVOS", "Activos"], ["INACTIVOS", "Inactivos"]] as const).map(([k, t]) => (
-                <button key={k} type="button" onClick={() => setFiltro(k)} aria-pressed={filtro === k}
-                  className={`!min-h-0 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer ${filtro === k ? "bg-blue-900 text-white" : "bg-slate-100 hover:bg-slate-200 text-slate-700"}`}>{t}</button>
-              ))}
-            </div>
+        <section aria-label="Lista de proveedores" className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+            <CampoBusqueda etiqueta="Buscar proveedor" placeholder="Razón social, RUT o contacto" id="pv-buscar" />
+            <FiltroSegmentado<Filtro> etiqueta="Estado" valor={filtro} onChange={(k) => escribir({ estado: k === "TODOS" ? null : k, pagina: null })}
+              opciones={[{ k: "TODOS", t: "Todos" }, { k: "ACTIVOS", t: "Activos", n: nActivos }, { k: "INACTIVOS", t: "Inactivos", n: proveedores.length - nActivos }]} />
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[36rem] text-left border-collapse">
-              <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
-                  <th className="px-4 py-3">Razón social</th>
-                  <th className="px-4 py-3">Contacto</th>
-                  <th className="px-4 py-3">Estado</th>
-                  {admin && <th className="px-4 py-3 text-right">Acciones</th>}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {loading ? (
-                  <tr><td colSpan={4} className="p-8 text-center text-slate-500">Cargando proveedores...</td></tr>
-                ) : visibles.length === 0 ? (
-                  <tr><td colSpan={4} className="p-8 text-center text-slate-500">{proveedores.length === 0 ? "No hay proveedores registrados." : "Ningún proveedor coincide con la búsqueda."}</td></tr>
-                ) : (
-                  visibles.map((p) => (
-                    <tr key={p.id} className={`hover:bg-slate-50 ${p.activo ? "" : "opacity-70"}`}>
-                      <td className="px-4 py-3">
-                        <div className="font-bold text-slate-900">{p.razon_social}</div>
-                        <div className="text-sm font-mono text-slate-500">{p.rut_empresa}</div>
-                      </td>
-                      <td className="px-4 py-3 text-sm">
-                        <div className="text-slate-800">{p.contacto_nombre || <span className="text-slate-400">Sin contacto</span>}</div>
-                        {p.telefono && <div className="text-slate-500">{p.telefono}</div>}
-                        {p.email && <div className="text-slate-500 break-all">{p.email}</div>}
-                      </td>
-                      <td className="px-4 py-3"><Insignia tono={p.activo ? "verde" : "gris"}>{p.activo ? "Activo" : "Inactivo"}</Insignia></td>
-                      {admin && <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                        <button onClick={() => handleEdit(p)} className="!min-h-0 text-sm font-semibold text-blue-800 hover:bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 cursor-pointer">Editar</button>
-                        <button onClick={() => handleDelete(p)} className="!min-h-0 text-sm font-semibold text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 cursor-pointer">Eliminar</button>
-                      </td>}
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          {errorCarga && <ErrorLista texto={errorCarga} onReintentar={fetchProveedores} />}
+          {!listo && !errorCarga ? <FilasCargando columnas={3} /> : listo && (
+            <ZonaLista recargando={loading}>
+              <TablaResponsiva<Proveedor> leyenda="Proveedores" filas={filas} claveFila={(p) => p.id}
+                vacio={<p className="py-8 text-center text-slate-600">{proveedores.length === 0 ? `Aún no hay proveedores.${admin ? " Agrega el primero con el formulario." : ""}` : "Ningún proveedor coincide con la búsqueda."}</p>}
+                columnas={[
+                  { clave: "razon_social", titulo: "Razón social", principal: true, render: (p) => (
+                    <span className="block"><span className="block">{p.razon_social}</span><span className="block font-mono text-sm font-normal text-slate-600">{p.rut_empresa}</span></span>
+                  ) },
+                  { clave: "contacto_nombre", titulo: "Contacto", render: (p) => (
+                    <span className="block text-sm">
+                      <span className="block text-slate-800">{p.contacto_nombre || "Sin contacto"}</span>
+                      {p.telefono && <span className="block text-slate-600">{p.telefono}</span>}
+                      {p.email && <span className="block break-all text-slate-600">{p.email}</span>}
+                    </span>
+                  ) },
+                  { clave: "activo", titulo: "Estado", render: (p) => <Insignia tono={p.activo ? "verde" : "gris"}><Icono nombre={p.activo ? "check" : "cerrar"} className="h-3 w-3" />{p.activo ? "Activo" : "Inactivo"}</Insignia> },
+                ]}
+                accion={admin ? (p) => (
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button type="button" onClick={() => handleEdit(p)} className={BTN_SECUNDARIO} aria-label={`Editar ${p.razon_social}`}>Editar</button>
+                    <button type="button" onClick={() => handleDelete(p)} className={BTN_PELIGRO} aria-label={`Eliminar ${p.razon_social}`}>Eliminar</button>
+                  </div>
+                ) : undefined} />
+              {visibles.length > 0 && <Paginador total={visibles.length} pagina={pag} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={[10, 20, 50]} />}
+            </ZonaLista>
+          )}
         </section>
       </div>
     </div>

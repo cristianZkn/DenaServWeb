@@ -102,6 +102,16 @@ class ReportesTests(TestCase):
         self.assertEqual(self.get("inventado").status_code, 404)
         self.assertEqual(self.c.get("/api/reportes/operativo/").status_code, 401)
 
+    def test_analisis_filtra_por_buscar_y_avance(self):
+        url, n = "/api/dashboard/analisis/", lambda r: {i["clave"]: i["valor"] for i in r.json()["indicadores"]}["cotizaciones"]
+        self.assertEqual(n(self.c.get(url, **self.ho)), 2)                               # sin parámetros: igual que antes
+        self.assertEqual(n(self.c.get(url, {"buscar": "uno"}, **self.ho)), 1)
+        self.assertEqual(n(self.c.get(url, {"buscar": "' OR 1=1 --"}, **self.ho)), 0)
+        self.assertEqual(n(self.c.get(url, {"pct_min": 0, "pct_max": 100}, **self.ho)), 2)   # sin obra cuenta como avance 0
+        self.assertEqual(n(self.c.get(url, {"pct_min": 1}, **self.ho)), 0)
+        for malo in ({"pct_min": 50, "pct_max": 10}, {"pct_min": -1}, {"pct_max": 101}, {"buscar": "a" * 61}):
+            self.assertIn(self.c.get(url, malo, **self.ho).status_code, (400, 422), malo)
+
     def test_analisis_del_dashboard_con_indicadores_formula_y_series(self):
         d = self.c.get("/api/dashboard/analisis/", **self.ho).json()
         ind = {i["clave"]: i for i in d["indicadores"]}

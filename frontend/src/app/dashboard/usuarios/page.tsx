@@ -1,12 +1,18 @@
 "use client";
 
 import Icono from "@/components/Icono";
-import { useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import Aviso, { useAviso } from "@/components/Aviso";
 import { useDialogo } from "@/components/ConfirmDialog";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import Insignia from "@/components/Insignia";
+import Paginador from "@/components/Paginador";
+import TablaResponsiva from "@/components/TablaResponsiva";
+import { FilasCargando } from "@/components/Cargando";
+import { BTN_PELIGRO, BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, ZonaLista } from "@/components/ControlesLista";
+import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
+import { useParamsUrl } from "@/lib/useParamsUrl";
 import { errorCorreo, errorRut, formatearRut } from "@/lib/validar";
 
 interface Usuario {
@@ -22,8 +28,17 @@ const JSON_HDR = { "Content-Type": "application/json" };
 const VACIO = { id: 0, rut: "", nombre_completo: "", email: "", activo: true, rol: "OPERADOR" as Usuario["rol"] };
 
 export default function UsuariosPage() {
+  return <Suspense fallback={<FilasCargando />}><Usuarios /></Suspense>;
+}
+
+function Usuarios() {
+  const { params } = useParamsUrl();
+  const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl([10, 20, 50], 20);
+  const q = (params.get("q") ?? "").toLowerCase();
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [loading, setLoading] = useState(true);
+  const [listo, setListo] = useState(false);
+  const [errorCarga, setErrorCarga] = useState("");
   const [form, setForm] = useState(VACIO);
   const [editando, setEditando] = useState(false);
   const { preguntar, dialogo } = useDialogo();
@@ -31,21 +46,23 @@ export default function UsuariosPage() {
   const exito = useAviso();
   const { errores, limpiar, fallar, props } = useErrores();
 
-  const cargar = async () => {
+  const cargar = useCallback(async () => {
+    setLoading(true);
+    setErrorCarga("");
     try {
       const res = await fetch("/api/usuarios/");
-      if (res.ok) setUsuarios(await res.json());
-      else avisar("No se pudo cargar la lista de usuarios.");
+      if (res.ok) { setUsuarios(await res.json()); setListo(true); }
+      else setErrorCarga("No se pudo cargar la lista de usuarios.");
     } catch {
-      avisar("Error de red");
+      setErrorCarga("No hay conexión con el servidor: no se pudo cargar la lista de usuarios.");
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    cargar();
-  }, []);
+    void Promise.resolve().then(cargar);
+  }, [cargar]);
 
   const reset = () => {
     setForm(VACIO);
@@ -98,17 +115,29 @@ export default function UsuariosPage() {
   };
 
   const lbl = "block font-semibold mb-1 text-slate-700";
+  const visibles = usuarios.filter((u) => !q || `${u.nombre_completo} ${u.email} ${u.rut}`.toLowerCase().includes(q));
+  const pag = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / porPagina)));
+  const filas = visibles.slice((pag - 1) * porPagina, pag * porPagina);
+  const irAlFormulario = () => {
+    const c = document.getElementById("us-nombre");
+    c?.scrollIntoView({ behavior: "smooth", block: "center" });
+    c?.focus({ preventScroll: true });
+  };
+  const nuevo = () => { reset(); irAlFormulario(); };
+  const editar = (u: Usuario) => { setForm(u); setEditando(true); fallar({}); irAlFormulario(); };
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {dialogo}
       <EncabezadoPagina icono="usuarios" titulo="Usuarios" descripcion="Correos de Google autorizados para ingresar al panel interno."
-        resumen={[{ texto: "Total", valor: usuarios.length }, { texto: "Con acceso", valor: usuarios.filter((u) => u.activo).length }]} />
+        resumen={[{ texto: "Total", valor: usuarios.length }, { texto: "Con acceso", valor: usuarios.filter((u) => u.activo).length }]}
+        acciones={<button type="button" onClick={nuevo} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Autorizar usuario</button>} />
       <Aviso texto={exito.texto} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[22rem_minmax(0,1fr)] gap-6 items-start">
-        <section className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm lg:sticky lg:top-6">
-          <h2 className="text-lg font-bold text-slate-800 mb-4 pb-2 border-b flex items-center gap-2">
-            <Icono nombre={editando ? "lapiz" : "mas"} className="h-5 w-5 text-amber-500" />
+      <div className="grid grid-cols-1 lg:grid-cols-[22rem_minmax(0,1fr)] gap-x-10 gap-y-8 items-start">
+        <section aria-labelledby="us-titulo" className="lg:sticky lg:top-6">
+          <h2 id="us-titulo" className="mb-4 flex items-center gap-2 border-b border-slate-300 pb-2 text-lg text-slate-900">
+            <Icono nombre={editando ? "lapiz" : "mas"} className="h-5 w-5 text-blue-600" />
             {editando ? "Editar usuario" : "Autorizar usuario"}
           </h2>
           <form onSubmit={guardar} noValidate className="space-y-4 text-sm">
@@ -131,62 +160,51 @@ export default function UsuariosPage() {
             </div>
             <fieldset>
               <legend className={lbl}>Rol *</legend>
-              <div className="space-y-2">
+              <div className="divide-y divide-slate-200 border-y border-slate-200">
                 {([["OPERADOR", "Operador", "Cotiza y registra pagos. No gestiona usuarios ni proveedores, ni edita materiales."], ["ADMIN", "Admin", "Acceso completo, incluida la gestión de usuarios."]] as const).map(([valor, titulo, texto]) => (
-                  <label key={valor} className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer ${form.rol === valor ? "border-blue-700 bg-blue-50" : "border-slate-200 hover:bg-slate-50"}`}>
-                    <input type="radio" name="us-rol" className="!w-4 !min-h-0 mt-1" checked={form.rol === valor} onChange={() => set("rol", "us-rol", valor)} />
+                  <label key={valor} className={`flex min-h-11 items-start gap-3 py-2.5 pr-2 cursor-pointer ${form.rol === valor ? "bg-blue-50" : "hover:bg-slate-50"}`}>
+                    <input type="radio" name="us-rol" className="!w-4 !min-h-0 mt-1 ml-2" checked={form.rol === valor} onChange={() => set("rol", "us-rol", valor)} />
                     <span><span className="block font-bold text-slate-900">{titulo}</span><span className="block text-slate-600">{texto}</span></span>
                   </label>
                 ))}
               </div>
             </fieldset>
-            <label className="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+            <label className="flex min-h-11 items-center gap-2 font-semibold text-slate-700 cursor-pointer">
               <input type="checkbox" className="!w-4 !min-h-0" checked={form.activo} onChange={(e) => set("activo", "us-activo", e.target.checked)} />
               Acceso activo
             </label>
-            <div className="flex gap-2 pt-2">
-              <button type="submit" className="flex-1 bg-blue-900 hover:bg-blue-800 text-white font-semibold py-2.5 px-4 rounded-lg shadow-sm cursor-pointer">
-                {editando ? "Actualizar" : "Autorizar"}
-              </button>
-              {editando && (
-                <button type="button" onClick={reset} className="bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold py-2.5 px-3 rounded-lg cursor-pointer">Cancelar</button>
-              )}
+            <div className="flex gap-2 pt-1">
+              <button type="submit" className={`${BTN_PRIMARIO} flex-1`}>{editando ? "Actualizar" : "Autorizar"}</button>
+              {editando && <button type="button" onClick={reset} className={`${BTN_SECUNDARIO} !min-h-11`}>Cancelar</button>}
             </div>
           </form>
         </section>
 
-        <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
-          <table className="w-full min-w-[32rem] text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
-                <th className="px-4 py-3">Usuario</th>
-                <th className="px-4 py-3">Rol</th>
-                <th className="px-4 py-3">Estado</th>
-                <th className="px-4 py-3 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {loading ? (
-                <tr><td colSpan={4} className="p-8 text-center text-slate-500">Cargando usuarios...</td></tr>
-              ) : usuarios.map((u) => (
-                <tr key={u.id} className={`hover:bg-slate-50 ${u.activo ? "" : "opacity-70"}`}>
-                  <td className="px-4 py-3">
-                    <div className="font-bold text-slate-900">{u.nombre_completo}</div>
-                    <div className="text-sm text-slate-500 break-all">{u.email}</div>
-                    <div className="text-sm font-mono text-slate-400">{u.rut}</div>
-                  </td>
-                  <td className="px-4 py-3"><Insignia tono={u.rol === "ADMIN" ? "azul" : "gris"}>{u.rol === "ADMIN" ? "Admin" : "Operador"}</Insignia></td>
-                  <td className="px-4 py-3"><Insignia tono={u.activo ? "verde" : "gris"}>{u.activo ? "Con acceso" : "Sin acceso"}</Insignia></td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                    <button onClick={() => { setForm(u); setEditando(true); fallar({}); window.scrollTo({ top: 0, behavior: "smooth" }); }}
-                      className="!min-h-0 text-sm font-semibold text-blue-800 hover:bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 cursor-pointer">Editar</button>
-                    <button onClick={() => eliminar(u)}
-                      className="!min-h-0 text-sm font-semibold text-red-700 hover:bg-red-50 px-3 py-1.5 rounded-lg border border-red-200 cursor-pointer">Eliminar</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <section aria-label="Lista de usuarios" className="min-w-0 space-y-3">
+          <div className="flex flex-wrap items-end gap-3"><CampoBusqueda etiqueta="Buscar usuario" placeholder="Nombre, correo o RUN" id="us-buscar" /></div>
+          {errorCarga && <ErrorLista texto={errorCarga} onReintentar={cargar} />}
+          {!listo && !errorCarga ? <FilasCargando columnas={4} /> : listo && (
+            <ZonaLista recargando={loading}>
+              <TablaResponsiva<Usuario> leyenda="Usuarios autorizados" filas={filas} claveFila={(u) => u.id}
+                vacio={<p className="py-8 text-center text-slate-600">{usuarios.length === 0 ? "Aún no hay usuarios. Autoriza el primero con el formulario." : "Ningún usuario coincide con la búsqueda."}</p>}
+                columnas={[
+                  { clave: "nombre_completo", titulo: "Usuario", principal: true, render: (u) => (
+                    <span className="block"><span className="block">{u.nombre_completo}</span>
+                      <span className="block break-all text-sm font-normal text-slate-600">{u.email}</span>
+                      <span className="block font-mono text-sm font-normal text-slate-600">{u.rut}</span></span>
+                  ) },
+                  { clave: "rol", titulo: "Rol", render: (u) => <Insignia tono={u.rol === "ADMIN" ? "azul" : "gris"}><Icono nombre={u.rol === "ADMIN" ? "escudo" : "usuarios"} className="h-3 w-3" />{u.rol === "ADMIN" ? "Admin" : "Operador"}</Insignia> },
+                  { clave: "activo", titulo: "Estado", render: (u) => <Insignia tono={u.activo ? "verde" : "gris"}><Icono nombre={u.activo ? "check" : "cerrar"} className="h-3 w-3" />{u.activo ? "Con acceso" : "Sin acceso"}</Insignia> },
+                ]}
+                accion={(u) => (
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <button type="button" onClick={() => editar(u)} className={BTN_SECUNDARIO} aria-label={`Editar a ${u.nombre_completo}`}>Editar</button>
+                    <button type="button" onClick={() => eliminar(u)} className={BTN_PELIGRO} aria-label={`Eliminar a ${u.nombre_completo}`}>Eliminar</button>
+                  </div>
+                )} />
+              {visibles.length > 0 && <Paginador total={visibles.length} pagina={pag} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={[10, 20, 50]} />}
+            </ZonaLista>
+          )}
         </section>
       </div>
     </div>

@@ -9,7 +9,7 @@
  * pantalla solo lo muestra; el mismo cálculo se repite al guardar, por lo que nunca se confía en montos del navegador.
  */
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { erroresDatosCliente, formatearRut, formatearTelefono } from "@/lib/validar";
 import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
@@ -17,6 +17,10 @@ import TarifasCotizacion from "@/components/TarifasCotizacion";
 import { AJUSTE_DIAS_RADIER, AJUSTE_GANANCIA, AJUSTE_MANO_OBRA, AJUSTE_RENDIMIENTO, AJUSTE_VIGAS, errorAjuste, tarifasPersonalizadas } from "@/lib/tarifas";
 import SelectorMaterial, { unidadDe } from "@/components/SelectorMaterial";
 import { CATEGORIAS } from "@/lib/categorias";
+import EncabezadoPagina from "@/components/EncabezadoPagina";
+import Icono from "@/components/Icono";
+import { FilasCargando, ReglaNivel } from "@/components/Cargando";
+import { useCierreConEsc } from "@/lib/useCierreConEsc";
 
 // ---------------------------------------------------------------- tipos
 
@@ -82,12 +86,15 @@ const FASES: Record<string, string> = { ANTICIPO_40: "Anticipo", AVANCE_30: "Ava
 const clp = (n: number) => `$${Math.round(n).toLocaleString("es-CL")}`;
 const num = (v: string) => Number(v) || 0;
 
-const inputCls =
-  "w-full h-12 px-3 text-lg border-2 border-slate-300 rounded-lg bg-white focus:border-blue-900 focus:outline-none focus:ring-4 focus:ring-blue-900/10";
-const labelCls = "block text-base font-semibold text-slate-800 mb-1.5";
-const helpCls = "text-sm text-slate-500 mt-1.5";
-const botonAgregar =
-  "h-12 px-5 font-bold text-white bg-green-700 hover:bg-green-800 rounded-lg cursor-pointer disabled:opacity-50";
+const inputCls = "w-full min-h-11 px-3 text-base border border-slate-300 rounded-md bg-white";
+const labelCls = "block text-sm font-semibold text-slate-800 mb-1.5";
+const helpCls = "text-sm text-slate-600 mt-1.5";
+const botonPrimario =
+  "min-h-11 px-5 font-semibold text-white bg-blue-900 hover:bg-blue-800 rounded-md cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed";
+const botonSecundario =
+  "min-h-11 px-4 font-semibold text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer disabled:opacity-50";
+/** Nota breve junto a un dato: filete a la izquierda en vez de recuadro. */
+const notaCls = "border-l-2 border-slate-300 pl-3 text-sm text-slate-700";
 
 // ---------------------------------------------------------------- componentes de presentación
 
@@ -105,25 +112,41 @@ function NumberField({
         <input
           id={name} name={name} type="number" inputMode="decimal" min="0" max={max} step={step} placeholder="0"
           value={value} required={required}
+          aria-describedby={help ? `${name}-ayuda` : undefined}
           onFocus={(e) => e.target.select()}
           onWheel={(e) => (e.target as HTMLInputElement).blur()}
           onChange={(e) => onChange(name, e.target.value)}
-          className={`${inputCls} ${suffix ? "pr-14" : ""}`}
+          className={`${inputCls} ${suffix ? "pr-20" : ""}`}
         />
-        {suffix && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">{suffix}</span>}
+        {suffix && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600 pointer-events-none">{suffix}</span>}
       </div>
-      {help && <p className={helpCls}>{help}</p>}
+      {help && <p id={`${name}-ayuda`} className={helpCls}>{help}</p>}
     </div>
   );
 }
 
-/** Sección del formulario con su título. */
-function Seccion({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+/** Paso del formulario: número (o marca de completo) en un riel con línea fina, y título con filete. */
+function Paso({ n, titulo, completo, opcional, ultimo, children }: {
+  n: number; titulo: string; completo: boolean; opcional?: boolean; ultimo?: boolean; children: React.ReactNode;
+}) {
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-7 space-y-5 min-w-0">
-      <h2 className="text-lg sm:text-xl font-bold text-slate-900">{titulo}</h2>
-      {children}
-    </section>
+    <li className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 sm:gap-x-5">
+      <div className="flex flex-col items-center" aria-hidden>
+        <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums ${
+          completo ? "bg-blue-800 text-white" : "border border-slate-400 bg-papel text-slate-700"}`}>
+          {completo ? <Icono nombre="check" className="h-4 w-4" /> : n}
+        </span>
+        {!ultimo && <span className="mt-1 w-px flex-1 bg-slate-300" />}
+      </div>
+      <section aria-labelledby={`paso-${n}`} className={`min-w-0 ${ultimo ? "" : "pb-10"}`}>
+        <h2 id={`paso-${n}`} className="flex flex-wrap items-baseline gap-x-3 border-b border-slate-300 pb-2 text-lg text-slate-900">
+          <span className="sr-only">Paso {n}: </span>{titulo}
+          {opcional && <span className="text-sm font-normal text-slate-600">Opcional</span>}
+          {completo && <span className="inline-flex items-center gap-1 text-sm font-normal text-blue-800"><Icono nombre="check" className="h-3.5 w-3.5" />Completo</span>}
+        </h2>
+        <div className="mt-4 space-y-5">{children}</div>
+      </section>
+    </li>
   );
 }
 
@@ -135,6 +158,92 @@ function Linea({ concepto, monto }: { concepto: string; monto: number }) {
       <span className="flex-1 border-b-2 border-dotted border-slate-300 translate-y-[-3px]" aria-hidden />
       <span className="tabular-nums">{clp(monto)}</span>
     </li>
+  );
+}
+
+/** Totales y desglose. Mientras se recalcula conserva los valores anteriores al 50 % con la regla de nivel encima. */
+function Resumen({ presupuesto, calculando, errorCalculo, pendientes }: {
+  presupuesto: Presupuesto | null; calculando: boolean; errorCalculo: string; pendientes: string[];
+}) {
+  const totalLineas = presupuesto ? presupuesto.materialesLinea.length + presupuesto.manoObraDetalle.length : 0;
+  return (
+    <div className="relative pt-3">
+      {calculando && <ReglaNivel etiqueta="Recalculando el valor de la obra" />}
+      <p role="status" className="sr-only">{calculando ? "Recalculando el valor de la obra…" : ""}</p>
+      <div className={`space-y-5 transition-opacity ${calculando ? "opacity-50" : ""}`}>
+        <div>
+          <p className="text-sm text-slate-600">Valor de la obra, IVA incluido</p>
+          <p className="mt-1 text-3xl font-bold tabular-nums text-slate-900">{presupuesto ? clp(presupuesto.total) : "—"}</p>
+          {pendientes.length > 0 && (
+            <p className="mt-3 border-l-2 border-ambar pl-3 text-sm text-slate-700">
+              Aún falta indicar: <strong>{pendientes.join(", ")}</strong>. Mientras tanto el valor es parcial.
+            </p>
+          )}
+        </div>
+
+        {errorCalculo && <p role="alert" className="border-l-2 border-red-600 pl-3 text-sm font-semibold text-red-800">{errorCalculo}</p>}
+
+        {presupuesto && (
+          <>
+            <ul className="space-y-2.5">
+              <Linea concepto="Materiales" monto={presupuesto.materiales} />
+              <Linea concepto="Mano de obra" monto={presupuesto.manoObra} />
+              <Linea concepto="Traslado" monto={presupuesto.flete} />
+              {presupuesto.vigas > 0 && <Linea concepto="Vigas a la vista" monto={presupuesto.vigas} />}
+              <Linea concepto="Margen de la empresa" monto={presupuesto.ganancia} />
+              <li className="border-t border-slate-300 pt-2.5">
+                <ul className="space-y-2.5">
+                  <Linea concepto="Valor neto" monto={presupuesto.neto} />
+                  <Linea concepto="IVA (19 %)" monto={presupuesto.iva} />
+                </ul>
+              </li>
+            </ul>
+
+            <div className="border-t border-slate-300 pt-4">
+              <h3 className="text-base text-slate-900">Detalle de la lista</h3>
+              {totalLineas === 0 ? (
+                <p className="py-3 text-sm text-slate-600">Indique los trabajadores y agregue materiales para conformar el valor de la obra.</p>
+              ) : (
+                <ul className="mt-2 divide-y divide-slate-200 text-sm">
+                  {presupuesto.manoObraDetalle.map((m, i) => (
+                    <li key={`mo-${i}`} className="flex items-start justify-between gap-3 py-2">
+                      <div>
+                        <div className="font-semibold text-slate-800">{m.concepto}</div>
+                        <div className="text-slate-600">{m.m2.toLocaleString("es-CL")} m² × {clp(m.tarifa)} × {m.trabajadores} trab.</div>
+                      </div>
+                      <span className="whitespace-nowrap font-semibold tabular-nums">{clp(m.subtotal)}</span>
+                    </li>
+                  ))}
+                  {presupuesto.materialesLinea.map((a) => (
+                    <li key={`mat-${a.id}`} className="flex items-start justify-between gap-3 py-2">
+                      <div className="min-w-0">
+                        <div className="font-semibold text-slate-800">{a.nombre}</div>
+                        <div className="text-slate-600">{a.cantidad.toLocaleString("es-CL")} {a.unidad.toLowerCase()}</div>
+                      </div>
+                      <span className="whitespace-nowrap font-semibold tabular-nums">{clp(a.subtotal)}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {presupuesto.hitos.length > 0 && (
+              <div className="border-t border-slate-300 pt-4">
+                <h3 className="mb-2 text-base text-slate-900">Forma de pago</h3>
+                <div className="mb-3 flex h-2 overflow-hidden rounded-full" aria-hidden>
+                  {presupuesto.hitos.map((h, i) => (
+                    <div key={h.fase} style={{ width: `${h.porcentaje}%` }} className={i === 0 ? "bg-blue-900" : i === 1 ? "bg-blue-600" : "bg-blue-300"} />
+                  ))}
+                </div>
+                <ul className="space-y-2 text-sm">
+                  {presupuesto.hitos.map((h) => <Linea key={h.fase} concepto={`${FASES[h.fase] || h.fase} ${h.porcentaje}%`} monto={h.monto} />)}
+                </ul>
+              </div>
+            )}
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -413,7 +522,30 @@ export default function CotizadorPage() {
     }
   };
 
-  if (cargandoCatalogo) return <div className="p-8 text-center text-slate-500 font-bold">Cargando información...</div>;
+
+  // ---- Hoja de desglose en pantallas pequeñas (Esc la cierra)
+  const [desgloseAbierto, setDesgloseAbierto] = useState(false);
+  const cerrarDesglose = () => setDesgloseAbierto(false);
+  useCierreConEsc(cerrarDesglose);
+  const botonCerrarRef = useRef<HTMLButtonElement>(null);
+  const botonDesgloseRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (desgloseAbierto) botonCerrarRef.current?.focus();
+    else if (document.activeElement === document.body) botonDesgloseRef.current?.focus();
+  }, [desgloseAbierto]);
+  // Al aparecer un error de guardado se lleva a la vista (en el móvil la barra de guardar está lejos del paso de revisión).
+  useEffect(() => {
+    if (error) document.getElementById("error-guardar")?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [error]);
+
+  if (cargandoCatalogo) {
+    return (
+      <div className="max-w-6xl mx-auto">
+        <EncabezadoPagina icono="documento" titulo="Nuevo proyecto" descripcion="Cargando los materiales y tarifas…" />
+        <div className="mt-8"><FilasCargando filas={6} columnas={3} /></div>
+      </div>
+    );
+  }
 
   const elegido = catalogo.find((c) => String(c.id) === materialElegido);
   // Datos de los que depende el valor y que todavía no se han ingresado
@@ -423,22 +555,36 @@ export default function CotizadorPage() {
     ...(num(formData.distancia_flete_km) <= 0 ? ["la distancia al terreno"] : []),
     ...(faltanTraslados ? ["el combustible y los días de cada traslado"] : []),
   ];
-  const totalLineas = presupuesto ? presupuesto.materialesLinea.length + presupuesto.manoObraDetalle.length : 0;
+
+  // Avance de cada paso (solo presentación: la validación real sigue en `guardar`).
+  const necesitaRadier = llevaRadier || !esCasa;
+  const clienteOk = Object.keys(erroresDatosCliente({
+    nombre: formData.cliente_nombre, telefono: formData.cliente_telefono, rut: formData.cliente_rut, direccion: formData.direccion_terreno,
+  })).length === 0;
+  const obraOk = num(formData.superficie_m2) > 0 && (!necesitaRadier || num(tarifaRadier) > 0);
+  const manoObraOk = num(nTrabajadores) >= 1;
+  const trasladosOk = num(formData.distancia_flete_km) > 0 && !faltanTraslados;
+  const materialesOk = materialesValidos.length > 0;
+  const tarifasOk = !errorTarifas;
+  const faltan = [
+    ...(clienteOk ? [] : ["los datos del cliente (nombre y dirección)"]),
+    ...(obraOk ? [] : [necesitaRadier && num(formData.superficie_m2) > 0 ? "el valor de la mano de obra del radier" : "la superficie"]),
+    ...(manoObraOk ? [] : ["la cantidad de trabajadores"]),
+    ...(trasladosOk ? [] : ["la distancia y los traslados"]),
+    ...(tarifasOk ? [] : ["corregir las tarifas de esta cotización"]),
+  ];
+  const listo = faltan.length === 0 && !!presupuesto;
 
   return (
-    <form onSubmit={guardar} noValidate className="max-w-6xl mx-auto pb-28 lg:pb-0">
-      <div className="mb-6">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900">Nuevo proyecto</h1>
-        <p className="text-slate-600 mt-1">Complete los datos en el orden indicado: cada paso alimenta al siguiente y el valor de la obra se actualiza en el panel lateral.</p>
-      </div>
+    <form onSubmit={guardar} noValidate className="max-w-6xl mx-auto pb-24 lg:pb-0">
+      <EncabezadoPagina icono="documento" titulo="Nuevo proyecto"
+        descripcion="Complete los pasos en orden: cada uno alimenta al siguiente y el valor de la obra se actualiza al costado." />
 
-      {error && <div role="alert" className="bg-red-50 border-l-4 border-red-500 text-red-800 p-4 mb-6 rounded-r-md">{error}</div>}
-
-      <div className="grid lg:grid-cols-[1fr_22rem] gap-6 items-start">
-        <div className="space-y-6">
+      <div className="mt-8 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <ol className="min-w-0">
           {/* Paso 1: cliente y terreno */}
-          <Seccion titulo="1. Datos del cliente y del terreno">
-            <div className="grid sm:grid-cols-2 gap-5">
+          <Paso n={1} titulo="Cliente y terreno" completo={clienteOk}>
+            <div className="grid gap-5 sm:grid-cols-2">
               <div>
                 <label htmlFor="cliente_nombre" className={labelCls}>Nombre del cliente</label>
                 <input id="cliente_nombre" name="cliente_nombre" value={formData.cliente_nombre} onChange={handleChange}
@@ -470,11 +616,11 @@ export default function CotizadorPage() {
                 aria-invalid={errores.direccion_terreno ? true : undefined} aria-describedby={errores.direccion_terreno ? "direccion_terreno-error" : undefined} />
               <ErrorCampo id="direccion_terreno" texto={errores.direccion_terreno} />
             </div>
-          </Seccion>
+          </Paso>
 
           {/* Paso 2: tipo de obra y superficie (definen todas las tarifas por m²) */}
-          <Seccion titulo="2. Tipo de obra y superficie">
-            <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Tipo de proyecto">
+          <Paso n={2} titulo="Tipo de obra y superficie" completo={obraOk}>
+            <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Tipo de proyecto">
               {[
                 { v: "CASA", t: "Casa", d: "Vivienda prefabricada completa" },
                 { v: "SOLO_RADIER", t: "Solo radier", d: "Losa de hormigón únicamente" },
@@ -482,17 +628,21 @@ export default function CotizadorPage() {
                 const activo = formData.tipo_proyecto === o.v;
                 return (
                   <button key={o.v} type="button" role="radio" aria-checked={activo} onClick={() => setCampo("tipo_proyecto", o.v)}
-                    className={`text-left rounded-xl border-2 p-4 cursor-pointer transition focus:outline-none focus:ring-4 focus:ring-blue-900/15 ${
-                      activo ? "border-blue-900 bg-blue-50" : "border-slate-300 bg-white hover:border-slate-400"
-                    }`}>
-                    <span className="block text-lg font-bold text-slate-900">{o.t}</span>
-                    <span className="block text-sm text-slate-600">{o.d}</span>
+                    className={`flex min-h-11 items-start gap-3 rounded-md border p-3 text-left cursor-pointer ${
+                      activo ? "border-blue-800 bg-blue-50 ring-1 ring-blue-800" : "border-slate-300 bg-white hover:border-slate-400"}`}>
+                    <span aria-hidden className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${activo ? "border-blue-800 bg-blue-800 text-white" : "border-slate-400"}`}>
+                      {activo && <Icono nombre="check" className="h-3 w-3" />}
+                    </span>
+                    <span>
+                      <span className="block font-semibold text-slate-900">{o.t}{activo && <span className="sr-only"> (elegido)</span>}</span>
+                      <span className="block text-sm text-slate-600">{o.d}</span>
+                    </span>
                   </button>
                 );
               })}
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-5">
+            <div className="grid gap-5 sm:grid-cols-2">
               <NumberField label="Superficie" name="superficie_m2" value={formData.superficie_m2} onChange={setCampo}
                 step="0.5" suffix="m²" required max={10000} help="Con la superficie se calculan la mano de obra y el margen de la empresa." />
               {esCasa && (
@@ -502,10 +652,10 @@ export default function CotizadorPage() {
             </div>
 
             {/* Radier o base: suma 4 días y su mano de obra */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+            <div className="space-y-3 border-t border-slate-200 pt-4">
               {esCasa ? (
-                <label className="flex items-start gap-2 cursor-pointer">
-                  <input type="checkbox" className="!w-5 !min-h-0 mt-1" checked={llevaRadier} onChange={(e) => setLlevaRadier(e.target.checked)} />
+                <label className="flex min-h-11 cursor-pointer items-start gap-3">
+                  <input type="checkbox" className="!w-5 !min-h-0 mt-0.5 h-5" checked={llevaRadier} onChange={(e) => setLlevaRadier(e.target.checked)} />
                   <span>
                     <strong className="text-slate-900">El terreno no tiene radier ni base: lo construye la empresa</strong>
                     <span className="block text-sm text-slate-600">Se paga su mano de obra por m² y se suman 4 días de fabricación al traslado de maestros.</span>
@@ -514,7 +664,7 @@ export default function CotizadorPage() {
               ) : (
                 <p className="text-sm text-slate-700"><strong>Radier:</strong> se paga su mano de obra por m² y se suman 4 días de fabricación al traslado de maestros.</p>
               )}
-              {(llevaRadier || !esCasa) && (
+              {necesitaRadier && (
                 <div className="max-w-xs">
                   <label htmlFor="tarifa_radier" className={labelCls}>Mano de obra del radier (por trabajador)</label>
                   <select id="tarifa_radier" value={tarifaRadier} onChange={(e) => setTarifaRadier(e.target.value)} className={inputCls}>
@@ -526,80 +676,79 @@ export default function CotizadorPage() {
               )}
             </div>
             {esCasa && (
-              <p className="text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3">
+              <p className={notaCls}>
                 El relleno de estabilizado no se incluye en esta etapa: se mide durante la visita al terreno y se agrega
                 posteriormente desde el listado de proyectos.
               </p>
             )}
-          </Seccion>
+          </Paso>
 
           {/* Paso 3: trabajadores (la mano de obra depende de la superficie y del radier ya indicados) */}
-          <Seccion titulo="3. Mano de obra">
-            <p className="text-slate-600 -mt-2">
+          <Paso n={3} titulo="Mano de obra" completo={manoObraOk}>
+            <p className="text-slate-700">
               A cada trabajador se le paga por m² según las tarifas vigentes (casa, vigas a la vista, radier o base y OSB Smartside Lap).
               Sin la cantidad de trabajadores no se puede calcular la mano de obra.
             </p>
-            <div className="grid sm:grid-cols-2 gap-5">
+            <div className="grid gap-5 sm:grid-cols-2">
               <NumberField label="Cantidad de trabajadores" name="n_trabajadores" value={nTrabajadores}
                 onChange={(_, v) => setNTrabajadores(v)} step="1" max={100} required />
             </div>
             {presupuesto && presupuesto.manoObraDetalle.length > 0 && (
-              <ul className="divide-y divide-slate-200 border border-slate-200 rounded-xl text-base">
+              <ul className="divide-y divide-slate-200 border-y border-slate-200">
                 {presupuesto.manoObraDetalle.map((m, i) => (
-                  <li key={i} className="p-3 flex items-start justify-between gap-3">
+                  <li key={i} className="flex items-start justify-between gap-3 py-3">
                     <div>
                       <div className="font-semibold text-slate-900">{m.concepto}</div>
-                      <div className="text-sm text-slate-500">
+                      <div className="text-sm text-slate-600">
                         {m.m2.toLocaleString("es-CL")} m² × {clp(m.tarifa)} × {m.trabajadores} {m.trabajadores === 1 ? "trabajador" : "trabajadores"}
                       </div>
                     </div>
-                    <span className="font-bold tabular-nums whitespace-nowrap">{clp(m.subtotal)}</span>
+                    <span className="whitespace-nowrap font-semibold tabular-nums">{clp(m.subtotal)}</span>
                   </li>
                 ))}
               </ul>
             )}
-            <p className="flex justify-between border-t border-slate-200 pt-3 font-bold">
+            <p className="flex justify-between font-semibold">
               <span>Total de mano de obra</span>
               <span className="tabular-nums">{presupuesto ? clp(presupuesto.manoObra) : "—"}</span>
             </p>
-          </Seccion>
+          </Paso>
 
-          {/* Paso 4: tipo de traslado. Misma distancia para los tres; combustible y días propios de cada uno */}
-          <Seccion titulo="4. Tipo de traslado">
-            <p className="text-slate-600 -mt-2">
-              La distancia es la misma para los tres traslados, pero cada uno puede usar un combustible distinto y trabajar una cantidad
+          {/* Paso 4: tipo de traslado. Misma distancia para todos; combustible y días propios de cada uno */}
+          <Paso n={4} titulo="Traslados" completo={trasladosOk}>
+            <p className="text-slate-700">
+              La distancia es la misma para todos los traslados, pero cada uno puede usar un combustible distinto y trabajar una cantidad
               de días distinta. El traslado de flete no usa combustible: cuesta {clp(precioCamion)} por día × la cantidad de días. El costo diario es la distancia ÷ 10 (1 litro rinde 10 km) por el precio del litro.
             </p>
 
-            <div className="grid sm:grid-cols-2 gap-5">
+            <div className="grid gap-5 sm:grid-cols-2">
               <NumberField label="Distancia total (ida y vuelta)" name="distancia_flete_km" value={formData.distancia_flete_km}
                 onChange={setCampo} suffix="km" required max={3000} help="Kilómetros que se recorren en total cada día." />
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+            <div className="space-y-2 border-t border-slate-200 pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="font-bold text-slate-900">Precio del combustible hoy</h3>
-                <button type="button" onClick={() => cargarCombustibles(true)} disabled={actualizandoCombustible}
-                  className="!min-h-0 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-sm font-semibold cursor-pointer disabled:opacity-50">
+                <h3 className="text-base text-slate-900">Precio del combustible hoy</h3>
+                <button type="button" onClick={() => cargarCombustibles(true)} disabled={actualizandoCombustible} className={`${botonSecundario} text-sm`}>
                   {actualizandoCombustible ? "Consultando…" : "Actualizar precios"}
                 </button>
               </div>
               {errorCombustible ? (
-                <p role="alert" className="text-sm text-red-800">{errorCombustible}</p>
+                <p role="alert" className="border-l-2 border-red-600 pl-3 text-sm font-semibold text-red-800">{errorCombustible}</p>
               ) : combustibles.length === 0 ? (
-                <p className="text-sm text-slate-500">Consultando el precio a la CNE…</p>
+                <p className="text-sm text-slate-600">Consultando el precio a la CNE…</p>
               ) : (
                 <>
-                  <ul className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  <ul className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-4">
                     {combustibles.map((c) => (
-                      <li key={c.tipo} className="bg-white border border-slate-200 rounded-lg px-3 py-2">
-                        <div className="text-xs font-semibold text-slate-500">{c.nombre}</div>
-                        <div className="text-lg font-black tabular-nums">{clp(c.precio)}<span className="text-xs font-semibold text-slate-500"> /L</span></div>
-                        {c.manual && <div className="text-xs font-bold text-amber-800">Precio manual</div>}
+                      <li key={c.tipo}>
+                        <div className="text-sm text-slate-600">{c.nombre}</div>
+                        <div className="text-lg font-semibold tabular-nums">{clp(c.precio)}<span className="text-sm font-normal text-slate-600"> /L</span></div>
+                        {c.manual && <div className="text-xs font-semibold text-amber-800">Precio manual</div>}
                       </li>
                     ))}
                   </ul>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm text-slate-600">
                     Promedio de {combustibles.find((c) => !c.manual)?.zona || "la zona"} según Bencina en Línea (CNE), consultado el {new Date(combustibles[0].actualizado_en).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" })}.
                     Los precios manuales se cambian en la sección Tarifas.
                   </p>
@@ -607,7 +756,7 @@ export default function CotizadorPage() {
               )}
             </div>
 
-            <div className="grid gap-4">
+            <div className="space-y-6">
               {TRASLADOS.map((x) => {
                 const e = traslados[x.tipo];
                 const km = num(formData.distancia_flete_km);
@@ -616,13 +765,14 @@ export default function CotizadorPage() {
                 const diasTotal = num(e.dias) + extra;
                 const litrosDia = km / 10;
                 const costoDia = litrosDia * precio;
+                const marco = "space-y-3 border-t border-slate-200 pt-4";
                 if (x.cemento) {
                   const nCamiones = Math.floor(num(e.dias));
                   return (
-                    <fieldset key={x.tipo} className="rounded-xl border border-slate-200 p-4 space-y-3">
-                      <legend className="px-2 font-bold text-slate-900">{x.titulo}</legend>
-                      <p className="text-sm text-slate-500 -mt-1">{x.descripcion}</p>
-                      <div className="grid sm:grid-cols-2 gap-4">
+                    <fieldset key={x.tipo} className={marco}>
+                      <legend className="float-left mb-3 w-full text-base font-semibold text-slate-900">{x.titulo}</legend>
+                      <p className="clear-both text-sm text-slate-600">{x.descripcion}</p>
+                      <div className="grid gap-4 sm:grid-cols-2">
                         <NumberField label="Cantidad de camiones" name={`dias-${x.tipo}`} value={e.dias} onChange={(_, v) => setTraslado(x.tipo, "dias", v)}
                           step="1" suffix="camiones" max={100} />
                         <NumberField label="Valor por camión" name="precio-cemento" value={precioCementoPropio ?? String(precioCementoTarifa)}
@@ -630,7 +780,7 @@ export default function CotizadorPage() {
                           help={`Según la distancia (${kmCotizacion.toLocaleString("es-CL")} km): ${clp(precioCementoTarifa)} (${kmCotizacion <= KM_CEMENTO ? "hasta" : "más de"} ${KM_CEMENTO} km). Cámbielo solo si en esta obra se cobra distinto.`} />
                       </div>
                       {nCamiones > 0 && (
-                        <p className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                        <p className={notaCls}>
                           {clp(precioCemento)} por camión × {nCamiones} {nCamiones === 1 ? "camión" : "camiones"} = <strong>{clp(precioCemento * nCamiones)}</strong>
                         </p>
                       )}
@@ -640,15 +790,17 @@ export default function CotizadorPage() {
                 if (x.camion) {
                   const diasCamion = Math.floor(num(e.dias));
                   return (
-                    <fieldset key={x.tipo} className="rounded-xl border border-slate-200 p-4 space-y-3">
-                      <legend className="px-2 font-bold text-slate-900">{x.titulo}</legend>
-                      <p className="text-sm text-slate-500 -mt-1">{x.descripcion}</p>
-                      <NumberField label="Días de traslado" name={`dias-${x.tipo}`} value={e.dias} onChange={(_, v) => setTraslado(x.tipo, "dias", v)}
-                        step="1" suffix="días" max={365} />
-                      <NumberField label="Valor del flete por día" name="precio-camion" value={String(precioCamion)} onChange={(_, v) => setPrecioCamion(num(v))}
-                        step="1000" suffix="$/día" help={`Valor vigente: ${clp(vigentes.flete_camion_dia ?? PRECIO_CAMION_DIA)}. Cámbielo solo si en esta obra se cobra distinto.`} />
+                    <fieldset key={x.tipo} className={marco}>
+                      <legend className="float-left mb-3 w-full text-base font-semibold text-slate-900">{x.titulo}</legend>
+                      <p className="clear-both text-sm text-slate-600">{x.descripcion}</p>
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        <NumberField label="Días de traslado" name={`dias-${x.tipo}`} value={e.dias} onChange={(_, v) => setTraslado(x.tipo, "dias", v)}
+                          step="1" suffix="días" max={365} />
+                        <NumberField label="Valor del flete por día" name="precio-camion" value={String(precioCamion)} onChange={(_, v) => setPrecioCamion(num(v))}
+                          step="1000" suffix="$/día" help={`Valor vigente: ${clp(vigentes.flete_camion_dia ?? PRECIO_CAMION_DIA)}. Cámbielo solo si en esta obra se cobra distinto.`} />
+                      </div>
                       {e.dias !== "" && (
-                        <p className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                        <p className={notaCls}>
                           {clp(precioCamion)} por día × {diasCamion} {diasCamion === 1 ? "día" : "días"} = <strong>{clp(precioCamion * diasCamion)}</strong>
                         </p>
                       )}
@@ -656,10 +808,10 @@ export default function CotizadorPage() {
                   );
                 }
                 return (
-                  <fieldset key={x.tipo} className="rounded-xl border border-slate-200 p-4 space-y-3">
-                    <legend className="px-2 font-bold text-slate-900">{x.titulo}</legend>
-                    <p className="text-sm text-slate-500 -mt-1">{x.descripcion}</p>
-                    <div className="grid sm:grid-cols-2 gap-4">
+                  <fieldset key={x.tipo} className={marco}>
+                    <legend className="float-left mb-3 w-full text-base font-semibold text-slate-900">{x.titulo}</legend>
+                    <p className="clear-both text-sm text-slate-600">{x.descripcion}</p>
+                    <div className="grid gap-4 sm:grid-cols-2">
                       <div>
                         <label htmlFor={`comb-${x.tipo}`} className={labelCls}>Combustible *</label>
                         <select id={`comb-${x.tipo}`} required value={e.combustible} onChange={(ev) => setTraslado(x.tipo, "combustible", ev.target.value)} className={inputCls}>
@@ -671,12 +823,12 @@ export default function CotizadorPage() {
                         step="1" suffix="días" required max={365} />
                     </div>
                     {extra > 0 && (
-                      <p className="text-sm text-amber-900 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                      <p className="border-l-2 border-ambar pl-3 text-sm text-slate-700">
                         Como el terreno no tiene radier ni base, se suman <strong>{diasRadier} días</strong> de fabricación al traslado de maestros.
                       </p>
                     )}
                     {km > 0 && precio > 0 && e.dias !== "" && (
-                      <p className="text-sm text-slate-700 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                      <p className={notaCls}>
                         {km.toLocaleString("es-CL")} km ÷ 10 = {litrosDia.toLocaleString("es-CL")} L por día × {clp(precio)} = {clp(costoDia)} por día
                         {" "}× {diasTotal} {diasTotal === 1 ? "día" : "días"}{extra > 0 ? ` (${num(e.dias)} + ${extra} de fabricación del radier)` : ""} = <strong>{clp(costoDia * diasTotal)}</strong>
                       </p>
@@ -686,15 +838,15 @@ export default function CotizadorPage() {
               })}
             </div>
 
-            <p className="flex justify-between border-t border-slate-200 pt-3 font-bold">
+            <p className="flex justify-between border-t border-slate-200 pt-3 font-semibold">
               <span>Total de traslados</span>
               <span className="tabular-nums">{presupuesto && presupuesto.traslado.lineas.length ? clp(presupuesto.traslado.costo) : "—"}</span>
             </p>
-          </Seccion>
+          </Paso>
 
           {/* Paso 5: materiales */}
-          <Seccion titulo="5. Materiales">
-            <p className="text-slate-600 -mt-2">
+          <Paso n={5} titulo="Materiales" completo={materialesOk}>
+            <p className="text-slate-700">
               Agregue todos los materiales de la obra: base, revestimiento, madera, cemento, arena, entre otros. Cada uno se
               valoriza al precio con descuento del proveedor.
             </p>
@@ -705,14 +857,14 @@ export default function CotizadorPage() {
               enLista={materiales.map((m) => m.catalogo_id)}
               onSeleccionar={setMaterialElegido}
             />
-            <div className="grid sm:grid-cols-[1fr_8rem_auto] gap-3 items-end">
-              <p className="text-slate-700 sm:min-h-[2.75rem] sm:flex sm:items-center">
+            <div className="grid items-end gap-3 sm:grid-cols-[1fr_8rem_auto]">
+              <p className="text-slate-700 sm:flex sm:min-h-11 sm:items-center">
                 {elegido ? (
                   <span>
                     <strong>{elegido.nombre}</strong> · {elegido.proveedor?.razon_social ?? "Sin proveedor"} · {clp(elegido.precio_neto)} por {unidadDe(elegido)}
                   </span>
                 ) : (
-                  <span className="text-slate-500">Elija un material de la lista para agregarlo.</span>
+                  <span className="text-slate-600">Elija un material de la lista para agregarlo.</span>
                 )}
               </p>
               <div>
@@ -721,16 +873,16 @@ export default function CotizadorPage() {
                   onFocus={(e) => e.target.select()} onChange={(e) => setCantidadElegida(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); agregarMaterial(); } }} className={inputCls} />
               </div>
-              <button type="button" onClick={agregarMaterial} disabled={!materialElegido || num(cantidadElegida) <= 0} className={botonAgregar}>
+              <button type="button" onClick={agregarMaterial} disabled={!materialElegido || num(cantidadElegida) <= 0} className={botonPrimario}>
                 Agregar a la lista
               </button>
             </div>
             {catalogo.length === 0 && (
-              <p className="text-sm text-slate-500">No existen materiales registrados. Agréguelos en «Materiales y precios».</p>
+              <p className="text-sm text-slate-600">No existen materiales registrados. Agréguelos en «Materiales y precios».</p>
             )}
 
             {materiales.length > 0 && (
-              <ul className="divide-y divide-slate-200 border border-slate-200 rounded-xl">
+              <ul className="divide-y divide-slate-200 border-y border-slate-200">
                 {materiales.map((m) => {
                   const nombre = catalogo.find((c) => c.id === m.catalogo_id)?.nombre ?? `Material ${m.catalogo_id}`;
                   const proveedor = catalogo.find((c) => c.id === m.catalogo_id)?.proveedor?.razon_social;
@@ -739,161 +891,111 @@ export default function CotizadorPage() {
                   const conTarifa = Number(item?.mano_obra_m2 ?? 0) > 0;
                   const cambiar = (cambios: Partial<MaterialLista>) => setMateriales((prev) => prev.map((x) => (x.catalogo_id === m.catalogo_id ? { ...x, ...cambios } : x)));
                   return (
-                    <li key={m.catalogo_id} className="p-3 flex flex-wrap items-center gap-3">
-                      <div className="basis-full sm:basis-0 sm:flex-1 sm:min-w-[10rem]">
+                    <li key={m.catalogo_id} className="flex flex-wrap items-center gap-3 py-3">
+                      <div className="basis-full sm:flex-1 sm:basis-0 sm:min-w-[10rem]">
                         <div className="font-semibold text-slate-900">{nombre}</div>
-                        <div className="text-sm text-slate-500">{linea ? `${proveedor ? `${proveedor} · ` : ""}${clp(linea.precioNeto)} por unidad${item?.descuento_pct ? ` (con ${item.descuento_pct} % de descuento)` : ""}` : "Calculando…"}</div>
+                        <div className="text-sm text-slate-600">{linea ? `${proveedor ? `${proveedor} · ` : ""}${clp(linea.precioNeto)} por unidad${item?.descuento_pct ? ` (con ${item.descuento_pct} % de descuento)` : ""}` : "Calculando…"}</div>
                       </div>
                       <input type="number" inputMode="decimal" min="0" step="any" value={m.cantidad} aria-label={`Cantidad de ${nombre}`}
                         onFocus={(e) => e.target.select()}
-                        onChange={(e) => setMateriales((prev) => prev.map((x) => (x.catalogo_id === m.catalogo_id ? { ...x, cantidad: e.target.value } : x)))}
-                        className="!w-24 h-11 px-2 text-lg border-2 border-slate-300 rounded-lg" />
-                      <span className="ml-auto sm:ml-0 sm:w-28 text-right font-bold tabular-nums">{linea ? clp(linea.subtotal) : "—"}</span>
+                        onChange={(e) => cambiar({ cantidad: e.target.value })}
+                        className="!w-24 min-h-11 px-2 text-base border border-slate-300 rounded-md" />
+                      <span className="ml-auto text-right font-semibold tabular-nums sm:ml-0 sm:w-28">{linea ? clp(linea.subtotal) : "—"}</span>
                       <button type="button" onClick={() => setMateriales((prev) => prev.filter((x) => x.catalogo_id !== m.catalogo_id))}
-                        className="text-red-700 font-semibold hover:underline cursor-pointer">Quitar</button>
+                        aria-label={`Quitar ${nombre} de la lista`}
+                        className="inline-flex min-h-11 items-center px-2 font-semibold text-red-700 hover:underline cursor-pointer">Quitar</button>
                       {conTarifa && (
-                        <div className="basis-full flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-sm">
-                          <label className="flex items-center gap-2 font-semibold text-slate-700 cursor-pointer">
-                            <input type="checkbox" className="!w-4 !min-h-0" checked={m.instala} onChange={(e) => cambiar({ instala: e.target.checked })} />
+                        <div className="flex basis-full flex-wrap items-center gap-x-4 gap-y-2 border-l-2 border-slate-300 pl-3 text-sm">
+                          <label className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                            <input type="checkbox" className="!w-5 !min-h-0 h-5" checked={m.instala} onChange={(e) => cambiar({ instala: e.target.checked })} />
                             Lo instalan nuestros trabajadores
                           </label>
                           {m.instala ? (
-                            <label className="flex items-center gap-2 text-slate-600">
+                            <label className="flex items-center gap-2 text-slate-700">
                               Tarifa $ por m² y por trabajador
-                              <input type="number" inputMode="numeric" min="0" step="100" value={m.tarifa} aria-label={`Tarifa de instalación de ${nombre}`}
-                                onFocus={(e) => e.target.select()} onChange={(e) => cambiar({ tarifa: e.target.value })} className="!w-28 !min-h-0 h-9 px-2 border border-slate-300 rounded-lg" />
-                              <span className="text-xs text-slate-500">(catálogo: {clp(Number(item?.mano_obra_m2 ?? 0))})</span>
+                              <input type="number" inputMode="numeric" min="0" step="100" value={m.tarifa}
+                                onFocus={(e) => e.target.select()} onChange={(e) => cambiar({ tarifa: e.target.value })} className="!w-28 min-h-11 px-2 border border-slate-300 rounded-md" />
+                              <span className="text-xs text-slate-600">(catálogo: {clp(Number(item?.mano_obra_m2 ?? 0))})</span>
                             </label>
                           ) : (
-                            <span className="text-slate-500">Esta vez no se cobra mano de obra por instalarlo.</span>
+                            <span className="text-slate-600">Esta vez no se cobra mano de obra por instalarlo.</span>
                           )}
                         </div>
                       )}
                     </li>
                   );
                 })}
-                <li className="p-3 flex justify-between font-bold bg-slate-50 rounded-b-xl">
+                <li className="flex justify-between py-3 font-semibold">
                   <span>Total de materiales</span>
                   <span className="tabular-nums">{presupuesto ? clp(presupuesto.materiales) : "—"}</span>
                 </li>
               </ul>
             )}
-          </Seccion>
+          </Paso>
 
           {/* Paso 6: tarifas propias de esta cotización (opcional) */}
-          <Seccion titulo="6. Tarifas de esta cotización">
+          <Paso n={6} titulo="Tarifas de esta cotización" completo={tarifasOk} opcional>
             <TarifasCotizacion ajustes={ajustesAplicables} vigentes={vigentes} valores={ajustes}
               onCambiar={(clave, texto) => setAjustes((prev) => ({ ...prev, [clave]: texto }))} />
-          </Seccion>
+          </Paso>
 
-        </div>
-
-        {/* Panel lateral: presupuesto en vivo */}
-        <aside className="lg:sticky lg:top-6" aria-live="polite">
-          <div className="rounded-2xl overflow-hidden border border-slate-300 bg-white shadow-sm">
-            <div className="bg-blue-900 text-white px-4 sm:px-6 py-5">
-              <p className="text-sm text-blue-200">Valor de la obra, IVA incluido</p>
-              <p className={`text-3xl sm:text-4xl font-black tabular-nums tracking-tight mt-1 transition-opacity ${calculando ? "opacity-60" : ""}`}>
-                {presupuesto ? clp(presupuesto.total) : "—"}
-              </p>
-              <p className="text-sm text-blue-200 mt-1 h-5">{calculando ? "Calculando…" : ""}</p>
-              {pendientes.length > 0 && (
-                <p className="mt-2 text-sm bg-white/10 rounded-lg p-2.5 text-blue-50">
-                  Aún falta indicar: <strong>{pendientes.join(" y ")}</strong>. Mientras tanto el valor es parcial.
-                </p>
-              )}
-            </div>
-
-            <div className="px-4 sm:px-6 py-5 space-y-5">
-              {errorCalculo && <p role="alert" className="text-sm text-red-800 bg-red-50 border border-red-200 rounded-lg p-3">{errorCalculo}</p>}
-
-              {presupuesto && (
-                <>
-                  <ul className="space-y-2.5 text-base">
-                    <Linea concepto="Materiales" monto={presupuesto.materiales} />
-                    <Linea concepto="Mano de obra" monto={presupuesto.manoObra} />
-                    <Linea concepto="Traslado" monto={presupuesto.flete} />
-                    {presupuesto.vigas > 0 && <Linea concepto="Vigas a la vista" monto={presupuesto.vigas} />}
-                    <Linea concepto="Margen de la empresa" monto={presupuesto.ganancia} />
-                    <li className="border-t border-slate-200 pt-2.5">
-                      <ul className="space-y-2.5">
-                        <Linea concepto="Valor neto" monto={presupuesto.neto} />
-                        <Linea concepto="IVA (19 %)" monto={presupuesto.iva} />
-                      </ul>
-                    </li>
-                  </ul>
-
-                  <section aria-labelledby="detalle-titulo" className="border-t border-slate-200 pt-4">
-                    <div className="flex items-baseline justify-between">
-                      <h2 id="detalle-titulo" className="text-base font-bold text-slate-900">Detalle de la lista</h2>
-                    </div>
-                    {totalLineas === 0 ? (
-                      <p className="py-3 text-sm text-slate-500">Indique los trabajadores y agregue materiales para conformar el valor de la obra.</p>
-                    ) : (
-                      <ul className="mt-2 max-h-72 overflow-y-auto divide-y divide-slate-100 text-sm pr-1">
-                        {presupuesto.manoObraDetalle.map((m, i) => (
-                          <li key={`mo-${i}`} className="py-2 flex items-start justify-between gap-3">
-                            <div>
-                              <div className="font-semibold text-slate-800">{m.concepto}</div>
-                              <div className="text-slate-500">{m.m2.toLocaleString("es-CL")} m² × {clp(m.tarifa)} × {m.trabajadores} trab.</div>
-                            </div>
-                            <span className="font-bold tabular-nums whitespace-nowrap">{clp(m.subtotal)}</span>
-                          </li>
-                        ))}
-                        {presupuesto.materialesLinea.map((a) => (
-                          <li key={`mat-${a.id}`} className="py-2 flex items-start justify-between gap-3">
-                            <div className="min-w-0">
-                              <div className="font-semibold text-slate-800">{a.nombre}</div>
-                              <div className="text-slate-500">{a.cantidad.toLocaleString("es-CL")} {a.unidad.toLowerCase()}</div>
-                            </div>
-                            <span className="font-bold tabular-nums whitespace-nowrap">{clp(a.subtotal)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </section>
-
-                  {presupuesto.hitos.length > 0 && (
-                    <div>
-                      <p className="text-base font-semibold text-slate-800 mb-2">Forma de pago</p>
-                      <div className="flex h-2.5 rounded-full overflow-hidden mb-3" aria-hidden>
-                        {presupuesto.hitos.map((h, i) => (
-                          <div key={h.fase} style={{ width: `${h.porcentaje}%` }} className={i === 0 ? "bg-blue-900" : i === 1 ? "bg-blue-600" : "bg-blue-300"} />
-                        ))}
-                      </div>
-                      <ul className="space-y-2 text-sm">
-                        {presupuesto.hitos.map((h) => <Linea key={h.fase} concepto={`${FASES[h.fase] || h.fase} ${h.porcentaje}%`} monto={h.monto} />)}
-                      </ul>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-
-            <div className="hidden lg:flex gap-3 px-6 pb-6">
-              <button type="button" onClick={() => router.push("/dashboard/proyectos")}
-                className="px-5 h-12 font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer transition">
-                Cancelar
-              </button>
-              <button type="submit" disabled={guardando || !presupuesto}
-                className="flex-1 h-12 font-bold text-lg text-white bg-blue-900 hover:bg-blue-800 rounded-lg cursor-pointer disabled:opacity-50 transition focus:outline-none focus:ring-4 focus:ring-blue-900/25">
+          {/* Paso 7: revisión y guardado */}
+          <Paso n={7} titulo="Revisión" completo={listo} ultimo>
+            {error && <div id="error-guardar" role="alert" className="border-l-2 border-red-600 pl-3 font-semibold text-red-800">{error}</div>}
+            {faltan.length > 0 ? (
+              <div className={notaCls}>
+                <p className="font-semibold">Antes de guardar falta:</p>
+                <ul className="mt-1 list-disc pl-5">{faltan.map((f) => <li key={f}>{f}</li>)}</ul>
+              </div>
+            ) : (
+              <p className="text-slate-700">Los datos están completos. Revise el valor de la obra y guarde el proyecto: el servidor vuelve a calcularlo al guardar.</p>
+            )}
+            <div className="flex flex-wrap gap-3">
+              <button type="submit" disabled={guardando || !presupuesto} className={botonPrimario}>
                 {guardando ? "Guardando…" : "Guardar proyecto"}
               </button>
+              <button type="button" onClick={() => router.push("/dashboard/proyectos")} className={botonSecundario}>Cancelar</button>
             </div>
-          </div>
+          </Paso>
+        </ol>
+
+        {/* Columna de totales (escritorio): fija al desplazarse */}
+        <aside aria-label="Valor de la obra" className="hidden lg:sticky lg:top-6 lg:block lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto border-t-2 border-blue-900 bg-papel px-1">
+          <Resumen presupuesto={presupuesto} calculando={calculando} errorCalculo={errorCalculo} pendientes={pendientes} />
         </aside>
       </div>
 
-      {/* Barra inferior en pantallas pequeñas: el valor total permanece visible */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-300 p-3 flex items-center gap-3 z-20">
-        <div className="flex-1 min-w-0">
-          <p className="text-xs text-slate-500">Valor de la obra</p>
-          <p className="text-lg sm:text-xl font-black text-blue-900 tabular-nums truncate">{presupuesto ? clp(presupuesto.total) : "—"}</p>
-        </div>
-        <button type="submit" disabled={guardando || !presupuesto} className="px-5 sm:px-6 h-12 shrink-0 font-bold text-white bg-blue-900 rounded-lg cursor-pointer disabled:opacity-50">
+      {/* Barra inferior en pantallas pequeñas, sobre la navegación: el total siempre visible y el desglose en una hoja */}
+      <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom)+1px)] z-30 flex items-center gap-3 border-t border-slate-300 bg-papel px-4 py-2 lg:hidden">
+        {calculando && <ReglaNivel etiqueta="Recalculando el valor de la obra" />}
+        <button ref={botonDesgloseRef} type="button" onClick={() => setDesgloseAbierto(true)} aria-haspopup="dialog" aria-expanded={desgloseAbierto}
+          className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-left">
+          <span className="min-w-0">
+            <span className="block text-xs text-slate-600">Valor de la obra · ver desglose</span>
+            <span className={`block truncate text-lg font-bold tabular-nums text-slate-900 transition-opacity ${calculando ? "opacity-50" : ""}`}>{presupuesto ? clp(presupuesto.total) : "—"}</span>
+          </span>
+          <Icono nombre="chevron-izq" className="h-4 w-4 shrink-0 rotate-90 text-slate-600" />
+        </button>
+        <button type="submit" disabled={guardando || !presupuesto} className={`${botonPrimario} shrink-0`}>
           {guardando ? "Guardando…" : "Guardar"}
         </button>
       </div>
+
+      {desgloseAbierto && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/40" onClick={cerrarDesglose} aria-hidden />
+          <div role="dialog" aria-modal="true" aria-labelledby="desglose-titulo"
+            className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-[10px] bg-papel px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-300 pb-2">
+              <h2 id="desglose-titulo" className="text-lg text-slate-900">Desglose del valor</h2>
+              <button ref={botonCerrarRef} type="button" onClick={cerrarDesglose} className={`${botonSecundario} inline-flex items-center gap-1.5`}>
+                <Icono nombre="cerrar" className="h-4 w-4" />Cerrar
+              </button>
+            </div>
+            <Resumen presupuesto={presupuesto} calculando={calculando} errorCalculo={errorCalculo} pendientes={pendientes} />
+          </div>
+        </div>
+      )}
     </form>
   );
 }

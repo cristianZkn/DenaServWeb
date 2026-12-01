@@ -2,7 +2,11 @@
 
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import { useDialogo } from "@/components/ConfirmDialog";
-import { useEffect, useState } from "react";
+import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
+import Icono from "@/components/Icono";
+import Insignia from "@/components/Insignia";
+import { FilasCargando, ReglaNivel } from "@/components/Cargando";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const JSON_HDR = { "Content-Type": "application/json" };
 
@@ -28,32 +32,41 @@ interface Combustible {
 }
 const fmt = (n: number) => n.toLocaleString("es-CL", { maximumFractionDigits: 2 });
 
+const btn = "!min-h-0 px-3 py-2 rounded-md border border-slate-300 bg-papel hover:bg-slate-100 text-slate-800 text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-default";
+const btnPrimario = "!min-h-0 px-3 py-2 rounded-md bg-blue-900 hover:bg-blue-800 text-white text-sm font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-default";
+
 export default function TarifasPage() {
   const [tarifas, setTarifas] = useState<Tarifa[]>([]);
   const [editando, setEditando] = useState<Record<string, string>>({}); // clave -> texto que se está escribiendo
   const [guardando, setGuardando] = useState("");
+  const [guardado, setGuardado] = useState(""); // clave recién guardada (se apaga sola)
   const [loading, setLoading] = useState(true);
+  const [falloTarifas, setFalloTarifas] = useState(false);
   const [comb, setComb] = useState<{ filas: Combustible[]; error: string | null }>({ filas: [], error: null });
   const [editandoComb, setEditandoComb] = useState<Record<string, string>>({});
-  const [consultando, setConsultando] = useState(false);
+  const [consultando, setConsultando] = useState(true);
   const { preguntar, dialogo } = useDialogo();
+  const { errores, limpiar, fallar, props: ep } = useErrores();
   const avisar = (mensaje: string) => void preguntar({ titulo: "No se pudo completar la acción", mensaje, soloAviso: true });
+  const temporizador = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const marcarGuardado = (clave: string) => {
+    setGuardado(clave);
+    clearTimeout(temporizador.current);
+    temporizador.current = setTimeout(() => setGuardado(""), 2500);
+  };
+  useEffect(() => () => clearTimeout(temporizador.current), []);
 
-  useEffect(() => {
+  const cargarTarifas = useCallback(() => {
     fetch("/api/tarifas/")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
       .then(setTarifas)
-      .catch(() => avisar("No se pudieron cargar las tarifas."))
+      .catch(() => setFalloTarifas(true))
       .finally(() => setLoading(false));
   }, []);
+  useEffect(() => { cargarTarifas(); }, [cargarTarifas]);
 
-  const cargarComb = async (forzar = false) => {
-    setConsultando(true);
+  const leerComb = async () => {
     try {
-      if (forzar) {
-        const r = await fetch("/api/combustibles/actualizar/", { method: "POST" });
-        if (!r.ok) avisar((await r.json().catch(() => null))?.message || "La CNE no respondió; se mantienen los precios guardados.");
-      }
       const res = await fetch("/api/combustibles/estado/", { cache: "no-store" });
       if (res.ok) setComb(await res.json());
       else avisar("No se pudo cargar el precio del combustible.");
@@ -61,16 +74,27 @@ export default function TarifasPage() {
       setConsultando(false);
     }
   };
-  useEffect(() => { cargarComb(); }, []);
+  const consultarCne = async () => {
+    setConsultando(true);
+    const r = await fetch("/api/combustibles/actualizar/", { method: "POST" }).catch(() => null);
+    if (!r?.ok) avisar((await r?.json().catch(() => null))?.message || "La CNE no respondió; se mantienen los precios guardados.");
+    await leerComb();
+  };
+  useEffect(() => { leerComb(); // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const fijarComb = async (c: Combustible) => {
+    const id = `c-${c.tipo}`;
     const valor = Number(editandoComb[c.tipo]);
-    if (!Number.isFinite(valor) || valor <= 0) return avisar("Ingrese el precio por litro, mayor que 0.");
+    if (fallar(!Number.isFinite(valor) || valor <= 0 ? { [id]: "Ingrese el precio por litro, mayor que 0." } : {})) return;
+    setGuardando(id);
     const res = await fetch(`/api/combustibles/${c.tipo}`, { method: "PUT", headers: JSON_HDR, body: JSON.stringify({ valor }) });
     const data = await res.json().catch(() => ({}));
+    setGuardando("");
     if (!res.ok) return avisar(data.message || "No se pudo guardar el precio.");
     setComb(data);
     setEditandoComb(({ [c.tipo]: _, ...resto }) => resto);
+    marcarGuardado(id);
   };
 
   const volverACne = async (c: Combustible) => {
@@ -86,14 +110,16 @@ export default function TarifasPage() {
   };
 
   const guardar = async (t: Tarifa) => {
+    const id = `t-${t.clave}`;
     const texto = editando[t.clave];
     const valor = Number(texto);
-    if (texto === undefined || texto.trim() === "" || !Number.isFinite(valor) || valor < 0) return avisar("Ingrese un valor numérico mayor o igual a 0.");
-    setGuardando(t.clave);
+    if (fallar(texto === undefined || texto.trim() === "" || !Number.isFinite(valor) || valor < 0 ? { [id]: "Ingrese un valor numérico mayor o igual a 0." } : {})) return;
+    setGuardando(id);
     const res = await fetch(`/api/tarifas/${t.clave}`, { method: "PUT", headers: JSON_HDR, body: JSON.stringify({ valor }) });
     setGuardando("");
     if (!res.ok) return avisar((await res.json().catch(() => ({}))).message || "No se pudo guardar el valor.");
     reemplazar(await res.json());
+    marcarGuardado(id);
   };
 
   const restablecer = async (t: Tarifa) => {
@@ -103,131 +129,128 @@ export default function TarifasPage() {
     reemplazar(await res.json());
   };
 
+  const textoGuardar = (id: string) => (guardando === id ? "Guardando…" : guardado === id ? "Guardado" : "Guardar");
   const grupos = Array.from(new Set(tarifas.map((t) => t.grupo)));
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       {dialogo}
       <EncabezadoPagina icono="dolar" titulo="Tarifas del cálculo"
         descripcion="Valores fijos con los que el cotizador calcula el precio de cada obra. Un cambio rige para los proyectos que se cotizan desde ese momento; los ya guardados mantienen su valor, salvo que se les modifique el monto. Cada cotización también puede ajustar algunas de estas tarifas solo para sí misma, desde «Tarifas de esta cotización»." />
 
-      <section className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden" aria-labelledby="comb-titulo">
-        <div className="px-5 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 id="comb-titulo" className="text-lg font-bold text-slate-800">Precio del combustible</h2>
-            <p className="text-sm text-slate-500">
-              Se consulta solo a la CNE (Bencina en Línea). Si no responde, o quiere usar otro valor, escríbalo aquí: el precio manual rige hasta que vuelva al de la CNE.
-            </p>
-          </div>
-          <button type="button" onClick={() => cargarComb(true)} disabled={consultando}
-            className="!min-h-0 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-sm font-semibold cursor-pointer disabled:opacity-50">
-            {consultando ? "Consultando…" : "Consultar a la CNE"}
-          </button>
-        </div>
-        {comb.error && (
-          <p role="alert" className="px-5 py-3 bg-amber-50 border-b border-amber-200 text-sm text-amber-900">
-            {comb.error} Puede ingresar los precios a mano mientras tanto.
-          </p>
-        )}
-        <ul className="divide-y divide-slate-100">
-          {comb.filas.map((c) => {
-            const texto = editandoComb[c.tipo];
-            const sinGuardar = texto !== undefined && texto !== "" && Number(texto) !== c.precio;
-            return (
-              <li key={c.tipo} className="px-5 py-4 grid gap-3 md:grid-cols-[1fr_auto] md:items-center">
-                <div>
-                  <div className="font-bold text-slate-900 flex flex-wrap items-center gap-2">
-                    {c.nombre}
-                    {c.precio === null ? (
-                      <span className="text-xs font-bold px-2 py-0.5 rounded bg-red-100 text-red-800">Sin precio</span>
-                    ) : c.manual ? (
-                      <span className="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Manual</span>
-                    ) : (
-                      <span className="text-xs font-bold px-2 py-0.5 rounded bg-green-100 text-green-800">CNE</span>
-                    )}
-                  </div>
-                  <p className="text-sm text-slate-500">
-                    {c.precio === null
-                      ? "Aún no hay un precio: ingréselo a mano o consulte a la CNE."
-                      : `${c.fuente}${c.zona ? ` · ${c.zona}` : ""} · ${c.actualizado_en ? new Date(c.actualizado_en).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }) : ""}`}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="relative">
-                    <input type="number" inputMode="numeric" min="1" step="1" aria-label={`Precio por litro de ${c.nombre}`}
-                      value={texto ?? (c.precio === null ? "" : String(c.precio))} placeholder="Ej.: 1500"
-                      onFocus={(e) => e.target.select()} onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                      onChange={(e) => setEditandoComb({ ...editandoComb, [c.tipo]: e.target.value })}
-                      className="!w-40 pr-12 text-right" />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500 pointer-events-none">$/L</span>
-                  </div>
-                  <button type="button" onClick={() => fijarComb(c)} disabled={!sinGuardar}
-                    className="!min-h-0 bg-blue-900 hover:bg-blue-800 text-white font-semibold text-sm px-3 py-2 rounded-lg cursor-pointer disabled:opacity-40 disabled:cursor-default">
-                    Guardar
-                  </button>
-                  {c.manual && (
-                    <button type="button" onClick={() => volverACne(c)}
-                      className="!min-h-0 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-sm px-3 py-2 rounded-lg cursor-pointer">
-                      Usar el de la CNE
-                    </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-2 lg:items-start">
+        {/* Tarifas */}
+        <section aria-labelledby="tar-titulo" className="space-y-6">
+          <h2 id="tar-titulo" className="border-b border-slate-300 pb-2 text-xl text-slate-900">Tarifas</h2>
+          {loading ? (
+            <FilasCargando filas={5} columnas={2} />
+          ) : falloTarifas ? (
+            <div role="alert" className="space-y-3 py-4">
+              <p className="text-red-700">No se pudieron cargar las tarifas.</p>
+              <button type="button" onClick={() => { setLoading(true); setFalloTarifas(false); cargarTarifas(); }} className={btnPrimario}>Reintentar</button>
+            </div>
+          ) : (
+            grupos.map((g) => (
+              <div key={g}>
+                <h3 className="mb-1 text-base text-slate-700">{g}</h3>
+                <ul className="divide-y divide-slate-200 border-y border-slate-200">
+                  {tarifas.filter((t) => t.grupo === g).map((t) => {
+                    const id = `t-${t.clave}`;
+                    const texto = editando[t.clave];
+                    const sinGuardar = texto !== undefined && Number(texto) !== t.valor;
+                    return (
+                      <li key={t.clave} className="space-y-2 py-4">
+                        <div>
+                          <label htmlFor={id} className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+                            {t.nombre}
+                            {t.modificada && <Insignia tono="ambar"><Icono nombre="lapiz" className="h-3 w-3" />Modificada</Insignia>}
+                          </label>
+                          <p className="text-sm text-slate-600">{t.descripcion}</p>
+                          {t.modificada && <p className="mt-0.5 text-xs text-slate-600 tabular-nums">Valor original: {fmt(t.valor_de_fabrica)} {t.unidad}</p>}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <div className="relative">
+                            <input {...ep(id)} type="number" inputMode="decimal" min="0" step="any"
+                              value={texto ?? String(t.valor)}
+                              onFocus={(e) => e.target.select()}
+                              onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                              onChange={(e) => { setEditando({ ...editando, [t.clave]: e.target.value }); limpiar(id); }}
+                              className="!w-44 pr-14 text-right tabular-nums" />
+                            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">{t.unidad}</span>
+                          </div>
+                          <button type="button" onClick={() => guardar(t)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
+                          {t.modificada && <button type="button" onClick={() => restablecer(t)} className={btn}>Restablecer</button>}
+                        </div>
+                        {sinGuardar && <p className="text-sm text-slate-600 tabular-nums">Antes: {fmt(t.valor)} {t.unidad}</p>}
+                        <ErrorCampo id={id} texto={errores[id]} />
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))
+          )}
+        </section>
 
-      {loading ? (
-        <p className="p-8 text-center text-slate-400">Cargando tarifas...</p>
-      ) : (
-        grupos.map((g) => (
-          <section key={g} className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <h2 className="px-5 py-3 bg-slate-50 border-b border-slate-200 text-lg font-bold text-slate-800">{g}</h2>
-            <ul className="divide-y divide-slate-100">
-              {tarifas.filter((t) => t.grupo === g).map((t) => {
-                const texto = editando[t.clave];
-                const sinGuardar = texto !== undefined && Number(texto) !== t.valor;
-                return (
-                  <li key={t.clave} className="px-5 py-4 grid gap-3 md:grid-cols-[1fr_auto] md:items-center">
-                    <div>
-                      <div className="font-bold text-slate-900 flex flex-wrap items-center gap-2">
-                        {t.nombre}
-                        {t.modificada && <span className="text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">Modificada</span>}
-                      </div>
-                      <p className="text-sm text-slate-500">{t.descripcion}</p>
-                      {t.modificada && <p className="text-xs text-slate-400 mt-0.5">Valor original: {fmt(t.valor_de_fabrica)} {t.unidad}</p>}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="relative">
-                        <input
-                          type="number" inputMode="decimal" min="0" step="any" aria-label={t.nombre}
-                          value={texto ?? String(t.valor)}
-                          onFocus={(e) => e.target.select()}
-                          onWheel={(e) => (e.target as HTMLInputElement).blur()}
-                          onChange={(e) => setEditando({ ...editando, [t.clave]: e.target.value })}
-                          className="!w-40 pr-14 text-right"
-                        />
-                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-500 pointer-events-none">{t.unidad}</span>
-                      </div>
-                      <button type="button" onClick={() => guardar(t)} disabled={!sinGuardar || guardando === t.clave}
-                        className="!min-h-0 bg-blue-900 hover:bg-blue-800 text-white font-semibold text-sm px-3 py-2 rounded-lg cursor-pointer disabled:opacity-40 disabled:cursor-default">
-                        {guardando === t.clave ? "Guardando..." : "Guardar"}
-                      </button>
-                      {t.modificada && (
-                        <button type="button" onClick={() => restablecer(t)}
-                          className="!min-h-0 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-semibold text-sm px-3 py-2 rounded-lg cursor-pointer">
-                          Restablecer
-                        </button>
+        {/* Combustibles */}
+        <section aria-labelledby="comb-titulo" className="relative space-y-3">
+          {consultando && <ReglaNivel etiqueta="Consultando precios" />}
+          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-300 pb-2">
+            <h2 id="comb-titulo" className="text-xl text-slate-900">Precio del combustible</h2>
+            <button type="button" onClick={() => consultarCne()} disabled={consultando} className={btn}>{consultando ? "Consultando…" : "Consultar a la CNE"}</button>
+          </div>
+          <p className="text-sm text-slate-600">
+            Se consulta solo a la CNE (Bencina en Línea). Si no responde, o quiere usar otro valor, escríbalo aquí: el precio manual rige hasta que vuelva al de la CNE.
+          </p>
+          {comb.error && (
+            <p role="alert" className="border-l-4 border-ambar bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              {comb.error} Puede ingresar los precios a mano mientras tanto.
+            </p>
+          )}
+          <ul className="divide-y divide-slate-200 border-y border-slate-200">
+            {comb.filas.map((c) => {
+              const id = `c-${c.tipo}`;
+              const texto = editandoComb[c.tipo];
+              const sinGuardar = texto !== undefined && texto !== "" && Number(texto) !== c.precio;
+              return (
+                <li key={c.tipo} className="space-y-2 py-4">
+                  <div>
+                    <label htmlFor={id} className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+                      {c.nombre}
+                      {c.precio === null ? (
+                        <Insignia tono="rojo"><Icono nombre="alerta" className="h-3 w-3" />Sin precio</Insignia>
+                      ) : c.manual ? (
+                        <Insignia tono="ambar"><Icono nombre="lapiz" className="h-3 w-3" />Manual</Insignia>
+                      ) : (
+                        <Insignia tono="verde"><Icono nombre="check-circulo" className="h-3 w-3" />CNE</Insignia>
                       )}
+                    </label>
+                    <p className="text-sm text-slate-600">
+                      {c.precio === null
+                        ? "Aún no hay un precio: ingréselo a mano o consulte a la CNE."
+                        : `${c.fuente}${c.zona ? ` · ${c.zona}` : ""} · ${c.actualizado_en ? new Date(c.actualizado_en).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }) : ""}`}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="relative">
+                      <input {...ep(id)} type="number" inputMode="numeric" min="1" step="1" placeholder="Ej.: 1500"
+                        value={texto ?? (c.precio === null ? "" : String(c.precio))}
+                        onFocus={(e) => e.target.select()} onWheel={(e) => (e.target as HTMLInputElement).blur()}
+                        onChange={(e) => { setEditandoComb({ ...editandoComb, [c.tipo]: e.target.value }); limpiar(id); }}
+                        className="!w-44 pr-12 text-right tabular-nums" />
+                      <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">$/L</span>
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))
-      )}
+                    <button type="button" onClick={() => fijarComb(c)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
+                    {c.manual && <button type="button" onClick={() => volverACne(c)} className={btn}>Usar el de la CNE</button>}
+                  </div>
+                  {sinGuardar && c.precio !== null && <p className="text-sm text-slate-600 tabular-nums">Antes: $ {fmt(c.precio)} por litro</p>}
+                  <ErrorCampo id={id} texto={errores[id]} />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
 import Icono from "@/components/Icono";
+import EncabezadoPagina from "@/components/EncabezadoPagina";
+import Insignia from "@/components/Insignia";
 import { useDialogo } from "@/components/ConfirmDialog";
 import CatalogoAdmin from "@/components/CatalogoAdmin";
 import { useEsAdmin } from "@/lib/rol";
@@ -77,43 +79,41 @@ export default function PortafolioAdminPage() {
     { clave: "catalogo", texto: "Catálogo de casas", n: nCasas },
   ];
 
+  const btnBase = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-md px-4 font-semibold cursor-pointer whitespace-nowrap";
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       {dialogo}
 
-      {/* Encabezado */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-blue-900 via-blue-800 to-blue-700 text-white p-5 sm:p-6 shadow-md">
-        <div aria-hidden className="absolute -right-10 -top-10 h-44 w-44 rounded-full bg-amber-400/20 blur-2xl" />
-        <div className="relative flex flex-wrap items-center gap-4">
-          <div className="mr-auto">
-            <h1 className="text-2xl font-extrabold">Portafolio y catálogo</h1>
-            <p className="text-blue-100 mt-1">Lo que se muestra en la página pública: obras terminadas y casas prediseñadas.</p>
-          </div>
-          <a href="/" target="_blank" className="rounded-lg border border-white/30 hover:bg-white/10 px-4 py-2 font-semibold transition">Ver página pública<Icono nombre="externo" className="inline h-3.5 w-3.5 ml-1 -mt-0.5" /></a>
-        </div>
-        <dl className="relative mt-5 grid grid-cols-3 gap-3 max-w-xl">
-          {[["Obras publicadas", `${visibles} de ${proyectos.length}`], ["Casas en el catálogo", String(nCasas)], ["Fotos en obras", String(proyectos.reduce((t, p) => t + p.imagenes.length, 0))]].map(([k, v]) => (
-            <div key={k} className="rounded-xl bg-white/10 ring-1 ring-white/15 p-3">
-              <dt className="text-xs font-semibold text-blue-100">{k}</dt>
-              <dd className="text-xl font-black tabular-nums">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
+      <EncabezadoPagina
+        icono="carpeta"
+        titulo="Portafolio y catálogo"
+        descripcion="Lo que se muestra en la página pública: obras terminadas y casas prediseñadas."
+        resumen={[
+          { texto: "Obras publicadas", valor: `${visibles} de ${proyectos.length}` },
+          { texto: "Casas en el catálogo", valor: nCasas },
+          { texto: "Fotos en obras", valor: proyectos.reduce((t, p) => t + p.imagenes.length, 0) },
+        ]}
+        acciones={
+          <a href="/" target="_blank" rel="noopener noreferrer" className={`${btnBase} border border-slate-300 bg-white text-slate-800 hover:bg-slate-100`}>
+            Ver página pública<Icono nombre="externo" className="h-4 w-4" /><span className="sr-only"> (se abre en otra pestaña)</span>
+          </a>
+        }
+      />
 
       {/* Pestañas */}
-      <div className="flex gap-2 border-b border-slate-200" role="tablist" aria-label="Secciones del portafolio">
+      <div className="flex gap-1 border-b border-slate-300" role="tablist" aria-label="Secciones del portafolio">
         {pestanas.map((p) => (
           <button key={p.clave} type="button" role="tab" aria-selected={pestana === p.clave} onClick={() => cambiarPestana(p.clave)}
-            className={`relative !min-h-0 px-4 py-3 text-base font-bold transition-colors cursor-pointer after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full after:bg-amber-500 after:origin-center after:transition-transform after:duration-300 ${
-              pestana === p.clave ? "text-blue-900 after:scale-x-100" : "text-slate-500 hover:text-blue-800 after:scale-x-0"}`}>
-            {p.texto} <span className={`ml-1 rounded-full px-2 py-0.5 text-xs ${pestana === p.clave ? "bg-blue-900 text-white" : "bg-slate-200 text-slate-600"}`}>{p.n}</span>
+            className={`relative !min-h-11 px-4 text-base font-semibold cursor-pointer after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-ambar after:origin-center after:transition-transform after:duration-300 ${
+              pestana === p.clave ? "text-blue-900 after:scale-x-100" : "text-slate-600 hover:text-blue-800 after:scale-x-0"}`}>
+            {p.texto} <span className="ml-1 text-sm font-normal tabular-nums text-slate-600">({p.n})</span>
           </button>
         ))}
       </div>
 
-      {aviso && <div role="status" className="bg-green-50 border-l-4 border-green-600 text-green-900 p-3 rounded-r-md font-semibold">{aviso}</div>}
-      {error && <div role="alert" className="bg-red-50 border-l-4 border-red-500 text-red-800 p-3 rounded-r-md font-semibold">{error}</div>}
+      {aviso && <div role="status" className="border-l-2 border-blue-700 pl-3 font-semibold text-blue-900">{aviso}</div>}
+      {error && <div role="alert" className="border-l-2 border-red-600 pl-3 font-semibold text-red-800">{error}</div>}
 
       {/* La pestaña del catálogo se mantiene montada para conservar su cantidad en la etiqueta */}
       <div hidden={pestana !== "catalogo"}>
@@ -121,53 +121,88 @@ export default function PortafolioAdminPage() {
       </div>
 
       {pestana === "obras" && (
-        <div className="space-y-4 animate-entrar">
-          <div className="flex flex-wrap items-center gap-3 rounded-xl bg-blue-50 border border-blue-100 p-4">
-            <p className="mr-auto text-blue-900">Obras finalizadas que se exhiben en la sección «Obras» de la página pública.</p>
-            {admin && <button onClick={() => { setAviso(""); setError(""); setEditando("nuevo"); }} className="bg-blue-900 hover:bg-blue-800 text-white font-semibold px-5 h-11 rounded-lg shadow-sm cursor-pointer whitespace-nowrap">
-              + Agregar obra terminada
-            </button>}
+        <div className="space-y-5 animate-entrar">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="mr-auto max-w-2xl text-slate-700">Obras finalizadas que se exhiben en la sección «Obras» de la página pública.</p>
+            {admin && proyectos.length > 0 && (
+              <button type="button" onClick={() => { setAviso(""); setError(""); setEditando("nuevo"); }} className={`${btnBase} bg-blue-900 text-white hover:bg-blue-800`}>
+                <Icono nombre="mas" className="h-4 w-4" />Agregar obra terminada
+              </button>
+            )}
           </div>
 
           {cargando ? (
-            <p className="text-center text-slate-500 py-10 font-semibold">Cargando portafolio...</p>
-          ) : proyectos.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-slate-600">
-              Aún no hay obras en el portafolio. Agregue la primera con «Agregar obra terminada».
-            </div>
-          ) : (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {proyectos.map((p) => (
-                <article key={p.id} className="group bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col hover:shadow-lg hover:-translate-y-0.5 transition duration-300">
-                  <div className="relative h-44 bg-slate-200 overflow-hidden">
-                    {p.imagenes[0] ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.imagenes[0]} alt={p.titulo} loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                    ) : (
-                      <div className="absolute inset-0 flex items-center justify-center text-slate-500 text-sm">Sin fotos</div>
-                    )}
-                    {p.etiqueta && ETIQUETAS[p.etiqueta] && (
-                      <span className={`absolute top-2 left-2 rounded-full px-2.5 py-0.5 text-xs font-black shadow ${ETIQUETAS[p.etiqueta].clase}`}>{ETIQUETAS[p.etiqueta].texto}</span>
-                    )}
-                    <span className="absolute top-2 right-2 bg-black/60 text-white text-xs font-semibold px-2 py-0.5 rounded">{p.imagenes.length} {p.imagenes.length === 1 ? "foto" : "fotos"}</span>
+            <div role="status" aria-busy="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <span className="sr-only">Cargando portafolio…</span>
+              {Array.from({ length: 6 }, (_, i) => (
+                <div key={i} aria-hidden className="overflow-hidden rounded-[10px] border border-slate-200 bg-papel">
+                  <span className="esqueleto block aspect-[4/3] w-full !rounded-none" style={{ animationDelay: `${i * 0.08}s` }} />
+                  <div className="space-y-2 p-4">
+                    <span className="esqueleto block h-5 w-3/4" />
+                    <span className="esqueleto block h-4 w-1/3" />
+                    <span className="esqueleto block h-11 w-full" />
                   </div>
-                  <div className="p-4 flex-1 flex flex-col gap-2">
-                    <h2 className="font-bold text-lg leading-tight">{p.titulo}</h2>
-                    {p.ubicacion_comuna && <p className="flex items-center gap-1 text-sm text-slate-500"><Icono nombre="pin" className="h-4 w-4" />{p.ubicacion_comuna}</p>}
-                    <span className={`self-start px-2 py-0.5 rounded border text-sm font-bold ${p.publicado ? "bg-green-100 text-green-900 border-green-600" : "bg-slate-100 text-slate-700 border-slate-400"}`}>
-                      {p.publicado ? "Visible en la web" : "Oculto"}
-                    </span>
-                    <div className="mt-auto pt-3 flex flex-wrap gap-2">
-                      {admin && <button onClick={() => { setAviso(""); setError(""); setEditando(p); }} className="px-3 py-1.5 rounded-lg border border-blue-200 text-blue-800 font-semibold hover:bg-blue-50 cursor-pointer">Editar</button>}
-                      <button onClick={() => alternarPublicado(p)} className="px-3 py-1.5 rounded-lg border border-slate-300 font-semibold hover:bg-slate-50 cursor-pointer">
-                        {p.publicado ? "Ocultar de la web" : "Publicar en la web"}
-                      </button>
-                      {admin && <button onClick={() => eliminar(p)} className="px-3 py-1.5 rounded-lg text-red-700 font-semibold hover:bg-red-50 cursor-pointer">Eliminar</button>}
-                    </div>
-                  </div>
-                </article>
+                </div>
               ))}
             </div>
+          ) : proyectos.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-[10px] border border-dashed border-slate-400 px-6 py-12 text-center">
+              <Icono nombre="obra" className="h-10 w-10 text-slate-500" />
+              <h2 className="text-lg text-slate-900">Aún no hay obras en el portafolio</h2>
+              <p className="max-w-md text-slate-700">Muestre a sus clientes lo que ya construyó: agregue la primera obra terminada con sus fotos y aparecerá en la página pública.</p>
+              {admin ? (
+                <button type="button" onClick={() => { setAviso(""); setError(""); setEditando("nuevo"); }} className={`${btnBase} bg-blue-900 text-white hover:bg-blue-800`}>
+                  <Icono nombre="mas" className="h-4 w-4" />Agregar la primera obra
+                </button>
+              ) : (
+                <p className="text-sm text-slate-600">Pida a un administrador que agregue la primera.</p>
+              )}
+            </div>
+          ) : (
+            <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {proyectos.map((p) => (
+                <li key={p.id}>
+                  <article className="flex h-full flex-col overflow-hidden rounded-[10px] border border-slate-300 bg-papel">
+                    <div className="relative aspect-[4/3] overflow-hidden bg-slate-200">
+                      {p.imagenes[0] ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={p.imagenes[0]} alt={`Foto de ${p.titulo}`} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full object-cover ${p.publicado ? "" : "grayscale opacity-80"}`} />
+                      ) : (
+                        <div className="absolute inset-0 flex items-center justify-center text-sm text-slate-600">Sin fotos</div>
+                      )}
+                      {p.etiqueta && ETIQUETAS[p.etiqueta] && (
+                        <span className={`absolute left-2 top-2 rounded-full px-2.5 py-0.5 text-xs font-bold shadow ${ETIQUETAS[p.etiqueta].clase}`}>{ETIQUETAS[p.etiqueta].texto}</span>
+                      )}
+                      <span className="absolute right-2 top-2 rounded bg-black/70 px-2 py-0.5 text-xs font-semibold text-white">{p.imagenes.length} {p.imagenes.length === 1 ? "foto" : "fotos"}</span>
+                    </div>
+                    <div className="flex flex-1 flex-col gap-2 p-4">
+                      <h2 className="text-lg leading-tight text-slate-900">{p.titulo}</h2>
+                      {p.ubicacion_comuna && <p className="flex items-center gap-1 text-sm text-slate-600"><Icono nombre="pin" className="h-4 w-4" />{p.ubicacion_comuna}</p>}
+                      <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-2 pt-3">
+                        <button type="button" aria-pressed={p.publicado} onClick={() => alternarPublicado(p)}
+                          className="inline-flex min-h-11 items-center gap-2 rounded-md pr-2 font-semibold text-slate-800 cursor-pointer">
+                          <span aria-hidden className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${p.publicado ? "bg-blue-800" : "bg-slate-400"}`}>
+                            <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${p.publicado ? "left-[1.125rem]" : "left-0.5"}`} />
+                          </span>
+                          Visible en la web
+                        </button>
+                        <Insignia tono={p.publicado ? "verde" : "gris"}>
+                          <Icono nombre={p.publicado ? "check" : "cerrar"} className="h-3.5 w-3.5" />{p.publicado ? "Publicada" : "Oculta"}
+                        </Insignia>
+                        {admin && (
+                          <span className="ml-auto flex gap-1">
+                            <button type="button" onClick={() => { setAviso(""); setError(""); setEditando(p); }} aria-label={`Editar ${p.titulo}`}
+                              className="inline-flex min-h-11 items-center rounded-md px-3 font-semibold text-blue-800 hover:bg-blue-50 cursor-pointer">Editar</button>
+                            <button type="button" onClick={() => eliminar(p)} aria-label={`Eliminar ${p.titulo}`}
+                              className="inline-flex min-h-11 items-center rounded-md px-3 font-semibold text-red-700 hover:bg-red-50 cursor-pointer">Eliminar</button>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </article>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       )}
@@ -234,16 +269,16 @@ function FormularioProyecto({ proyecto, onCerrar, onGuardado }: {
     }
   };
 
-  const etiqueta = "block text-base font-semibold text-slate-800 mb-1";
+  const etiqueta = "block text-sm font-semibold text-slate-800 mb-1";
   return (
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="pf-titulo">
-      <form onSubmit={guardar} className="bg-white rounded-2xl shadow-2xl w-full max-w-xl p-4 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
-        <h2 id="pf-titulo" className="text-xl font-bold text-slate-900">{proyecto ? "Editar obra" : "Agregar obra terminada"}</h2>
-        {error && <div role="alert" className="bg-red-50 border-l-4 border-red-500 text-red-800 p-3 rounded-r-md text-sm font-semibold">{error}</div>}
+      <form onSubmit={guardar} className="bg-papel rounded-[10px] shadow-2xl w-full max-w-xl p-4 sm:p-6 space-y-4 max-h-[92dvh] overflow-y-auto">
+        <h2 id="pf-titulo" className="text-xl text-slate-900 border-b border-slate-300 pb-2">{proyecto ? "Editar obra" : "Agregar obra terminada"}</h2>
+        {error && <div role="alert" className="border-l-2 border-red-600 pl-3 text-red-800 font-semibold">{error}</div>}
 
         <div>
           <label className={etiqueta} htmlFor="pf-t">Título *</label>
-          <input id="pf-t" required minLength={3} value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={150} placeholder="Ej: Casa de 54 m² en Limache" />
+          <input id="pf-t" autoFocus required minLength={3} value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={150} placeholder="Ej: Casa de 54 m² en Limache" />
         </div>
         <div>
           <label className={etiqueta} htmlFor="pf-c">Comuna</label>
@@ -255,25 +290,25 @@ function FormularioProyecto({ proyecto, onCerrar, onGuardado }: {
             <option value="">Sin viñeta</option>
             {Object.entries(ETIQUETAS).map(([k, v]) => <option key={k} value={k}>{v.texto}</option>)}
           </select>
-          <p className="text-sm text-slate-500 mt-1">Se muestra en una esquina de la foto en la página pública.</p>
+          <p className="text-sm text-slate-600 mt-1">Se muestra en una esquina de la foto en la página pública.</p>
         </div>
         <div>
           <label className={etiqueta} htmlFor="pf-d">Descripción</label>
           <textarea id="pf-d" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={2000} rows={4}
-            className="w-full px-3 py-2 text-lg border-2 border-slate-300 rounded-lg" placeholder="Cuente en pocas líneas qué se construyó y con qué materiales." />
+            className="w-full px-3 py-2 text-base border border-slate-300 rounded-md" placeholder="Cuente en pocas líneas qué se construyó y con qué materiales." />
         </div>
 
         <SelectorFotos existentes={existentes} nuevas={nuevas} max={MAX_IMAGENES} onError={setError}
           onAgregar={(u) => setNuevas((p) => [...p, ...u])} onQuitarNueva={(i) => setNuevas((p) => p.filter((_, k) => k !== i))} onQuitarExistente={quitarExistente} />
 
-        <label className="flex items-center gap-2 cursor-pointer">
-          <input type="checkbox" className="!w-5 !min-h-0" checked={publicado} onChange={(e) => setPublicado(e.target.checked)} />
+        <label className="flex min-h-11 items-center gap-3 cursor-pointer">
+          <input type="checkbox" className="!w-5 !min-h-0 h-5" checked={publicado} onChange={(e) => setPublicado(e.target.checked)} />
           <span>Mostrar esta obra en la página pública</span>
         </label>
 
-        <div className="flex justify-end gap-2 pt-2 border-t">
-          <button type="button" onClick={onCerrar} className="px-5 h-11 bg-slate-100 hover:bg-slate-200 rounded-lg cursor-pointer">Cancelar</button>
-          <button type="submit" disabled={guardando} className="px-6 h-11 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-lg disabled:opacity-60 cursor-pointer">
+        <div className="flex justify-end gap-2 pt-3 border-t border-slate-300">
+          <button type="button" onClick={onCerrar} className="px-5 min-h-11 bg-white border border-slate-300 hover:bg-slate-100 font-semibold rounded-md cursor-pointer">Cancelar</button>
+          <button type="submit" disabled={guardando} className="px-6 min-h-11 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-md disabled:opacity-60 cursor-pointer">
             {guardando ? "Guardando…" : "Guardar obra"}
           </button>
         </div>

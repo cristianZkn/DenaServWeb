@@ -57,20 +57,20 @@ function Dialogo({ titulo, mensaje, textoConfirmar, peligro, soloAviso, onCerrar
       aria-describedby={mensaje ? "dialogo-mensaje" : undefined}
       onClick={(e) => e.target === e.currentTarget && onCerrar(false)}
     >
-      <div className="w-full max-w-sm rounded-2xl bg-white p-5 sm:p-6 shadow-2xl border border-slate-200 text-center">
+      <div className="w-full max-w-sm rounded-[10px] bg-white p-5 sm:p-6 shadow-lg border border-slate-300 text-left">
         <div
           aria-hidden
-          className={`mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full text-2xl font-black ${
-            peligro ? "bg-red-100 text-red-700" : soloAviso ? "bg-amber-100 text-amber-700" : "bg-blue-100 text-blue-800"
+          className={`mb-3 flex h-10 w-10 items-center justify-center rounded-md text-xl font-black ${
+            peligro ? "bg-red-100 text-red-800" : soloAviso ? "bg-amber-100 text-amber-800" : "bg-papel text-slate-800 border border-slate-300"
           }`}
         >
           {peligro ? "!" : soloAviso ? "i" : "?"}
         </div>
-        <h2 id="dialogo-titulo" className="text-lg font-extrabold text-slate-900">{titulo}</h2>
+        <h2 id="dialogo-titulo" className="text-lg font-bold text-slate-900">{titulo}</h2>
         {mensaje && <p id="dialogo-mensaje" className="mt-2 text-sm text-slate-600">{mensaje}</p>}
-        <div className="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-center">
+        <div className="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
           {!soloAviso && (
-            <button type="button" onClick={() => onCerrar(false)} className="sm:flex-1 px-4 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold cursor-pointer">
+            <button type="button" onClick={() => onCerrar(false)} className="px-4 h-11 sm:h-10 rounded-md border border-slate-300 bg-white hover:bg-papel text-slate-800 font-semibold cursor-pointer">
               Cancelar
             </button>
           )}
@@ -78,7 +78,7 @@ function Dialogo({ titulo, mensaje, textoConfirmar, peligro, soloAviso, onCerrar
             ref={botonOk}
             type="button"
             onClick={() => onCerrar(true)}
-            className={`sm:flex-1 px-4 py-2.5 rounded-lg font-semibold text-white cursor-pointer ${
+            className={`px-4 h-11 sm:h-10 rounded-md font-semibold text-white cursor-pointer ${
               peligro ? "bg-red-700 hover:bg-red-800" : "bg-blue-900 hover:bg-blue-800"
             }`}
           >

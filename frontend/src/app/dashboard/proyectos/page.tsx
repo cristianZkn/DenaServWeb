@@ -4,10 +4,20 @@ import Icono from "@/components/Icono";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import { useDialogo } from "@/components/ConfirmDialog";
 
-import { useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ESTADOS_PROYECTO, claseEstado, etiquetaEstado } from "@/lib/estados";
+import Insignia from "@/components/Insignia";
+import Paginador from "@/components/Paginador";
+import TablaResponsiva from "@/components/TablaResponsiva";
+import FiltroPeriodo from "@/components/FiltroPeriodo";
+import { FilasCargando } from "@/components/Cargando";
+import { BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, FiltroSegmentado } from "@/components/ControlesLista";
+import { ZonaLista } from "@/components/ControlesLista";
+import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
+import { useParamsUrl } from "@/lib/useParamsUrl";
+import { parsePeriodo, periodoActual, serializarPeriodo, toRango } from "@/lib/periodo";
+import { ESTADOS_PROYECTO, etiquetaEstado } from "@/lib/estados";
 import PagoModal, { COLOR_ESTADO, ETIQUETA_ESTADO, NOMBRE_HITO, clp, textoBotonPago, type HitoPago } from "@/components/PagoModal";
 
 interface CatalogoTipo {
@@ -37,11 +47,26 @@ interface Cotizacion {
   hitos_pago?: HitoPago[];
 }
 
-const POR_PAGINA = 8;
+const ICONO_ESTADO = { BORRADOR: "borrador", ACEPTADA: "obra", FINALIZADA: "check-circulo" } as const;
+const TONO_ESTADO = { BORRADOR: "ambar", ACEPTADA: "verde", FINALIZADA: "azul" } as const;
 
 export default function ProyectosPage() {
+  return <Suspense fallback={<FilasCargando columnas={5} />}><Proyectos /></Suspense>;
+}
+
+function Proyectos() {
+  const { params, escribir } = useParamsUrl();
+  const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl([10, 20, 50], 10);
+  const q = (params.get("q") ?? "").trim().toLowerCase();
+  // Las tarjetas del panel principal llegan con ?estado=BORRADOR | ACEPTADA | FINALIZADA.
+  const e = params.get("estado");
+  const filtro = e && ESTADOS_PROYECTO.some((x) => x.key === e) ? e : "TODOS";
+  // El periodo solo filtra si la dirección lo trae; sin él se ven todos los proyectos.
+  const conPeriodo = params.has("periodo");
+  const rango = toRango(parsePeriodo(params));
   const [cotizaciones, setCotizaciones] = useState<Cotizacion[]>([]);
   const [loading, setLoading] = useState(true);
+  const [listo, setListo] = useState(false);
   const [error, setError] = useState("");
   const [selectedCotizacion, setSelectedCotizacion] = useState<Cotizacion | null>(null);
   const [modalHitosAbierto, setModalHitosAbierto] = useState(false);
@@ -100,24 +125,18 @@ export default function ProyectosPage() {
     }
   };
   const router = useRouter();
-  const [busqueda, setBusqueda] = useState("");
-  // Estado del proyecto. Las tarjetas del panel principal llegan con ?estado=BORRADOR | ACEPTADA | FINALIZADA y la lista se abre ya filtrada.
-  // Mientras carga se muestra solo "Cargando…", así que leer la dirección aquí no provoca diferencias con el servidor.
-  const [filtro, setFiltro] = useState(() => {
-    if (typeof window === "undefined") return "TODOS";
-    const estado = new URLSearchParams(window.location.search).get("estado");
-    return estado && ESTADOS_PROYECTO.some((e) => e.key === estado) ? estado : "TODOS";
-  });
-  const [pagina, setPagina] = useState(1);
   const { preguntar, dialogo } = useDialogo();
 
-  const fetchCotizaciones = async () => {
+  const fetchCotizaciones = useCallback(async () => {
+    setLoading(true);
+    setError("");
     try {
       const res = await fetch("/api/cotizaciones");
 
       if (res.ok) {
         const data = await res.json();
         setCotizaciones(data);
+        setListo(true);
       } else if (res.status === 401) {
         router.push("/login");
       } else {
@@ -128,11 +147,11 @@ export default function ProyectosPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [router]);
 
   useEffect(() => {
-    fetchCotizaciones();
-  }, []);
+    void Promise.resolve().then(fetchCotizaciones);
+  }, [fetchCotizaciones]);
 
   const abrirGestionHitos = async (cotizacion: Cotizacion) => {
     setSelectedCotizacion(cotizacion);
@@ -152,173 +171,99 @@ export default function ProyectosPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="text-xl p-12 text-center text-slate-500 font-semibold">
-        Cargando proyectos...
-      </div>
-    );
-  }
-
-  const q = busqueda.trim().toLowerCase();
-  const porEstado = filtro === "TODOS" ? cotizaciones : cotizaciones.filter((c) => c.estado === filtro);
+  // La API no filtra por fecha: el periodo se aplica aquí sobre la fecha LOCAL de fecha_creacion (no la UTC, que cambia el día/trimestre cerca del corte).
+  const enPeriodo = (c: Cotizacion) => {
+    const f = new Date(c.fecha_creacion).toLocaleDateString("sv-SE"); // YYYY-MM-DD
+    return !conPeriodo || (f >= rango.desde && f <= rango.hasta);
+  };
+  const base = cotizaciones.filter(enPeriodo);
+  const porEstado = filtro === "TODOS" ? base : base.filter((c) => c.estado === filtro);
   const visibles = q
     ? porEstado.filter((c) =>
         `${c.codigo_cotizacion} ${c.cliente_nombre} ${c.direccion_terreno} ${c.cliente_telefono || ""} ${c.cliente_rut || ""}`.toLowerCase().includes(q)
       )
     : porEstado;
-  // Paginación: la lista nunca crece más allá de POR_PAGINA filas, así la página mantiene su forma con muchas obras.
-  const totalPaginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA));
-  const paginaActual = Math.min(pagina, totalPaginas);
-  const filas = visibles.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
-  const cuenta = (estado: string) => (estado === "TODOS" ? cotizaciones.length : cotizaciones.filter((c) => c.estado === estado).length);
+  const pag = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / porPagina)));
+  const filas = visibles.slice((pag - 1) * porPagina, pag * porPagina);
+  const cuenta = (estado: string) => (estado === "TODOS" ? base.length : base.filter((c) => c.estado === estado).length);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {dialogo}
       <EncabezadoPagina icono="carpeta" titulo="Proyectos" descripcion="Cotizaciones y obras: valor, pagos, estado y ficha del cliente."
-        resumen={ESTADOS_PROYECTO.map((e) => ({ texto: e.plural, valor: cuenta(e.key as string) }))}
-        acciones={
-          <Link href="/dashboard/cotizador"
-            className="bg-blue-900 hover:bg-blue-800 text-white font-semibold px-4 sm:px-5 h-11 inline-flex items-center justify-center rounded-lg shadow-sm transition whitespace-nowrap">
-            + Nuevo proyecto
-          </Link>
-        } />
+        resumen={ESTADOS_PROYECTO.map((x) => ({ texto: x.plural, valor: cotizaciones.filter((c) => c.estado === x.key).length }))}
+        acciones={<Link href="/dashboard/cotizador" className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Nuevo proyecto</Link>} />
 
-      {/* Búsqueda y filtro por estado */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <input type="search" value={busqueda} onChange={(e) => { setBusqueda(e.target.value); setPagina(1); }}
-          placeholder="Buscar cliente, código, dirección, teléfono o RUN" aria-label="Buscar proyecto" className="w-full sm:!w-96" />
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar proyectos por estado">
-          {[{ key: "TODOS", label: "Todos" }, ...ESTADOS_PROYECTO.map((e) => ({ key: e.key as string, label: e.plural }))].map((e) => (
-            <button key={e.key} type="button" aria-pressed={filtro === e.key} onClick={() => { setFiltro(e.key); setPagina(1); }}
-              className={`!min-h-0 px-3.5 py-1.5 rounded-full text-sm font-semibold transition cursor-pointer ring-1 ring-inset ${
-                filtro === e.key ? "bg-blue-900 text-white ring-blue-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>
-              {e.label} <span className="opacity-70">{cuenta(e.key)}</span>
-            </button>
-          ))}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <CampoBusqueda etiqueta="Buscar proyecto" placeholder="Cliente, código, dirección, teléfono o RUN" id="py-buscar" />
+          <FiltroSegmentado etiqueta="Estado" valor={filtro} onChange={(k) => escribir({ estado: k === "TODOS" ? null : k, pagina: null })}
+            opciones={[{ k: "TODOS", t: "Todos", n: cuenta("TODOS") }, ...ESTADOS_PROYECTO.map((x) => ({ k: x.key as string, t: x.plural, n: cuenta(x.key) }))]} />
         </div>
-      </div>
-
-      {error && (
-        <div role="alert" className="bg-red-50 border-l-4 border-red-500 text-red-800 p-4 rounded-r-md text-base font-semibold">
-          {error}
-        </div>
-      )}
-
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse block md:table">
-            <thead className="hidden md:table-header-group">
-              <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
-                <th className="px-4 py-3">Cliente</th>
-                <th className="px-4 py-3">Dirección</th>
-                <th className="px-4 py-3 text-right">Valor total</th>
-                <th className="px-4 py-3">Estado</th>
-                <th className="px-4 py-3 text-right">Acciones</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm block md:table-row-group">
-              {visibles.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="p-8 text-center text-slate-500">
-                    {cotizaciones.length === 0
-                      ? "No existen proyectos registrados. Cree el primero mediante «Nuevo proyecto»."
-                      : "Ningún proyecto coincide con el filtro o la búsqueda."}
-                  </td>
-                </tr>
-              ) : (
-                filas.map((cotizacion) => (
-                  <tr key={cotizacion.id} className="hover:bg-slate-50 transition-colors block md:table-row p-2 md:p-0">
-                    <td className="px-4 py-2 md:py-3 block md:table-cell">
-                      <div className="font-bold text-slate-900">{cotizacion.cliente_nombre}</div>
-                      <div className="text-xs text-slate-500">
-                        <span className="font-mono font-semibold text-blue-800">{cotizacion.codigo_cotizacion}</span>
-                        {" · "}{cotizacion.tipo_proyecto === "SOLO_RADIER" ? "Solo radier" : "Casa"}
-                        {" · "}{new Date(cotizacion.fecha_creacion).toLocaleDateString("es-CL")}
-                        {cotizacion.cliente_telefono ? ` · ${cotizacion.cliente_telefono}` : ""}
-                      </div>
-                    </td>
-                    <td className="px-4 py-1 md:py-3 md:max-w-xs block md:table-cell">
-                      <div className="text-slate-800 truncate" title={cotizacion.direccion_terreno}>
-                        {cotizacion.direccion_terreno}
-                      </div>
-                      <div className="text-xs text-slate-500">{cotizacion.superficie_m2} m²</div>
-                    </td>
-                    <td className="px-4 py-1 md:py-3 md:text-right font-bold text-slate-900 tabular-nums whitespace-nowrap block md:table-cell">
-                      ${Number(cotizacion.costo_total).toLocaleString("es-CL")}
-                    </td>
-                    <td className="px-4 py-2 md:py-3 block md:table-cell">
-                      <span className={`inline-block text-sm font-semibold px-2.5 py-1 rounded-md border ${claseEstado(cotizacion.estado)}`}>
-                        {etiquetaEstado(cotizacion.estado)}
-                      </span>
-                      {cotizacion.tipo_proyecto !== "SOLO_RADIER" && (
-                        <button
-                          onClick={() => abrirVisita(cotizacion)}
-                          className="!min-h-0 block mt-1 text-xs font-semibold text-blue-700 hover:underline"
-                          title="Medir el relleno de estabilizado tras la visita al terreno"
-                        >
-                          {cotizacion.nivelacion_modalidad
-                            ? cotizacion.nivelacion_modalidad === "EMPRESA"
-                              ? "Estabilizado: lo pone la empresa"
-                              : "Estabilizado: lo compra el cliente"
-                            : "Medir estabilizado"}
-                        </button>
-                      )}
-                    </td>
-                    <td className="px-4 py-2 md:py-3 block md:table-cell">
-                      <div className="flex flex-wrap items-center md:justify-end gap-2">
-                        <button
-                          onClick={() => abrirGestionHitos(cotizacion)}
-                          className="!min-h-0 text-sm font-semibold bg-white hover:bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg border border-slate-300 transition"
-                        >
-                          Ver pagos
-                        </button>
-                        <Link
-                          href={`/cotizacion/${cotizacion.token_publico}`}
-                          className="text-sm font-semibold text-blue-800 hover:bg-blue-50 px-3 py-1.5 rounded-lg border border-blue-200 transition"
-                          title="Abrir la ficha que ve el cliente"
-                        >
-                          Ficha del cliente
-                        </Link>
-                        <Link
-                          href={`/dashboard/proyecto/${cotizacion.id}`}
-                          className="bg-amber-400 hover:bg-amber-300 text-blue-950 font-extrabold text-base px-6 py-2.5 rounded-xl shadow-md shadow-amber-500/30 ring-1 ring-amber-500/40 hover:-translate-y-0.5 transition"
-                        >
-                          Administrar
-                        </Link>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-        {visibles.length > POR_PAGINA && (
-          <nav className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3 text-sm" aria-label="Paginación de proyectos">
-            <span className="text-slate-600">
-              Mostrando {(paginaActual - 1) * POR_PAGINA + 1}–{Math.min(paginaActual * POR_PAGINA, visibles.length)} de {visibles.length}
-            </span>
-            <div className="flex items-center gap-2">
-              <button type="button" disabled={paginaActual === 1} onClick={() => setPagina(paginaActual - 1)}
-                className="!min-h-0 px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold disabled:opacity-40">
-                Anterior
-              </button>
-              <span className="font-semibold text-slate-700 tabular-nums">Página {paginaActual} de {totalPaginas}</span>
-              <button type="button" disabled={paginaActual === totalPaginas} onClick={() => setPagina(paginaActual + 1)}
-                className="!min-h-0 px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold disabled:opacity-40">
-                Siguiente
-              </button>
-            </div>
-          </nav>
+        {conPeriodo ? (
+          <div className="space-y-2">
+            <FiltroPeriodo />
+            <button type="button" onClick={() => escribir({ periodo: null, desde: null, hasta: null, pagina: null })} className={BTN_SECUNDARIO}>Ver todas las fechas</button>
+          </div>
+        ) : (
+          <p className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+            Mostrando proyectos de todas las fechas.
+            <button type="button" onClick={() => escribir({ ...serializarPeriodo(periodoActual()), pagina: null })} className={BTN_SECUNDARIO}>Filtrar por periodo</button>
+          </p>
         )}
       </div>
+
+      {error && <ErrorLista texto={error} onReintentar={fetchCotizaciones} />}
+
+      {!listo && !error ? <FilasCargando columnas={5} /> : listo && (
+        <ZonaLista recargando={loading}>
+          <TablaResponsiva<Cotizacion> leyenda="Proyectos" filas={filas} claveFila={(c) => c.id}
+            vacio={<p className="py-8 text-center text-slate-600">{cotizaciones.length === 0
+              ? "Aún no hay proyectos. Crea el primero con «Nuevo proyecto»."
+              : "Ningún proyecto coincide con los filtros o la búsqueda."}</p>}
+            columnas={[
+              { clave: "cliente_nombre", titulo: "Cliente", principal: true, render: (c) => (
+                <span className="block"><span className="block">{c.cliente_nombre}</span>
+                  <span className="block text-xs font-normal text-slate-600">
+                    <span className="font-mono font-semibold text-blue-800">{c.codigo_cotizacion}</span>
+                    {" · "}{c.tipo_proyecto === "SOLO_RADIER" ? "Solo radier" : "Casa"}
+                    {" · "}{new Date(c.fecha_creacion).toLocaleDateString("es-CL")}
+                    {c.cliente_telefono ? ` · ${c.cliente_telefono}` : ""}
+                  </span></span>
+              ) },
+              { clave: "direccion_terreno", titulo: "Dirección", render: (c) => (
+                <span className="block break-words font-normal text-slate-800">{c.direccion_terreno}<span className="block text-xs text-slate-600">{c.superficie_m2} m²</span></span>
+              ) },
+              { clave: "costo_total", titulo: "Valor total", alinear: "der", render: (c) => <span className="font-bold text-slate-900">${Number(c.costo_total).toLocaleString("es-CL")}</span> },
+              { clave: "estado", titulo: "Estado", render: (c) => (
+                <span className="block">
+                  <Insignia tono={TONO_ESTADO[c.estado as keyof typeof TONO_ESTADO] ?? "gris"}>
+                    <Icono nombre={ICONO_ESTADO[c.estado as keyof typeof ICONO_ESTADO] ?? "ayuda"} className="h-3 w-3" />{etiquetaEstado(c.estado)}
+                  </Insignia>
+                  {c.tipo_proyecto !== "SOLO_RADIER" && (
+                    <button type="button" onClick={() => abrirVisita(c)} className="!min-h-11 md:!min-h-0 mt-1 block text-left text-xs font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-900 cursor-pointer"
+                      title="Medir el relleno de estabilizado tras la visita al terreno">
+                      {c.nivelacion_modalidad ? (c.nivelacion_modalidad === "EMPRESA" ? "Estabilizado: lo pone la empresa" : "Estabilizado: lo compra el cliente") : "Medir estabilizado"}
+                    </button>
+                  )}
+                </span>
+              ) },
+            ]}
+            accion={(c) => (
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                <button type="button" onClick={() => abrirGestionHitos(c)} className={BTN_SECUNDARIO}>Ver pagos</button>
+                <Link href={`/cotizacion/${c.token_publico}`} className={BTN_SECUNDARIO} title="Abrir la ficha que ve el cliente">Ficha del cliente</Link>
+                <Link href={`/dashboard/proyecto/${c.id}`} className="inline-flex !min-h-11 md:!min-h-9 items-center rounded-md bg-amber-400 px-4 text-sm font-bold text-blue-950 transition-colors hover:bg-amber-300">Administrar</Link>
+              </div>
+            )} />
+          {visibles.length > 0 && <Paginador total={visibles.length} pagina={pag} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={[10, 20, 50]} />}
+        </ZonaLista>
+      )}
 
       {/* Modal de visita técnica (estabilizado) */}
       {visita && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 sm:p-4 z-50">
-          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 border border-slate-200 space-y-4">
+          <div className="bg-white rounded-[10px] shadow-lg max-w-md w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 border border-slate-200 space-y-4">
             <div className="flex justify-between items-start border-b pb-3">
               <div>
                 <h2 className="text-lg font-bold text-slate-900">Visita técnica: {visita.codigo_cotizacion}</h2>
@@ -341,7 +286,7 @@ export default function ProyectosPage() {
                 <option value="false">El cliente lo compra directamente</option>
               </select>
             </div>
-            <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-sm space-y-1">
+            <div className="bg-slate-50 border border-slate-200 rounded-md p-3 text-sm space-y-1">
               {previa ? (
                 <>
                   <div>Volumen a informar al cliente: <strong>{Number(previa.m3).toLocaleString("es-CL")} m³</strong></div>
@@ -356,13 +301,13 @@ export default function ProyectosPage() {
               </p>
             </div>
             <div className="flex justify-end gap-2 pt-2 border-t">
-              <button onClick={() => setVisita(null)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm cursor-pointer">
+              <button onClick={() => setVisita(null)} className="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-md text-sm cursor-pointer">
                 Cancelar
               </button>
               <button
                 onClick={guardarVisita}
                 disabled={guardandoVisita || !previa}
-                className="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-lg text-sm disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 bg-blue-900 hover:bg-blue-800 text-white rounded-md text-sm disabled:opacity-50 cursor-pointer"
               >
                 {guardandoVisita ? "Guardando..." : "Guardar"}
               </button>
@@ -374,7 +319,7 @@ export default function ProyectosPage() {
       {/* Modal de Hitos de Pago */}
       {modalHitosAbierto && selectedCotizacion && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50">
-          <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 border border-slate-200 space-y-4">
+          <div className="bg-white rounded-[10px] shadow-lg max-w-2xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 border border-slate-200 space-y-4">
             <div className="flex justify-between items-center border-b pb-3">
               <div>
                 <h2 className="text-xl font-bold text-slate-900">
@@ -399,7 +344,7 @@ export default function ProyectosPage() {
                 hitos.map((hito, idx) => (
                   <div
                     key={hito.id}
-                    className={`p-4 rounded-lg border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-colors ${
+                    className={`p-4 rounded-md border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 transition-colors ${
                       hito.estado === "PAGADO"
                         ? "bg-green-50/60 border-green-200"
                         : hito.estado === "ABONADO"
@@ -428,7 +373,7 @@ export default function ProyectosPage() {
                       </span>
                       <button
                         onClick={() => setPagando(hito)}
-                        className={`text-sm font-semibold px-3 py-2 rounded-lg border transition cursor-pointer ${
+                        className={`text-sm font-semibold px-3 py-2 rounded-md border transition cursor-pointer ${
                           hito.estado === "PAGADO"
                             ? "bg-white text-slate-700 hover:bg-slate-100 border-slate-300"
                             : "bg-green-700 text-white hover:bg-green-800 border-green-700"
@@ -445,7 +390,7 @@ export default function ProyectosPage() {
             <div className="flex justify-end pt-3 border-t">
               <button
                 onClick={() => setModalHitosAbierto(false)}
-                className="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold rounded-lg text-sm cursor-pointer"
+                className="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold rounded-md text-sm cursor-pointer"
               >
                 Cerrar
               </button>

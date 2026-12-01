@@ -9,7 +9,12 @@ import EncabezadoPagina from "@/components/EncabezadoPagina";
 import Insignia from "@/components/Insignia";
 import Icono, { type NombreIcono } from "@/components/Icono";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import TablaResponsiva from "@/components/TablaResponsiva";
+import { FilasCargando } from "@/components/Cargando";
+import { BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, FiltroSegmentado, ZonaLista } from "@/components/ControlesLista";
+import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
+import { useParamsUrl } from "@/lib/useParamsUrl";
 
 const JSON_HDR = { "Content-Type": "application/json" };
 
@@ -73,41 +78,49 @@ function antiguedad(iso: string | null) {
 }
 
 export default function CatalogosPage() {
+  return <Suspense fallback={<FilasCargando columnas={5} />}><Catalogos /></Suspense>;
+}
+
+function Catalogos() {
   const admin = useEsAdmin(); // el Operador consulta y sincroniza precios, pero no edita materiales
+  const { params, escribir } = useParamsUrl();
+  const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl([20, 50, 100], 20);
+  const busqueda = params.get("q") ?? "";
+  const pe = params.get("estado");
+  const filtroEstado: FiltroEstado = ESTADOS.some((x) => x.k === pe) ? (pe as FiltroEstado) : "ACTIVOS";
+  const categoria = params.get("categoria") ?? "TODOS";
+  const filtroProveedor = params.get("proveedor") ?? "";
   const [items, setItems] = useState<Insumo[]>([]);
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [estado, setEstado] = useState<Estado | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [listo, setListo] = useState(false);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
-  const [categoria, setCategoria] = useState("TODOS");
-  const [busqueda, setBusqueda] = useState("");
-  const [filtroEstado, setFiltroEstado] = useState<FiltroEstado>("ACTIVOS");
-  const [filtroProveedor, setFiltroProveedor] = useState("");
-  const [pagina, setPagina] = useState(1);
-  const [porPagina, setPorPagina] = useState(20);
   const [modal, setModal] = useState<Insumo | "nuevo" | null>(null);
   const sondeo = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const cargar = useCallback(async () => {
+    setCargando(true);
     try {
       const [ri, rp, re] = await Promise.all([
         fetch("/api/insumos/"),
         fetch("/api/proveedores/"),
         fetch("/api/insumos/actualizar-precios/estado"),
       ]);
-      if (ri.ok) setItems(await ri.json());
+      if (ri.ok) { setItems(await ri.json()); setListo(true); setError(""); }
+      else setError("No se pudo cargar la lista de materiales.");
       if (rp.ok) setProveedores(await rp.json());
       if (re.ok) setEstado(await re.json());
     } catch {
-      setError("No hay conexión con el servidor. Recargue la página.");
+      setError("No hay conexión con el servidor: no se pudo cargar la lista de materiales.");
     } finally {
       setCargando(false);
     }
   }, []);
 
   useEffect(() => {
-    cargar();
+    void Promise.resolve().then(cargar);
     return () => { if (sondeo.current) clearInterval(sondeo.current); };
   }, [cargar]);
 
@@ -153,13 +166,16 @@ export default function CatalogosPage() {
     .filter((i) => categoria === "TODOS" || i.categoria === categoria)
     .filter((i) => !q || `${i.nombre} ${i.proveedor ?? ""}`.toLowerCase().includes(q))
     .sort((a, b) => GRUPOS.findIndex((g) => g.key === a.categoria) - GRUPOS.findIndex((g) => g.key === b.categoria) || a.nombre.localeCompare(b.nombre));
-  const visibles = filtrados.slice((pagina - 1) * porPagina, pagina * porPagina);
+  const pag = Math.min(pagina, Math.max(1, Math.ceil(filtrados.length / porPagina)));
+  const visibles = filtrados.slice((pag - 1) * porPagina, pag * porPagina);
   const sinCobertura = estado?.grupos_sin_cobertura ?? [];
   const ultima = antiguedad(estado?.ultima_actualizacion ?? null);
   const problemas = [...(estado?.resultado?.errores ?? []), ...(estado?.resultado?.a_revisar ?? [])];
+  const cambiar = (c: Record<string, string | null>) => escribir({ ...c, pagina: null });
+  const nombreCategoria = (k: string) => GRUPOS.find((g) => g.key === k)?.label ?? k;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <EncabezadoPagina icono="ladrillo" titulo="Materiales y precios"
         descripcion={<>Precios obtenidos de la ficha de cada producto. Última actualización:{" "}
           <strong className={ultima.dias > 8 ? "text-amber-700" : "text-slate-800"}>
@@ -167,25 +183,24 @@ export default function CatalogosPage() {
           </strong>. Se actualizan solos cada lunes.</>}
         resumen={[{ texto: "Activos", valor: items.filter((i) => i.activo).length }, { texto: "Desactivados", valor: items.filter((i) => !i.activo).length }, { texto: "Total", valor: items.length }]}
         acciones={<>
-          <button onClick={sincronizar} disabled={sincronizando}
-            className="border-2 border-blue-900 text-blue-900 hover:bg-blue-50 font-semibold px-4 h-11 rounded-lg transition disabled:opacity-60 cursor-pointer">
+          <button type="button" onClick={sincronizar} disabled={sincronizando}
+            className="inline-flex h-11 items-center rounded-md border border-blue-900 px-4 font-semibold text-blue-900 transition-colors hover:bg-blue-50 disabled:opacity-60 cursor-pointer">
             {sincronizando ? "Leyendo precios…" : "Sincronizar precios ahora"}
           </button>
-          {admin && <button onClick={() => setModal("nuevo")} className="bg-blue-900 hover:bg-blue-800 text-white font-semibold px-4 h-11 rounded-lg shadow-sm transition cursor-pointer">
-            + Agregar material
-          </button>}
+          {admin && <button type="button" onClick={() => setModal("nuevo")} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar material</button>}
         </>} />
 
-      {error && <div role="alert" className="bg-red-50 border-l-4 border-red-500 text-red-800 p-3 rounded-r-md">{error}</div>}
-      {aviso && <div className="bg-green-50 border-l-4 border-green-600 text-green-900 p-3 rounded-r-md font-semibold">{aviso}</div>}
+      {error && <ErrorLista texto={error} onReintentar={cargar} />}
+      {aviso && <div role="status" className="border-l-4 border-green-600 bg-green-50 px-3 py-2 font-semibold text-green-900">{aviso}</div>}
       {sinCobertura.length > 0 && (
-        <div className="bg-amber-50 border-l-4 border-amber-500 text-amber-900 p-3 rounded-r-md">
+        <div className="border-l-4 border-amber-500 bg-amber-50 px-3 py-2 text-amber-900">
+          <Icono nombre="alerta" className="mr-1.5 inline h-4 w-4 -mt-0.5" />
           Falta un producto verificado en: <strong>{sinCobertura.map((g) => g.nombre).join(", ")}</strong>. Agregue uno o
           confirme el que está desactivado.
         </div>
       )}
       {problemas.length > 0 && (
-        <details className="bg-red-50 border border-red-200 rounded-lg p-3 text-red-900">
+        <details className="border-l-4 border-red-600 bg-red-50 px-3 py-2 text-red-900">
           <summary className="font-semibold cursor-pointer">{problemas.length} productos no se pudieron actualizar (se mantiene su precio anterior)</summary>
           <ul className="mt-2 space-y-1 text-sm">
             {problemas.map((p, i) => <li key={i}><strong>{p.nombre}:</strong> {p.error}</li>)}
@@ -193,128 +208,71 @@ export default function CatalogosPage() {
         </details>
       )}
 
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Estado del material">
-          <span className="text-sm font-semibold text-slate-500 mr-1">Estado</span>
-          {ESTADOS.map((e) => {
-            const n = items.filter((i) => cumple(i, e.k)).length;
-            if (n === 0 && e.k !== "ACTIVOS" && e.k !== "TODOS") return null; // estados sin materiales no ocupan espacio
-            return (
-              <button key={e.k} type="button" aria-pressed={filtroEstado === e.k} onClick={() => { setFiltroEstado(e.k); setPagina(1); }}
-                className={`!min-h-0 px-3.5 py-1.5 rounded-full text-sm font-semibold transition cursor-pointer ring-1 ring-inset ${
-                  filtroEstado === e.k ? "bg-blue-900 text-white ring-blue-900" : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50"}`}>
-                {e.t} <span className="opacity-70">{n}</span>
-              </button>
-            );
-          })}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
+          <CampoBusqueda etiqueta="Buscar material" placeholder="Material o proveedor" id="mt-buscar" />
+          <div>
+            <label htmlFor="mt-prov" className="mb-1 block text-sm font-semibold text-slate-700">Proveedor</label>
+            <select id="mt-prov" value={filtroProveedor} onChange={(e) => cambiar({ proveedor: e.target.value || null })} className="sm:!w-56">
+              <option value="">Todos los proveedores</option>
+              {nombresProveedor.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {[{ key: "TODOS", label: "Todos", obligatorio: false }, ...GRUPOS].map((g) => {
-            const n = porEstado.filter((i) => g.key === "TODOS" || i.categoria === g.key).length;
-            const falta = g.obligatorio && sinCobertura.some((s) => s.codigo === g.key);
-            if (g.key !== "TODOS" && n === 0 && !g.obligatorio) return null; // categorías sin materiales no ocupan espacio
-            return (
-              <button
-                key={g.key}
-                onClick={() => { setCategoria(g.key); setPagina(1); }}
-                className={`!min-h-0 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition cursor-pointer ${
-                  categoria === g.key ? "bg-amber-400 text-blue-950" : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                }`}
-              >
-                {g.label} <span className="opacity-70">{n}</span>
-                {falta && <span title="Falta un producto verificado" className="ml-1.5 inline-block h-2 w-2 rounded-full bg-amber-500 align-middle" />}
-              </button>
-            );
-          })}
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <input type="search" placeholder="Buscar material o proveedor" aria-label="Buscar" value={busqueda}
-            onChange={(e) => { setBusqueda(e.target.value); setPagina(1); }} className="flex-1 min-w-0 sm:!w-80 sm:flex-none" />
-          <select aria-label="Filtrar por proveedor" value={filtroProveedor} onChange={(e) => { setFiltroProveedor(e.target.value); setPagina(1); }} className="sm:!w-56">
-            <option value="">Todos los proveedores</option>
-            {nombresProveedor.map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
-          <span className="text-sm text-slate-500">{filtrados.length} {filtrados.length === 1 ? "material" : "materiales"}</span>
-        </div>
+        <FiltroSegmentado<FiltroEstado> etiqueta="Estado" valor={filtroEstado} onChange={(k) => cambiar({ estado: k === "ACTIVOS" ? null : k })}
+          opciones={ESTADOS.map((e) => ({ k: e.k, t: e.t, n: items.filter((i) => cumple(i, e.k)).length }))
+            .filter((o) => o.n > 0 || o.k === "ACTIVOS" || o.k === "TODOS" || o.k === filtroEstado)} />
+        <FiltroSegmentado<string> etiqueta="Categoría" valor={categoria} onChange={(k) => cambiar({ categoria: k === "TODOS" ? null : k })}
+          opciones={[{ k: "TODOS", t: "Todas", n: porEstado.length }, ...GRUPOS.map((g) => ({
+            k: g.key as string,
+            t: sinCobertura.some((s) => s.codigo === g.key) && g.obligatorio ? `${g.label} (falta producto)` : g.label,
+            n: porEstado.filter((i) => i.categoria === g.key).length,
+          })).filter((o) => o.n > 0 || o.k === categoria || o.t.includes("falta"))]} />
+        <p className="text-sm text-slate-600" aria-live="polite">{filtrados.length} {filtrados.length === 1 ? "material" : "materiales"}</p>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[46rem] text-left border-collapse">
-            <thead>
-              <tr className="bg-slate-50 border-b border-slate-200 text-sm font-semibold text-slate-600">
-                <th className="px-4 py-3">Material</th>
-                <th className="px-4 py-3">Proveedor</th>
-                <th className="px-4 py-3 text-right">Precio de lista</th>
-                <th className="px-4 py-3 text-right">Desc.</th>
-                <th className="px-4 py-3 text-right">Costo neto</th>
-                <th className="px-4 py-3">Actualizado</th>
-                {admin && <th className="px-4 py-3" />}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 text-sm">
-              {cargando ? (
-                <tr><td colSpan={7} className="p-8 text-center text-slate-500">Cargando materiales…</td></tr>
-              ) : visibles.length === 0 ? (
-                <tr><td colSpan={7} className="p-8 text-center text-slate-500">No hay materiales que mostrar con este filtro.</td></tr>
-              ) : (
-                visibles.map((i, idx) => {
-                  const a = antiguedad(i.actualizado_en);
-                  const color = !i.url ? "bg-slate-100 text-slate-600" : a.dias <= 8 ? "bg-green-100 text-green-800" : a.dias <= 15 ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-800";
-                  const nuevoGrupo = categoria === "TODOS" && (idx === 0 || visibles[idx - 1].categoria !== i.categoria);
-                  return (
-                    <Fragment key={i.id}>
-                      {nuevoGrupo && (
-                        <tr key={`g-${i.categoria}`} className="bg-slate-50">
-                          <td colSpan={7} className="px-4 py-1.5 text-sm font-bold text-blue-900">
-                            {GRUPOS.find((g) => g.key === i.categoria)?.label ?? i.categoria}
-                          </td>
-                        </tr>
-                      )}
-                      <tr className={`hover:bg-slate-50 ${i.activo ? "" : "opacity-60"}`}>
-                        <td className="px-4 py-2.5 max-w-sm">
-                          <div className="font-semibold text-slate-900 truncate" title={i.nombre}>
-                            {i.url ? <a href={urlSegura(i.url)} target="_blank" rel="noreferrer" className="hover:underline">{i.nombre}<Icono nombre="externo" className="inline h-3.5 w-3.5 ml-1 -mt-0.5" /></a> : i.nombre}
-                          </div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                            <span className="text-xs text-slate-500">Se vende por {etiquetaUnidad(i.unidad_medida).toLowerCase()}</span>
-                            {!i.activo && <Insignia tono="gris">{i.verificado ? "Desactivado" : "Por confirmar"}</Insignia>}
-                            {i.activo && !i.verificado && <Insignia tono="ambar">Sin verificar</Insignia>}
-                          </div>
-                          {i.ultimo_error && <div className="text-xs text-red-700" title={i.ultimo_error}><Icono nombre="alerta" className="inline h-3.5 w-3.5 -mt-0.5 mr-1" />{i.ultimo_error.slice(0, 70)}</div>}
-                        </td>
-                        <td className="px-4 py-2.5 text-slate-700">{i.proveedor ?? "—"}</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums">
-                          {clp(i.precio_lista)}
-                          {i.m2_por_unidad > 0 && <div className="text-xs text-slate-500">por plancha</div>}
-                        </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums">{i.descuento_pct ? <Insignia tono="verde">−{i.descuento_pct}%</Insignia> : <span className="text-slate-400">—</span>}</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums font-bold text-slate-900">
-                          {clp(i.costo_neto)}
-                          {i.neto_por_m2 != null && <div className="text-xs font-normal text-slate-500">{clp(i.neto_por_m2)} por m²</div>}
-                        </td>
-                        <td className="px-4 py-2.5 whitespace-nowrap">
-                          <span className={`px-2 py-0.5 rounded-md text-xs font-semibold ${color}`} title={i.actualizado_en ? new Date(i.actualizado_en).toLocaleString("es-CL") : "Precio ingresado a mano"}>
-                            {i.url ? a.texto : "Manual"}
-                          </span>
-                        </td>
-                        {admin && <td className="px-4 py-2.5 text-right">
-                          <button onClick={() => setModal(i)} className="!min-h-0 text-sm font-semibold text-blue-800 hover:bg-blue-50 px-3 py-1 rounded-lg border border-blue-200">
-                            Editar
-                          </button>
-                        </td>}
-                      </tr>
-                    </Fragment>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="px-4 pb-4">
-          <Paginador total={filtrados.length} pagina={pagina} porPagina={porPagina} onPagina={setPagina} onPorPagina={(n) => { setPorPagina(n); setPagina(1); }} opciones={[20, 50, 100]} />
-        </div>
-      </div>
+      {!listo && !error ? <FilasCargando columnas={6} /> : listo && (
+        <ZonaLista recargando={cargando}>
+          <TablaResponsiva<Insumo> leyenda="Materiales y precios" filas={visibles} claveFila={(i) => i.id}
+            vacio={<p className="py-8 text-center text-slate-600">{items.length === 0
+              ? `Aún no hay materiales.${admin ? " Agrega el primero con «Agregar material»." : ""}`
+              : "No hay materiales con estos filtros."}</p>}
+            columnas={[
+              { clave: "nombre", titulo: "Material", principal: true, render: (i) => (
+                <span className={`block font-normal ${i.activo ? "" : "opacity-70"}`}>
+                  <span className="block font-semibold text-slate-900">
+                    {i.url ? <a href={urlSegura(i.url)} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">{i.nombre}<Icono nombre="externo" className="ml-1 -mt-0.5 inline h-3.5 w-3.5" /></a> : i.nombre}
+                  </span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-slate-600">{categoria === "TODOS" ? `${nombreCategoria(i.categoria)} · ` : ""}Se vende por {etiquetaUnidad(i.unidad_medida).toLowerCase()}</span>
+                    {!i.activo && <Insignia tono="gris"><Icono nombre="cerrar" className="h-3 w-3" />{i.verificado ? "Desactivado" : "Por confirmar"}</Insignia>}
+                    {i.activo && !i.verificado && <Insignia tono="ambar"><Icono nombre="alerta" className="h-3 w-3" />Sin verificar</Insignia>}
+                  </span>
+                  {i.ultimo_error && <span className="block text-xs text-red-700" title={i.ultimo_error}><Icono nombre="alerta" className="mr-1 -mt-0.5 inline h-3.5 w-3.5" />{i.ultimo_error.slice(0, 70)}</span>}
+                </span>
+              ) },
+              { clave: "proveedor", titulo: "Proveedor", render: (i) => i.proveedor ?? "—" },
+              { clave: "precio_lista", titulo: "Precio de lista", alinear: "der", render: (i) => (
+                <span>{clp(i.precio_lista)}{i.m2_por_unidad > 0 && <span className="block text-xs text-slate-600">por plancha</span>}</span>
+              ) },
+              { clave: "descuento_pct", titulo: "Desc.", alinear: "der", render: (i) => i.descuento_pct ? <Insignia tono="verde">−{i.descuento_pct}%</Insignia> : "—" },
+              { clave: "costo_neto", titulo: "Costo neto", alinear: "der", render: (i) => (
+                <span className="font-bold text-slate-900">{clp(i.costo_neto)}{i.neto_por_m2 != null && <span className="block text-xs font-normal text-slate-600">{clp(i.neto_por_m2)} por m²</span>}</span>
+              ) },
+              { clave: "actualizado_en", titulo: "Actualizado", render: (i) => {
+                const a = antiguedad(i.actualizado_en);
+                const tono = !i.url ? "gris" : a.dias <= 8 ? "verde" : a.dias <= 15 ? "ambar" : "rojo";
+                return (
+                  <Insignia tono={tono} titulo={i.actualizado_en ? new Date(i.actualizado_en).toLocaleString("es-CL") : "Precio ingresado a mano"}>
+                    <Icono nombre={tono === "verde" ? "check" : tono === "gris" ? "lapiz" : "alerta"} className="h-3 w-3" />{i.url ? a.texto : "Manual"}
+                  </Insignia>
+                );
+              } },
+            ]}
+            accion={admin ? (i) => <button type="button" onClick={() => setModal(i)} className={BTN_SECUNDARIO} aria-label={`Editar ${i.nombre}`}>Editar</button> : undefined} />
+          {filtrados.length > 0 && <Paginador total={filtrados.length} pagina={pag} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={[20, 50, 100]} />}
+        </ZonaLista>
+      )}
 
       {modal && (
         <FormularioMaterial
@@ -406,7 +364,7 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
 
   const etiqueta = "block text-sm font-semibold text-slate-700 mb-1";
   const ayuda = "text-sm text-slate-500 mt-1";
-  const tarjeta = "rounded-xl border border-slate-200 bg-white p-4 space-y-4 shadow-sm";
+  const tarjeta = "rounded-md border border-slate-200 bg-white p-4 space-y-4";
   const titulo = (icono: NombreIcono, texto: string) => (
     <h3 className="flex items-center gap-2 text-base font-extrabold text-blue-900"><Icono nombre={icono} className="h-5 w-5 text-amber-500" />{texto}</h3>
   );
@@ -415,14 +373,14 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
     <div className="fixed inset-0 bg-blue-950/55 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="m-titulo"
       onMouseDown={(e) => { if (e.target === e.currentTarget && !guardando) onCerrar(); }}>
       {dialogo}
-      <form onSubmit={guardar} className="bg-slate-50 rounded-2xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden ring-1 ring-black/10">
+      <form onSubmit={guardar} className="bg-slate-50 rounded-[10px] shadow-lg w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden ring-1 ring-black/10">
         <header className="flex items-start gap-3 bg-gradient-to-r from-blue-900 to-blue-700 px-5 py-4 text-white">
-          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15"><Icono nombre="ladrillo" className="h-6 w-6" /></span>
+          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-white/15"><Icono nombre="ladrillo" className="h-6 w-6" /></span>
           <div className="min-w-0 mr-auto">
             <h2 id="m-titulo" className="text-xl font-extrabold leading-tight">{item ? "Editar material" : "Agregar material"}</h2>
             <p className="truncate text-sm text-blue-100">{item ? item.nombre : "Complete los datos del producto para poder cotizarlo."}</p>
           </div>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="!min-h-0 h-9 w-9 shrink-0 rounded-lg text-lg text-blue-100 hover:bg-white/15 cursor-pointer"><Icono nombre="cerrar" className="h-4 w-4 mx-auto" /></button>
+          <button type="button" onClick={onCerrar} aria-label="Cerrar" className="!min-h-0 h-9 w-9 shrink-0 rounded-md text-lg text-blue-100 hover:bg-white/15 cursor-pointer"><Icono nombre="cerrar" className="h-4 w-4 mx-auto" /></button>
         </header>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
@@ -449,7 +407,7 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
             <p className={ayuda}>La lista de empresas sale de «Proveedores». ¿Falta una? Agréguela primero en esa sección.</p>
 
             {f.categoria !== "BASE_TERRENO" && (
-              <label className="flex items-start gap-2 cursor-pointer rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
+              <label className="flex items-start gap-2 cursor-pointer rounded-md bg-slate-50 p-3 ring-1 ring-slate-200">
                 <input type="checkbox" className="!w-5 !min-h-0 mt-0.5" checked={f.sin_ficha} onChange={(e) => set("sin_ficha", e.target.checked)} />
                 <span className="text-sm">Este material no tiene ficha en línea: ingresaré el precio a mano.</span>
               </label>
@@ -517,13 +475,13 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
               </div>
             ) : item ? (
               <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200"><div className="text-xs font-semibold text-slate-500">Precio de lista</div><div className="font-extrabold tabular-nums">{clp(item.precio_lista)}</div></div>
-                <div className="rounded-lg bg-green-50 p-3 ring-1 ring-green-200"><div className="text-xs font-semibold text-green-800">Descuento</div><div className="font-extrabold tabular-nums text-green-800">{item.descuento_pct ? `−${item.descuento_pct}%` : "Sin descuento"}</div></div>
-                <div className="rounded-lg bg-blue-50 p-3 ring-1 ring-blue-200"><div className="text-xs font-semibold text-blue-800">Costo neto</div><div className="font-extrabold tabular-nums text-blue-900">{clp(item.costo_neto)}</div></div>
+                <div className="rounded-md bg-slate-50 p-3 ring-1 ring-slate-200"><div className="text-xs font-semibold text-slate-500">Precio de lista</div><div className="font-extrabold tabular-nums">{clp(item.precio_lista)}</div></div>
+                <div className="rounded-md bg-green-50 p-3 ring-1 ring-green-200"><div className="text-xs font-semibold text-green-800">Descuento</div><div className="font-extrabold tabular-nums text-green-800">{item.descuento_pct ? `−${item.descuento_pct}%` : "Sin descuento"}</div></div>
+                <div className="rounded-md bg-blue-50 p-3 ring-1 ring-blue-200"><div className="text-xs font-semibold text-blue-800">Costo neto</div><div className="font-extrabold tabular-nums text-blue-900">{clp(item.costo_neto)}</div></div>
               </div>
             ) : null}
             {conFicha && (
-              <p className="text-sm text-slate-600 rounded-lg bg-slate-50 p-3 ring-1 ring-slate-200">
+              <p className="text-sm text-slate-600 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200">
                 El precio de lista (sin descuento), el descuento y el costo neto se leen solos de la ficha de la tienda y se actualizan cada lunes.
               </p>
             )}
@@ -558,10 +516,10 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
         </div>
 
         <footer className="flex items-center gap-3 border-t border-slate-200 bg-white px-4 sm:px-5 py-3">
-          {item && <button type="button" onClick={eliminar} className="!min-h-0 text-red-700 font-semibold hover:bg-red-50 px-3 py-2 rounded-lg cursor-pointer">Eliminar</button>}
+          {item && <button type="button" onClick={eliminar} className="!min-h-0 text-red-700 font-semibold hover:bg-red-50 px-3 py-2 rounded-md cursor-pointer">Eliminar</button>}
           <div className="ml-auto flex gap-2">
-            <button type="button" onClick={onCerrar} className="px-5 h-11 bg-slate-100 hover:bg-slate-200 rounded-lg font-semibold cursor-pointer">Cancelar</button>
-            <button type="submit" disabled={guardando} className="px-6 h-11 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-lg shadow-sm disabled:opacity-60 cursor-pointer">
+            <button type="button" onClick={onCerrar} className="px-5 h-11 bg-slate-100 hover:bg-slate-200 rounded-md font-semibold cursor-pointer">Cancelar</button>
+            <button type="submit" disabled={guardando} className="px-6 h-11 bg-blue-900 hover:bg-blue-800 text-white font-semibold rounded-md disabled:opacity-60 cursor-pointer">
               {guardando ? "Leyendo la ficha…" : "Guardar"}
             </button>
           </div>

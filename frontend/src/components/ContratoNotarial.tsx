@@ -41,13 +41,13 @@ export default function ContratoNotarial({ cotizacionId, adjunto, onCambio }: { 
     onCambio();
   };
 
-  const btn = "!min-h-0 px-4 py-2 rounded-lg font-semibold text-base border cursor-pointer transition";
+  const btn = "!min-h-0 px-4 py-2 rounded-md font-semibold text-base border cursor-pointer transition";
   const neutro = `${btn} bg-white border-slate-300 text-slate-700 hover:bg-slate-100`;
   return (
-    <section className="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+    <section className="space-y-3 border-t border-slate-300 pt-4">
       {dialogo}
       <div>
-        <h3 className="text-2xl font-black">Contrato notarial</h3>
+        <h3 className="text-xl font-bold">Contrato notarial</h3>
         <p className="text-slate-600 text-base">
           Adjunte el PDF del contrato oficial firmado ante notario (opcional, hasta {MAX_MB} MB). Se muestra en las fichas y se incluye al final de su PDF.
         </p>
@@ -56,7 +56,7 @@ export default function ContratoNotarial({ cotizacionId, adjunto, onCambio }: { 
       <div className="flex flex-wrap items-center gap-3">
         {adjunto ? (
           <>
-            <span className="px-3 py-1 rounded-full bg-green-100 text-green-800 font-bold text-sm">Contrato adjunto</span>
+            <span className="px-3 py-1 rounded-md bg-green-100 text-green-800 font-bold text-sm">Contrato adjunto</span>
             <button type="button" onClick={ver} className={neutro}>Ver PDF</button>
             <button type="button" onClick={() => input.current?.click()} disabled={subiendo} className={neutro}>Reemplazar</button>
             <button type="button" onClick={quitar} className={`${btn} bg-red-700 border-red-700 text-white hover:bg-red-800`}>Quitar</button>
