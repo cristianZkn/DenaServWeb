@@ -65,8 +65,9 @@ class ObraRepositorio:
 
 
 class CotizacionRepositorio:
-    def obtener(self, cotizacion_id):
-        return Cotizacion.objects.filter(id=cotizacion_id).first()
+    def obtener(self, cotizacion_id, bloquear=False):
+        qs = Cotizacion.objects.select_for_update() if bloquear else Cotizacion.objects
+        return qs.filter(id=cotizacion_id).first()
 
     def guardar(self, cotizacion, campos):
         cotizacion.save(update_fields=campos)

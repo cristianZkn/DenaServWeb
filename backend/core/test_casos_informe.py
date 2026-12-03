@@ -141,8 +141,8 @@ class Ejercicio3Materiales(Base):
             r = self.alta(categoria="BASE_RADIER", fuente_url=self.URL, unidad_medida="SACO")
         j = r.json()
         self.assertEqual(r.status_code, 200)
-        # precio de lista = precio normal de la tienda; el descuento es el que muestra la tienda; costo neto = precio vigente
-        self.assertEqual((j["precio_lista"], j["descuento_pct"], j["costo_neto"], j["proveedor"]["razon_social"]), (5090, 4.99, 4836, "Sodimac"))
+        # precio de lista = precio vigente de la tienda (con su oferta); el descuento es de la empresa y parte en 0
+        self.assertEqual((j["precio_lista"], j["descuento_pct"], j["costo_neto"], j["proveedor"]["razon_social"]), (4836, 0, 4836, "Sodimac"))
 
     def test_TC3_02_alta_manual_con_descuento_propio(self):
         r = self.alta(categoria="TABIQUERIA", nombre="Clavo 3 pulgadas", unidad_medida="KG", precio_base_unitario=2500, descuento_pct=10)
@@ -174,12 +174,16 @@ class Ejercicio3Materiales(Base):
         self.assertEqual(r.status_code, 422)
         self.assertEqual(r.json()["message"], "Precio: no puede ser menor que 0")
 
-    def test_TC3_08_con_ficha_el_descuento_lo_manda_la_tienda(self):
+    def test_TC3_08_con_ficha_el_descuento_lo_pone_la_empresa_y_la_lectura_no_lo_pisa(self):
         ficha = {"nombre": "Cemento 25 kg", "sku": "7", "precio": D(4836), "precio_normal": D(5090)}
         with mock.patch("core.precios.scraper.extraer", return_value=ficha):
             item = self.alta(categoria="BASE_RADIER", fuente_url=self.URL, unidad_medida="SACO").json()
             r = self.put(f"/api/catalogo-tipos/{item['id']}", {"categoria": "BASE_RADIER", "fuente_url": self.URL, "unidad_medida": "SACO", "descuento_pct": 40})
-        self.assertEqual((r.status_code, r.json()["descuento_pct"]), (200, 4.99))   # el 40 escrito a mano se ignora
+        self.assertEqual((r.status_code, r.json()["descuento_pct"]), (200, 40))   # el convenio escrito a mano se respeta
+        from . import precios
+        precios.actualizar_precios_mercado(extractor=lambda u: ficha, pausa=0)
+        it = CatalogoTipo.objects.get(id=item["id"])
+        self.assertEqual((it.descuento_pct, it.precio_lista, it.costo_neto), (D("40.00"), D("4836.00"), D("2901.60")))
 
     def test_TC3_09_sincronizacion_masiva_tolera_una_ficha_caida(self):
         from . import precios, scraper

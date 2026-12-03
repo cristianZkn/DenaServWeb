@@ -4,10 +4,11 @@
 - Cada operación es una unidad de trabajo: `unidad_de_trabajo` (por defecto transaction.atomic) la envuelve y, si lanza
   una excepción, se deshace todo lo hecho.
 - Los errores de negocio se lanzan como ErrorDeNegocio / ConfirmacionRequerida; la capa de la API los traduce a 400/409."""
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from django.utils import timezone
 
 from . import dominio
 from .repositorios import BitacoraRepositorio, CotizacionRepositorio, HitoRepositorio, ObraRepositorio, RegistroPagoRepositorio
@@ -56,7 +57,9 @@ class ServicioPagos:
         estado = dominio.estado_segun_pagos(hitos)
         if cotizacion.estado != estado:
             cotizacion.estado = estado
-            self.cotizaciones.guardar(cotizacion, ["estado"])
+            # Un pago revertido devuelve la cotización a «Cotizado» con 20 días nuevos de vigencia; al salir de ese estado deja de vencer.
+            cotizacion.vence_el = timezone.now() + timedelta(days=dominio.DIAS_VIGENCIA_COTIZACION) if estado == "BORRADOR" else None
+            self.cotizaciones.guardar(cotizacion, ["estado", "vence_el"])
         return None
 
     def _sincronizar_hito(self, hito):
@@ -73,14 +76,20 @@ class ServicioPagos:
             raise ConfirmacionRequerida(error)  # sale de la unidad de trabajo: se deshace el cambio de pagos
         return self.hitos.refrescar(hito.id)
 
+    def _bloquear_hito(self, hito_id):
+        """Toma el candado de la cotización y luego el del hito (siempre en este orden); lanza 404 si el hito no existe."""
+        hito = self.hitos.obtener(hito_id)
+        if hito is None:
+            raise ErrorDeNegocio("Hito de pago no encontrado", 404)
+        self.cotizaciones.obtener(hito.cotizacion_id, bloquear=True)
+        return self.hitos.obtener(hito_id, bloquear=True)
+
     # --- operaciones ---
     def registrar_abono(self, hito_id, monto, metodo, fecha, nota, comprobante, usuario):
         """Anota un abono en el libro de pagos. `comprobante` es (mime, bytes, nombre) o None. No puede superar lo que falta del hito."""
         with self.unidad():
-            # Se bloquea el hito y se lee su saldo dentro de la transacción: dos abonos simultáneos no pueden pasarse del total.
-            hito = self.hitos.obtener(hito_id, bloquear=True)
-            if hito is None:
-                raise ErrorDeNegocio("Hito de pago no encontrado", 404)
+            # Se bloquea la cotización y luego el hito, y el saldo se lee dentro de la transacción: dos abonos simultáneos no pueden pasarse del total.
+            hito = self._bloquear_hito(hito_id)
             error = dominio.error_de_abono(monto, hito.monto_pago - hito.monto_abonado)
             if error:
                 raise ErrorDeNegocio(error)
@@ -91,12 +100,15 @@ class ServicioPagos:
 
     def anular_abono(self, registro_id, forzar=False):
         """Elimina un abono mal ingresado y recalcula el hito. Si respalda un avance ya registrado pide confirmación (`forzar`)."""
-        registro = self.registros.obtener(registro_id)
-        if registro is None:
-            raise ErrorDeNegocio("Registro de pago no encontrado", 404)
         with self.unidad():
+            registro = self.registros.obtener(registro_id)
+            if registro is None:
+                raise ErrorDeNegocio("Registro de pago no encontrado", 404)
+            hito = self._bloquear_hito(registro.hito_id)
+            if hito is None or self.registros.obtener(registro_id) is None:  # otro anuló el abono mientras se esperaba el candado
+                raise ErrorDeNegocio("Registro de pago no encontrado", 404)
             self.registros.eliminar(registro)
-            return self._confirmar_cambio(registro.hito, forzar)
+            return self._confirmar_cambio(hito, forzar)
 
     def reemplazar_comprobante(self, registro_id, comprobante):
         registro = self.registros.obtener(registro_id)
@@ -109,12 +121,12 @@ class ServicioPagos:
     def fijar_total_pagado(self, hito_id, objetivo, metodo, fecha, usuario, comprobante_ref=None):
         """Lleva lo pagado de un hito a `objetivo`: 0 borra todos los abonos y un total mayor anota la diferencia como un abono.
         No admite bajar un total a una cifra intermedia (para eso se anula el abono equivocado)."""
-        hito = self.hitos.obtener(hito_id)
-        if hito is None:
-            raise ErrorDeNegocio("Hito de pago no encontrado", 404)
-        if 0 < objetivo < hito.monto_abonado:
-            raise ErrorDeNegocio("El total no puede bajar: anule el abono equivocado desde el historial de pagos.")
         with self.unidad():
+            hito = self._bloquear_hito(hito_id)
+            if not 0 <= objetivo <= hito.monto_pago:
+                raise ErrorDeNegocio(f"El monto pagado debe estar entre $0 y {dominio.pesos(hito.monto_pago)}.")
+            if 0 < objetivo < hito.monto_abonado:
+                raise ErrorDeNegocio("El total no puede bajar: anule el abono equivocado desde el historial de pagos.")
             if objetivo == 0:
                 self.registros.eliminar_de_hito(hito)
             elif objetivo > hito.monto_abonado:

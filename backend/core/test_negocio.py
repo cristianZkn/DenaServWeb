@@ -125,6 +125,9 @@ class RepoObras:
 
 
 class RepoCotizaciones:
+    def obtener(self, cotizacion_id, bloquear=False):
+        return None
+
     def guardar(self, cot, campos):
         pass
 
@@ -133,7 +136,7 @@ def servicio_de_pagos(avance=0):
     cot = NS(estado="BORRADOR")
     hs = [hito("ANTICIPO_40", id=1), hito("AVANCE_30", porcentaje=30, monto_pago=300, id=2), hito("ENTREGA_30", porcentaje=30, monto_pago=300, id=3)]
     for h in hs:
-        h.cotizacion = cot
+        h.cotizacion, h.cotizacion_id = cot, 1
     registros, obras = RepoRegistros(hs), RepoObras(avance)
     return ServicioPagos(RepoHitos(hs), registros, obras, RepoCotizaciones(), unidad_de_trabajo=nullcontext), hs, cot, obras
 
@@ -175,6 +178,12 @@ class ServicioPagosTests(SimpleTestCase):
         srv, hs, cot, obras = con_avance()
         srv.anular_abono(1, forzar=True)
         self.assertEqual((obras.obra.porcentaje_avance_real, hs[0].estado, cot.estado), (D(0), "PENDIENTE", "BORRADOR"))
+
+    def test_fijar_total_valida_el_rango_contra_el_hito_bloqueado(self):
+        srv, *_ = servicio_de_pagos()
+        for objetivo in (D(401), D(-1)):
+            with self.assertRaises(ErrorDeNegocio):
+                srv.fijar_total_pagado(1, objetivo, "EFECTIVO", None, None)
 
     def test_fijar_total_no_admite_bajar_a_una_cifra_intermedia(self):
         srv, hs, *_ = servicio_de_pagos()

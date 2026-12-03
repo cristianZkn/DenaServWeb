@@ -2,9 +2,10 @@
 import io
 from datetime import timedelta
 
-from django.test import Client, TestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.utils import timezone
 
+from . import reportes
 from .api import create_jwt_token
 from .models import Cotizacion, DetalleRegistro, HitoPago, RegistroAuditoria, Usuario
 
@@ -127,3 +128,19 @@ class ReportesTests(TestCase):
         filtrado = self.c.get("/api/dashboard/analisis/?estado=BORRADOR", **self.ho).json()
         self.assertEqual({i["clave"]: i["valor"] for i in filtrado["indicadores"]}["cotizaciones"], 1)
         self.assertEqual(self.c.get("/api/dashboard/analisis/?estado=X", **self.ho).status_code, 400)
+
+
+class ExportacionSeguraTests(SimpleTestCase):
+    """Sin base de datos: un Reporte armado a mano."""
+
+    def reporte(self):
+        return reportes.Reporte("Reporte <x>", [("c", "Cliente", "texto"), ("t", "Total", "pesos")],
+                                [("=HYPERLINK(1)", 100), ("Normal", -5)], filtros=["Texto: <b>uno"])
+
+    def test_csv_y_xlsx_no_dejan_formulas_ni_rompen_el_pdf(self):
+        r = self.reporte()
+        self.assertIn("'=HYPERLINK(1);100", reportes.a_csv(r).decode("utf-8-sig"))
+        from openpyxl import load_workbook
+        hoja = load_workbook(io.BytesIO(reportes.a_xlsx(r))).active
+        self.assertEqual((hoja["A5"].value, hoja["A6"].value), ("'=HYPERLINK(1)", "Normal"))
+        self.assertTrue(reportes.a_pdf(r).startswith(b"%PDF"))  # «<x>» y «<b>» sin escapar harían fallar a reportlab

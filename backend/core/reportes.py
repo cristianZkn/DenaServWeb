@@ -59,7 +59,8 @@ def operativo(desde=None, hasta=None, estado=None, buscar=None, pagina=None, por
     if estado:
         donde.append("estado = %s"), p.append(estado)
     if buscar:
-        donde.append("(cliente_nombre ILIKE %s OR codigo_cotizacion ILIKE %s)"), p.extend([f"%{buscar}%"] * 2)
+        literal = buscar.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")  # % y _ del usuario son literales (como analisis.py)
+        donde.append("(cliente_nombre ILIKE %s OR codigo_cotizacion ILIKE %s)"), p.extend([f"%{literal}%"] * 2)
     where = " AND ".join(donde)
     total, suma_total, suma_cobrado = _consultar(
         f"SELECT COUNT(*), COALESCE(SUM(costo_total), 0), COALESCE(SUM(monto_cobrado), 0) FROM vista_cotizacion_resumen WHERE {where}", p)[0]
@@ -95,7 +96,7 @@ def gerencial(desde=None, hasta=None, **_):
         [("trimestre", "Trimestre", "texto"), ("estado", "Estado", "texto"), ("cotizaciones", "Cotizaciones", "numero"),
          ("neto", "Venta neta", "pesos"), ("ganancia", "Ganancia neta", "pesos"), ("cobrado", "Cobrado", "pesos")],
         filas, {"cotizaciones": sum(f[2] for f in filas), "neto": sum(f[3] for f in filas), "ganancia": sum(f[4] for f in filas), "cobrado": sum(f[5] for f in filas)},
-        [_texto_rango(desde, hasta), "Ganancia neta = lo cobrado al cliente menos el costo presupuestado, sin IVA."], len(filas),
+        [_texto_rango(desde, hasta), "Ganancia neta = valor del proyecto menos costos presupuestados, sin IVA; puede ser negativa."], len(filas),
         ("Ganancia neta por trimestre", list(por_trim.items())))
 
 
@@ -140,6 +141,11 @@ def _fila_de_totales(r):
     return [("TOTAL" if i == 0 else r.totales.get(clave)) for i, (clave, _t, _tipo) in enumerate(r.columnas)] if r.totales else None
 
 
+def _sin_formula(v):
+    """Un texto que empiece con = + - @ (o tab/retorno) lo interpretaría Excel como fórmula: se antepone ' para que sea texto."""
+    return "'" + v if isinstance(v, str) and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+
+
 def a_csv(r) -> bytes:
     salida = io.StringIO()
     w = csv.writer(salida, delimiter=";", lineterminator="\r\n")
@@ -149,7 +155,7 @@ def a_csv(r) -> bytes:
     w.writerow([t for _c, t, _tipo in r.columnas])
     num = lambda v, tipo: "" if v is None else (int(v) if tipo in ("pesos", "porcentaje") else (v.strftime("%d-%m-%Y") if tipo == "fecha" else (v.strftime("%m-%Y") if tipo == "mes" else str(v))))
     for fila in r.filas:
-        w.writerow([num(v, c[2]) for v, c in zip(fila, r.columnas)])
+        w.writerow([_sin_formula(num(v, c[2])) for v, c in zip(fila, r.columnas)])
     tot = _fila_de_totales(r)
     if tot:
         w.writerow([v if v is None or isinstance(v, str) else int(v) for v in tot])
@@ -173,7 +179,7 @@ def a_xlsx(r) -> bytes:
         celda.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
     formatos = {"pesos": '"$"#,##0', "fecha": "DD-MM-YYYY", "mes": "MM-YYYY", "porcentaje": '0" %"', "numero": "#,##0.##"}
     for fila in r.filas:
-        hoja.append([float(v) if hasattr(v, "as_tuple") else v for v in fila])
+        hoja.append([float(v) if hasattr(v, "as_tuple") else _sin_formula(v) for v in fila])
     for fila in hoja.iter_rows(min_row=5, max_row=4 + len(r.filas)):
         for celda, (_c, _t, tipo) in zip(fila, r.columnas):
             if tipo in formatos:
@@ -208,6 +214,7 @@ def a_pdf(r) -> bytes:
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import getSampleStyleSheet
     from reportlab.lib.units import cm
+    from xml.sax.saxutils import escape
     from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
     estilos = getSampleStyleSheet()
     salida = io.BytesIO()
@@ -222,8 +229,8 @@ def a_pdf(r) -> bytes:
 
     doc = SimpleDocTemplate(salida, pagesize=landscape(A4), leftMargin=1.5 * cm, rightMargin=1.5 * cm, topMargin=1.5 * cm, bottomMargin=1.8 * cm,
                             title=r.titulo, author="DenaServ")
-    partes = [Paragraph(r.titulo, estilos["Title"]),
-              Paragraph(f"Emitido el {emitido:%d-%m-%Y %H:%M}. " + " · ".join(r.filtros), estilos["Normal"]), Spacer(1, 0.4 * cm)]
+    partes = [Paragraph(escape(r.titulo), estilos["Title"]),
+              Paragraph(f"Emitido el {emitido:%d-%m-%Y %H:%M}. " + escape(" · ".join(r.filtros)), estilos["Normal"]), Spacer(1, 0.4 * cm)]
     datos = [[t for _c, t, _tipo in r.columnas]] + [[_celda(v, c[2]) for v, c in zip(f, r.columnas)] for f in r.filas]
     tot = _fila_de_totales(r)
     if tot:
@@ -241,7 +248,7 @@ def a_pdf(r) -> bytes:
     partes.append(tabla)
     if r.grafico and r.grafico[1]:
         titulo, puntos = r.grafico
-        partes += [Spacer(1, 0.6 * cm), Paragraph(titulo + " (CLP)", estilos["Heading3"])]
+        partes += [Spacer(1, 0.6 * cm), Paragraph(escape(titulo) + " (CLP)", estilos["Heading3"])]
         d = Drawing(600, 200)
         g = VerticalBarChart()
         g.x, g.y, g.width, g.height = 50, 30, 520, 150

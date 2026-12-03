@@ -27,7 +27,7 @@ export const NOMBRE_HITO: Record<string, string> = { ANTICIPO_40: "Anticipo", AV
 export const ESTADO_PAGO: Record<string, string> = { PENDIENTE: "Pendiente", ABONADO: "Pago parcial", PAGADO: "Pagado" };
 
 export const VIGENCIA_DIAS = 15;
-export const clp = (n: number) => "$" + Math.round(Number(n)).toLocaleString("es-CL");
+export const clp = (n: number) => (Math.round(Number(n)) < 0 ? "−$" : "$") + Math.abs(Math.round(Number(n))).toLocaleString("es-CL");
 
 export const s = StyleSheet.create({
   page: { padding: 36, fontSize: 10, fontFamily: "Helvetica", color: "#0f172a" },

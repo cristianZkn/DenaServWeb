@@ -165,6 +165,18 @@ class CalculoTests(TestCase):
         self.assertIn("total", res.json())
 
 
+class GananciaNetaTests(TestCase):
+    def cot(self, total, mat=0, mo=0, flete=0, niv=0):
+        return Cotizacion(costo_total=D(total), costo_materiales=D(mat), costo_mano_obra=D(mo), costo_flete=D(flete), costo_nivelacion=D(niv))
+
+    def test_helper_ganancia_neta(self):
+        self.assertEqual(calculo.ganancia_neta(self.cot(1_190_000, 500_000, 200_000, 30_000, 20_000)), 369_748)   # 440.000 / 1,19
+        self.assertEqual(calculo.ganancia_neta(self.cot(1_000_000, 900_000, 200_000)), -84_034)                  # pérdida: negativa, sin piso
+        self.assertEqual(calculo.ganancia_neta(self.cot(D("1.785"), 0)), 2)                                      # exactamente 1,5 -> 2 (round() de Python daría 2 por par)
+        self.assertEqual(calculo.ganancia_neta(self.cot(D("0.595"), 0)), 1)                                      # exactamente 0,5 -> 1 (round() daría 0)
+        self.assertEqual(calculo.ganancia_neta(self.cot(D("-0.595"), 0)), -1)                                    # half-up simétrico
+
+
 class CrearCotizacionTests(TestCase):
     def test_backend_recalcula_y_hitos_suman_total(self):
         u = Usuario.objects.create(rut="1-9", nombre_completo="A", email="a@d.cl")
@@ -218,7 +230,7 @@ class GananciasWhatsappTests(TestCase):
         g = c.get(f"/api/cotizaciones/{cot['id']}/ganancias/", **h).json()
         self.assertEqual((g["avance_real"], g["avance_minimo"], g["avance_maximo"]), (55, 50, 99))
         self.assertNotIn("gasto_real", g)
-        self.assertEqual(g["ganancia_estimada"], g["neto_cobrado"] - g["costo_presupuestado"])
+        self.assertEqual(g["ganancia_estimada"], calculo.ganancia_neta(Cotizacion.objects.get(id=cot["id"])))  # un solo redondeo, no neto - neto
         from .models import PortafolioProyecto
         PortafolioProyecto.objects.create(titulo="Casa Maipú", cotizacion_id=cot["id"])
         url = c.get("/api/portafolio/").json()[0]["whatsapp_url"]
@@ -298,13 +310,14 @@ class PreciosTests(TestCase):
         self.assertEqual(precios.costo_neto(10000, 10), Decimal("9000.00"))
         self.assertEqual(precios.costo_neto(4790, 0), Decimal("4790.00"))
 
-    def test_actualiza_lista_descuento_neto_y_fecha(self):
+    def test_actualiza_lista_neto_y_fecha_sin_pisar_el_descuento(self):
         from . import precios
-        it = self._item()
+        it = self._item(descuento_pct=10)
         r = precios.actualizar_precios_mercado(extractor=lambda u: {"nombre": "Pino 2x3", "sku": "1", "precio": Decimal(9000), "precio_normal": Decimal(10000)}, pausa=0)
         it.refresh_from_db()
-        self.assertEqual((it.precio_lista, it.descuento_pct, it.costo_neto), (Decimal("10000.00"), Decimal("10.00"), Decimal("9000.00")))
-        self.assertEqual(it.precio_base_unitario, Decimal("10000.00"))   # el cálculo parte del precio normal y le aplica el descuento
+        # lista = precio vigente de la tienda; el descuento (convenio de la empresa) se conserva y se aplica sobre él
+        self.assertEqual((it.precio_lista, it.descuento_pct, it.costo_neto), (Decimal("9000.00"), Decimal("10.00"), Decimal("8100.00")))
+        self.assertEqual(it.precio_base_unitario, Decimal("9000.00"))
         self.assertIsNotNone(it.precio_actualizado_en)
         self.assertEqual((r["actualizados"], r["errores"]), (1, []))
 
@@ -355,12 +368,12 @@ class PreciosTests(TestCase):
         CatalogoTipo.objects.filter(categoria="TECHUMBRE").update(verificado=False)
         self.assertEqual([g["codigo"] for g in precios.grupos_sin_cobertura()], ["TECHUMBRE"])
 
-    def test_sin_descuento_en_la_tienda_lista_y_neto_son_iguales_y_un_descuento_que_termino_se_quita(self):
+    def test_un_cambio_de_precio_en_la_tienda_conserva_el_descuento_de_la_empresa(self):
         from . import precios
         it = self._item(precio_lista=10000, costo_neto=8000, descuento_pct=20)
         precios.actualizar_precios_mercado(extractor=lambda u: {"nombre": "Pino 2x3", "sku": "1", "precio": Decimal(12000)}, pausa=0)
         it.refresh_from_db()
-        self.assertEqual((it.descuento_pct, it.precio_lista, it.costo_neto), (Decimal("0.00"), Decimal("12000.00"), Decimal("12000.00")))
+        self.assertEqual((it.descuento_pct, it.precio_lista, it.costo_neto), (Decimal("20.00"), Decimal("12000.00"), Decimal("9600.00")))
 
     def test_actualizacion_en_segundo_plano(self):
         import time
@@ -433,7 +446,7 @@ class InsumosApiTests(TestCase):
                                  content_type="application/json", **self.h)
         self.assertEqual(r.status_code, 200)
         j = r.json()
-        self.assertEqual((j["nombre"], j["precio_lista"], j["descuento_pct"], j["costo_neto"]), ("Cemento 25 kg", 5090, 4.99, 4836))  # lista normal, descuento de la tienda y neto
+        self.assertEqual((j["nombre"], j["precio_lista"], j["descuento_pct"], j["costo_neto"]), ("Cemento 25 kg", 4836, 0, 4836))  # lista = precio vigente; el descuento es de la empresa
         with mock.patch("core.precios.scraper.extraer", side_effect=scraper.ErrorExtraccion("La ficha ya no existe en la tienda (404).")):
             r = self.client.post("/api/catalogo-tipos/", {"categoria": "BASE_RADIER", "fuente_url": "https://www.sodimac.cl/sodimac-cl/product/9/"},
                                  content_type="application/json", **self.h)
@@ -633,6 +646,14 @@ class PagosEstadosPortafolioTests(TestCase):
         r = self.pagar(h, pago_completo=True).json()
         self.assertEqual((r["estado"], r["monto_pendiente"]), ("PAGADO", 0))
 
+    def test_edicion_rechaza_vigas_mayores_a_la_superficie_y_ajustes_desmedidos(self):
+        url = f"/api/cotizaciones/{self.cot['id']}/"
+        patch = lambda body: self.c.patch(url, body, content_type="application/json", **self.h).status_code
+        self.assertEqual(patch({"m2_vigas_vista": 41}), 400)       # superficie = 40
+        self.assertEqual(patch({"ajuste_monto": 2_000_000_000}), 422)
+        self.assertEqual(patch({"ganancia_m2": -1}), 422)
+        self.assertEqual(patch({"m2_vigas_vista": 10}), 200)
+
     def test_monto_parcial_fuera_de_rango(self):
         h = self.hitos[0]
         self.assertEqual(self.pagar(h, pago_completo=False, monto_abonado=float(h.monto_pago) + 1).status_code, 400)
@@ -777,6 +798,16 @@ class PagosEstadosPortafolioTests(TestCase):
         self.assertFalse(Cotizacion.objects.filter(id=cid).exists())
         self.assertFalse(HitoPago.objects.filter(cotizacion_id=cid).exists())
         self.assertEqual(self.c.delete(f"/api/cotizaciones/{cid}/", **self.h).status_code, 404)
+
+    def test_eliminar_cotizacion_solo_admin_y_nunca_con_pagos(self):
+        from .api import create_jwt_token
+        url = f"/api/cotizaciones/{self.cot['id']}/"
+        oper = Usuario.objects.create(rut="8-8", nombre_completo="Op", email="op@d.cl", rol="OPERADOR")
+        self.assertEqual(self.c.delete(url, HTTP_AUTHORIZATION=f"Bearer {create_jwt_token(oper)}").status_code, 403)
+        self.pagar(self.hitos[0], pago_completo=False, monto_abonado=1000)
+        r = self.c.delete(url, **self.h)
+        self.assertEqual((r.status_code, r.json()["message"]), (409, "No se puede eliminar un proyecto con pagos registrados."))
+        self.assertTrue(Cotizacion.objects.filter(id=self.cot["id"]).exists())
 
     def test_agregar_foto_conserva_la_foto_externa(self):
         """Obras antiguas con imagen_url: al subir una foto nueva la anterior no desaparece, y puede quitarse."""
@@ -1149,6 +1180,11 @@ class TarifasEditablesTests(TestCase):
         self.assertEqual(calculo.calcular(50, 10, modo_lista=True)["total"] - base, 500000)  # 10.000 más por m² × 50 m²
         self.assertEqual(self.client.delete("/api/tarifas/ganancia_m2", **self.h).json()["modificada"], False)
         self.assertEqual(calculo.calcular(50, 10, modo_lista=True)["total"], base)
+
+    def test_tarifa_divisor_y_precio_de_combustible_fuera_de_rango_dan_400(self):
+        put = lambda url, v: self.client.put(url, {"valor": v}, content_type="application/json", **self.h).status_code
+        self.assertEqual((put("/api/tarifas/km_por_litro", 0), put("/api/tarifas/km_por_litro", 12)), (400, 200))
+        self.assertEqual((put("/api/combustibles/93", 1), put("/api/combustibles/93", 9_999_999)), (400, 400))
 
     def test_lista_todas_y_rechaza_negativos(self):
         self.assertEqual(len(self.client.get("/api/tarifas/", **self.h).json()), len(__import__("core.calculo").calculo.TARIFAS_META))
@@ -1540,7 +1576,7 @@ class EstadisticasPanelTests(TestCase):
             self.c.patch(f"/api/hitos-pago/{hito.id}/", {"pago_completo": True}, content_type="application/json", **self.h)
         self.crear("Cliente Dos")                                              # sigue cotizado, con la misma ganancia
         c = Cotizacion.objects.get(id=cot["id"])
-        esperada = round((c.costo_total - c.costo_materiales - c.costo_mano_obra - c.costo_flete - c.costo_nivelacion) / Decimal("1.19"))
+        esperada = calculo.ganancia_neta(c)
         self.assertGreater(esperada, 0)
         actual = self.c.get("/api/cotizaciones/estadisticas/", **self.h).json()["trimestres"][-1]
         self.assertEqual((actual["ganancia_terminadas"], actual["ganancia_cotizadas"], actual["ganancia_ejecucion"]), (esperada, esperada, 0))
@@ -1884,7 +1920,7 @@ class DescuentoPorMaterialTests(TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertNotIn("descuento_pct", r.json())
 
-    def test_en_materiales_sin_ficha_el_descuento_se_escribe_a_mano_y_con_ficha_lo_pone_la_tienda(self):
+    def test_el_descuento_lo_escribe_la_empresa_con_o_sin_ficha(self):
         manual = CatalogoTipo.objects.create(categoria="INSUMO", nombre="Clavos", unidad_medida="UN", precio_base_unitario=10000)
         r = self.client.put(f"/api/catalogo-tipos/{manual.id}", {"categoria": "INSUMO", "nombre": "Clavos", "unidad_medida": "UN", "descuento_pct": 20},
                             content_type="application/json", **self.h)
@@ -1897,7 +1933,7 @@ class DescuentoPorMaterialTests(TestCase):
                                             costo_neto=9000, descuento_pct=10, fuente_url="https://www.easy.cl/pino-1/p", verificado=True)
         r = self.client.put(f"/api/catalogo-tipos/{ficha.id}", {"categoria": "TABIQUERIA", "nombre": "Pino", "unidad_medida": "UN", "fuente_url": ficha.fuente_url,
                                                                 "verificado": True, "descuento_pct": 50}, content_type="application/json", **self.h)
-        self.assertEqual((r.json()["descuento_pct"], r.json()["costo_neto"]), (10, 9000))   # lo que diga el usuario no pisa el de la tienda
+        self.assertEqual((r.json()["descuento_pct"], r.json()["costo_neto"]), (50, 5000))   # el convenio de la empresa manda y rehace el neto
 
     def test_la_unidad_de_medida_es_obligatoria_y_debe_ser_conocida(self):
         crear = lambda **kw: self.client.post("/api/catalogo-tipos/", {"categoria": "INSUMO", "nombre": "Clavos", "precio_base_unitario": 100, **kw}, content_type="application/json", **self.h)

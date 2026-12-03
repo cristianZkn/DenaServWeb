@@ -427,7 +427,7 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
                   <label className={etiqueta} htmlFor="m-url">Dirección de la ficha del producto *</label>
                   <input id="m-url" type="url" required value={f.fuente_url} onChange={(e) => set("fuente_url", e.target.value)}
                     placeholder="https://www.sodimac.cl/sodimac-cl/product/…" />
-                  <p className={ayuda}>Hoy se leen solas las fichas de Easy, Sodimac, MCT y Ferrelan. El nombre, el precio y el descuento salen de esa página.</p>
+                  <p className={ayuda}>Hoy se leen solas las fichas de Easy, Sodimac, MCT y Ferrelan. El nombre y el precio salen de esa página; el descuento lo pone la empresa.</p>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
@@ -483,9 +483,16 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
               </div>
             ) : null}
             {conFicha && (
-              <p className="text-sm text-slate-600 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200">
-                El precio de lista (sin descuento), el descuento y el costo neto se leen solos de la ficha de la tienda y se actualizan cada lunes.
-              </p>
+              <>
+                <div className="max-w-xs">
+                  <label className={etiqueta} htmlFor="m-dcto-ficha">Descuento de la empresa (%)</label>
+                  <input id="m-dcto-ficha" type="number" min="0" max="100" step="0.01" value={f.descuento_pct} onFocus={(e) => e.target.select()}
+                    onChange={(e) => set("descuento_pct", e.target.value)} placeholder="0" />
+                </div>
+                <p className="text-sm text-slate-600 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200">
+                  El precio de lista se lee de la ficha de la tienda cada lunes. El descuento es el convenio de la empresa: la actualización no lo cambia.
+                </p>
+              </>
             )}
           </section>
 

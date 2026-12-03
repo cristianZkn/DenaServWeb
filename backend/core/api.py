@@ -301,11 +301,16 @@ def listar_tarifas(request):
     return _tarifas_listadas()
 
 
-@router.put("/tarifas/{clave}", response={200: TarifaSchema, 404: MessageSchema}, auth=AuthBearer())
+@router.put("/tarifas/{clave}", response={200: TarifaSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthBearer())
 def cambiar_tarifa(request, clave: str, data: TarifaInSchema):
     """Nuevo valor de una tarifa: rige para las cotizaciones que se calculen desde ahora (las ya guardadas no cambian)."""
     if clave not in calculo.DEFAULTS:
         return 404, {"message": "Tarifa no encontrada"}
+    if clave in calculo.TARIFAS_POR_COTIZACION:  # mismos límites que una tarifa propia de la cotización (p. ej. km/L no puede ser 0: se divide por él)
+        try:
+            calculo.validar_tarifas_personalizadas({clave: data.valor})
+        except ValueError as e:
+            return 400, {"message": str(e)}
     Tarifa.objects.update_or_create(clave=clave, defaults={"valor": data.valor, "usuario": request.auth, "actualizado_en": datetime.now(tz.utc)})
     return 200, next(x for x in _tarifas_listadas() if x["clave"] == clave)
 
@@ -342,8 +347,8 @@ def fijar_precio_combustible(request, tipo: str, data: TarifaInSchema):
     """Fija a mano el precio por litro (por ejemplo, si la CNE no responde)."""
     if tipo not in combustibles.TIPOS:
         return 404, {"message": "Combustible no encontrado"}
-    if data.valor <= 0:
-        return 400, {"message": "El precio por litro debe ser mayor que 0."}
+    if not combustibles.PRECIO_MIN <= Decimal(str(data.valor)) <= combustibles.PRECIO_MAX:
+        return 400, {"message": f"El precio por litro debe estar entre ${combustibles.PRECIO_MIN:,.0f} y ${combustibles.PRECIO_MAX:,.0f}.".replace(",", ".")}
     combustibles.fijar_manual(tipo, Decimal(str(data.valor)).quantize(Decimal("1")))
     return 200, combustibles.estado()
 
@@ -497,13 +502,13 @@ def actualizar_catalogo_tipo(request, catalogo_id: int, data: CatalogoTipoInSche
         item = CatalogoTipo.objects.get(id=catalogo_id)
         url_antes, verificado_antes = item.fuente_url, item.verificado
         for attr, value in data.dict(exclude_unset=True).items():
-            if attr == "descuento_pct" and item.fuente_url:
-                continue  # con ficha, el descuento es el que muestra la tienda (se lee solo); a mano solo en materiales sin ficha
             setattr(item, attr, value)
         # Si cambia la ficha o el usuario confirma el producto, se vuelve a leer y se acepta lo que muestre hoy.
         if item.fuente_url and (item.fuente_url != url_antes or (item.verificado and not verificado_antes)):
             item.sku = ""
             precios.completar_desde_ficha(item)
+        if item.fuente_url and item.precio_lista:  # con ficha el neto se guarda: se rehace si cambió el descuento de la empresa
+            item.costo_neto = precios.costo_neto(item.precio_lista, item.descuento_pct or 0)
         item.save()
         return 200, item
     except CatalogoTipo.DoesNotExist:
@@ -620,7 +625,7 @@ def crear_cotizacion(request, data: CotizacionInSchema):
 def calcular_cotizacion(request, data: CalculoInSchema):
     try:
         return 200, _calcular_desde_catalogo(data)
-    except ValueError as e:
+    except (ValueError, ArithmeticError) as e:
         return 400, {"message": _msj(e)}
 
 
@@ -684,9 +689,8 @@ def estadisticas_panel(request, anio: Optional[int] = None, buscar: Optional[str
         creada = _trimestre(timezone.localtime(c.fecha_creacion).date())
         if creada in filas:
             filas[creada]["creados"] += 1
-            # Misma cuenta que la ficha: lo cobrado menos el costo presupuestado, sin IVA. Un descuento mayor que el margen no resta.
-            costos = c.costo_materiales + c.costo_mano_obra + c.costo_flete + c.costo_nivelacion
-            filas[creada][clave_ganancia[c.estado]] += max(0, round((c.costo_total - costos) / Decimal("1.19")))
+            # Misma cuenta que la ficha y los reportes (calculo.ganancia_neta): sin IVA; una pérdida resta.
+            filas[creada][clave_ganancia[c.estado]] += calculo.ganancia_neta(c)
         if c.estado == "FINALIZADA":
             pagos = [h.fecha_pago for h in c.hitos_pago.all() if h.fecha_pago]
             cierre = _trimestre(max(pagos) if pagos else timezone.localtime(c.fecha_creacion).date())
@@ -772,11 +776,17 @@ def resumir_cotizacion(request, cotizacion_id: int, para: str = "interno"):
     return (200, resumen.resumir(cot, para)) if cot else (404, {"message": "Cotización no encontrada"})
 
 
-@router.delete("/cotizaciones/{cotizacion_id}/", response={200: MessageSchema, 404: MessageSchema}, auth=AuthBearer())
+@router.delete("/cotizaciones/{cotizacion_id}/", response={200: MessageSchema, 403: MessageSchema, 404: MessageSchema, 409: MessageSchema}, auth=AuthAdmin())
 def eliminar_cotizacion(request, cotizacion_id: int):
-    """Cancela la cotización u obra con todo lo asociado (pagos, avance, lista, historial). Los proyectos del portafolio se conservan."""
-    n, _ = Cotizacion.objects.filter(id=cotizacion_id).delete()
-    return (200, {"message": "Cotización eliminada"}) if n else (404, {"message": "Cotización no encontrada"})
+    """Cancela la cotización u obra con todo lo asociado (avance, lista, historial). Solo Admin y nunca si tiene pagos registrados.
+    Los proyectos del portafolio se conservan."""
+    with transaction.atomic():
+        if not Cotizacion.objects.select_for_update().filter(id=cotizacion_id).exists():
+            return 404, {"message": "Cotización no encontrada"}
+        if DetalleRegistro.objects.filter(hito__cotizacion_id=cotizacion_id).exists() or HitoPago.objects.filter(cotizacion_id=cotizacion_id, monto_abonado__gt=0).exists():
+            return 409, {"message": "No se puede eliminar un proyecto con pagos registrados."}
+        Cotizacion.objects.filter(id=cotizacion_id).delete()
+    return 200, {"message": "Cotización eliminada"}
 
 
 @router.patch("/cotizaciones/{cotizacion_id}/estado", response={200: CotizacionSchema, 404: MessageSchema, 400: MessageSchema, 409: MessageSchema}, auth=AuthBearer())
@@ -793,10 +803,23 @@ def actualizar_estado_cotizacion(request, cotizacion_id: int, data: CotizacionEs
     return 200, cotizacion
 
 
+def _bloquear_cotizacion(cotizacion_id):
+    """La cotización con su fila y la de sus hitos bloqueadas hasta terminar la transacción (mismo orden que los pagos): evita ediciones simultáneas."""
+    cot = Cotizacion.objects.select_for_update().filter(id=cotizacion_id).first()
+    if cot:
+        list(HitoPago.objects.select_for_update().filter(cotizacion_id=cotizacion_id))
+    return cot
+
+
 @router.post("/cotizaciones/{cotizacion_id}/nivelacion", response={200: dict, 404: MessageSchema, 409: MessageSchema}, auth=AuthBearer())
 def definir_nivelacion(request, cotizacion_id: int, data: NivelacionInSchema):
     """Tras la visita al terreno: cubica el estabilizado y, si lo pone la empresa, lo suma al valor ya informado."""
-    cot = Cotizacion.objects.filter(id=cotizacion_id).first()
+    with transaction.atomic():
+        return _definir_nivelacion(cotizacion_id, data)
+
+
+def _definir_nivelacion(cotizacion_id, data):
+    cot = _bloquear_cotizacion(cotizacion_id)
     if not cot:
         return 404, {"message": "Cotización no encontrada"}
     n = calculo.nivelacion(data.superficie_m2 or cot.superficie_m2, data.espesor_cm, data.arido_empresa)
@@ -827,13 +850,20 @@ _CAMPOS_DECIMAL = {"superficie_m2", "distancia_flete_km", "m2_vigas_vista", "gan
 def editar_cotizacion(request, cotizacion_id: int, data: CotizacionEditSchema):
     """Edita una cotización ya emitida y reajusta el monto total. La diferencia se reparte entre los hitos pendientes
     y queda registrada (con motivo) en el historial de cambios."""
-    cot = Cotizacion.objects.filter(id=cotizacion_id).first()
+    with transaction.atomic():
+        return _editar_cotizacion(request, cotizacion_id, data)
+
+
+def _editar_cotizacion(request, cotizacion_id, data):
+    cot = _bloquear_cotizacion(cotizacion_id)
     if not cot:
         return 404, {"message": "Cotización no encontrada"}
     cambios = data.dict(exclude_unset=True)
     aplicar, motivo = cambios.pop("aplicar", False), (cambios.pop("motivo", None) or "").strip()
     for k, v in cambios.items():
         setattr(cot, k, Decimal(str(v)) if k in _CAMPOS_DECIMAL and v is not None else v)
+    if {"m2_vigas_vista", "superficie_m2"} & cambios.keys() and cot.m2_vigas_vista > cot.superficie_m2:
+        return 400, {"message": "Los m² con vigas a la vista no pueden superar la superficie del proyecto."}
 
     total_anterior = Cotizacion.objects.get(id=cotizacion_id).costo_total
     nuevo_total = cot.costo_total
@@ -854,7 +884,7 @@ def editar_cotizacion(request, cotizacion_id: int, data: CotizacionEditSchema):
                 tarifas_personalizadas=cot.tarifas_personalizadas,
                 traslados=[TrasladoInSchema(tipo=x.tipo, combustible=x.combustible, dias=x.dias, precio_litro=float(x.precio_litro))
                            for x in cot.traslados.all()]))
-        except ValueError as e:
+        except (ValueError, ArithmeticError) as e:
             return 400, {"message": _msj(e)}
         d_mat = Decimal(str(r["costo_materiales_total"])) - cot.costo_materiales
         d_mo = Decimal(str(r["costo_mano_obra"])) - cot.costo_mano_obra
@@ -1064,7 +1094,7 @@ def resumen_ganancias(request, cotizacion_id: int):
     minimo, maximo = dominio.limites_avance(list(c.hitos_pago.all()))
     return 200, {
         "neto_cobrado": neto, "costo_presupuestado": presupuestado,
-        "ganancia_estimada": neto - presupuestado,
+        "ganancia_estimada": calculo.ganancia_neta(c),
         "avance_real": obra.porcentaje_avance_real, "avance_minimo": minimo, "avance_maximo": maximo,
     }
 
@@ -1227,13 +1257,12 @@ def desglose_cotizacion(request, cotizacion_id: int):
         traslado = {"km": float(res["km"]), "costo": float(res["costo"]),
                     "lineas": [{k: (float(v) if isinstance(v, Decimal) else v) for k, v in l.items()} for l in res["lineas"]]}
     total = float(cot.costo_total)
-    base = float(cot.costo_materiales + cot.costo_mano_obra + cot.costo_flete + cot.costo_nivelacion)
     neto = round(total / 1.19)
     return 200, {
         "materiales": materiales, "mano_obra": mano_obra, "traslado": traslado,
         "costo_materiales": float(cot.costo_materiales), "costo_mano_obra": float(cot.costo_mano_obra),
         "costo_flete": float(cot.costo_flete), "costo_nivelacion": float(cot.costo_nivelacion),
-        "ganancia": max(0, round(total - base)), "neto": neto, "iva": round(total) - neto, "total": total,
+        "ganancia": calculo.ganancia_neta(cot), "neto": neto, "iva": round(total) - neto, "total": total,
         "n_trabajadores": cot.n_trabajadores, "dias_obra": cot.dias_obra, "tipo_proyecto": cot.tipo_proyecto,
         "m2_vigas_vista": float(cot.m2_vigas_vista), "estado": cot.estado,
     }

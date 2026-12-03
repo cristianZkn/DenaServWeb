@@ -123,7 +123,7 @@ export default function FichaEmpresaPdf({ c, desglose: d, interno, bitacora }: {
         <Row a="Mano de obra" b={clp(d.costo_mano_obra)} />
         <Row a="Traslado" b={clp(d.costo_flete)} />
         {d.costo_nivelacion > 0 ? <Row a="Relleno de estabilizado" b={clp(d.costo_nivelacion)} /> : null}
-        <Row a="Margen de la empresa (ganancia)" b={clp(d.ganancia)} />
+        <Row a={d.ganancia < 0 ? "Pérdida (neta, sin IVA)" : "Ganancia neta (sin IVA)"} b={clp(d.ganancia)} />
         <Row a="Valor neto" b={clp(d.neto)} />
         <Row a="IVA 19 %" b={clp(d.iva)} />
         <Row a="TOTAL (IVA incluido)" b={clp(d.total)} strong />
@@ -131,7 +131,7 @@ export default function FichaEmpresaPdf({ c, desglose: d, interno, bitacora }: {
         <Text style={s.h2}>Control interno</Text>
         <Row a="Neto cobrado" b={clp(interno.neto_cobrado)} />
         <Row a="Costo presupuestado (neto)" b={clp(interno.costo_presupuestado)} />
-        <Row a="Ganancia estimada" b={clp(interno.ganancia_estimada)} strong />
+        <Row a={interno.ganancia_estimada < 0 ? "Pérdida estimada" : "Ganancia estimada"} b={clp(interno.ganancia_estimada)} strong />
 
         <Text style={s.h2}>Pagos</Text>
         {c.hitos_pago.map((h) => (

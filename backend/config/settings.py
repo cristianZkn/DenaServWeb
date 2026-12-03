@@ -194,6 +194,9 @@ CORS_ALLOW_CREDENTIALS = False  # el navegador habla con el proxy de Next.js; el
 # Clave compartida con el proxy de Next.js: solo con ella el backend toma como IP del visitante la que el proxy le informa
 # (límite de peticiones por IP). Sin ella se usa la IP de la conexión.
 PROXY_SECRET = os.getenv('PROXY_SECRET', '')
+if not DEBUG and not PROXY_SECRET:
+    import logging
+    logging.getLogger(__name__).warning('PROXY_SECRET no está definido: el límite de intentos usa la IP del proxy y puede bloquear a todos')
 # Resúmenes con IA (plan gratuito de Groq, console.groq.com). Sin clave se entrega el resumen base, sin IA.
 GROQ_API_KEY = os.getenv('GROQ_API_KEY', '').strip()
 GROQ_MODEL = os.getenv('GROQ_MODEL', '').strip() or 'openai/gpt-oss-20b'  # vacío = el predeterminado

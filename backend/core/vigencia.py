@@ -16,10 +16,11 @@ _ultima = 0.0  # instante (monotónico) de la última pasada de este proceso
 
 
 def purgar_cotizaciones_vencidas() -> int:
-    """Elimina las cotizaciones «Cotizado» vencidas y sin ningún pago; devuelve cuántas."""
+    """Elimina las cotizaciones «Cotizado» vencidas y sin pagos (ni abonos anulados en el libro), contrato ni bitácora; devuelve cuántas."""
     def vencidas():
         return Cotizacion.objects.filter(estado="BORRADOR", vence_el__lt=timezone.now()).exclude(
-            hitos_pago__estado__in=["ABONADO", "PAGADO"]).exclude(hitos_pago__monto_abonado__gt=0)
+            hitos_pago__estado__in=["ABONADO", "PAGADO"]).exclude(hitos_pago__monto_abonado__gt=0).exclude(
+            hitos_pago__registros__isnull=False).exclude(contrato_notarial__isnull=False).exclude(bitacoras__isnull=False)
     n = 0
     for pk in list(vencidas().values_list("pk", flat=True)):
         with transaction.atomic():

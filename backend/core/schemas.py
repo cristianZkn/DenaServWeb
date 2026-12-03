@@ -432,10 +432,10 @@ class CotizacionInSchema(_ContactoMixin, Schema):
     costo_flete: float = 0.00
     costo_total: float = 0.00
     estado: str = "BORRADOR"  # 'BORRADOR', 'ACEPTADA', 'FINALIZADA'
-    ganancia_m2: Optional[float] = None
+    ganancia_m2: Optional[float] = Field(None, ge=0, le=10_000_000)
     m2_vigas_vista: float = Field(0, ge=0, le=10000)
     tipo_proyecto: str = "CASA"
-    radier_m2: Optional[float] = None
+    radier_m2: Optional[float] = Field(None, ge=0, le=1_000_000)  # $/m² del radier
     materiales: List[MaterialAdicionalInSchema] = Field([], max_length=60)  # lista de materiales agregados a mano
     maestros: List[ManoObraInSchema] = Field([], max_length=30)
     modo_lista: bool = False  # True: el valor sale de la lista (materiales + maestros)
@@ -751,10 +751,10 @@ class CalculoInSchema(Schema):
     base_terreno_id: Optional[int] = None
     revestimiento_id: Optional[int] = None
     separacion_cm: int = 40
-    ganancia_m2: Optional[float] = None
-    m2_vigas_vista: float = 0
+    ganancia_m2: Optional[float] = Field(None, ge=0, le=10_000_000)
+    m2_vigas_vista: float = Field(0, ge=0, le=10000)
     tipo_proyecto: str = "CASA"
-    radier_m2: Optional[float] = None
+    radier_m2: Optional[float] = Field(None, ge=0, le=1_000_000)  # $/m² del radier
     materiales: List[MaterialAdicionalInSchema] = Field([], max_length=60)
     maestros: List[ManoObraInSchema] = Field([], max_length=30)
     modo_lista: bool = False
@@ -883,10 +883,10 @@ class CotizacionEditSchema(_ContactoMixin, Schema):
     distancia_flete_km: Optional[float] = Field(None, ge=0, le=3000)
     base_terreno_id: Optional[int] = None
     revestimiento_id: Optional[int] = None
-    m2_vigas_vista: Optional[float] = None
-    ganancia_m2: Optional[float] = None
-    radier_m2: Optional[float] = None
-    ajuste_monto: Optional[float] = None  # ajuste manual al total (+/-), se suma al cálculo
+    m2_vigas_vista: Optional[float] = Field(None, ge=0, le=10000)
+    ganancia_m2: Optional[float] = Field(None, ge=0, le=10_000_000)
+    radier_m2: Optional[float] = Field(None, ge=0, le=1_000_000)  # $/m² del radier
+    ajuste_monto: Optional[float] = Field(None, ge=-1_000_000_000, le=1_000_000_000)  # ajuste manual al total (+/-), se suma al cálculo
     n_trabajadores: Optional[int] = Field(None, ge=0, le=100)
     dias_obra: Optional[int] = Field(None, ge=0, le=365)
     lleva_radier: Optional[bool] = None

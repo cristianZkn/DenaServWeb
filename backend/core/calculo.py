@@ -81,6 +81,12 @@ def _clp(x: D) -> D:
     return x.quantize(D("1"), rounding=ROUND_HALF_UP)
 
 
+def ganancia_neta(cot) -> int:
+    """Ganancia neta (sin IVA): (valor - costos presupuestados) / 1,19, un solo redondeo half-up. Puede ser negativa (pérdida)."""
+    costos = cot.costo_materiales + cot.costo_mano_obra + cot.costo_flete + cot.costo_nivelacion
+    return int(_clp((cot.costo_total - costos) / (1 + IVA)))
+
+
 def costo_neto(precio_lista: D, descuento_pct: D) -> D:
     return D(str(precio_lista)) * (1 - D(str(descuento_pct)) / 100)
 

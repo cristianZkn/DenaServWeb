@@ -3,6 +3,7 @@
 import Icono from "@/components/Icono";
 import { useDialogo } from "@/components/ConfirmDialog";
 import { urlSegura } from "@/lib/url";
+import { useEsAdmin } from "@/lib/rol";
 
 import { Suspense, use, useCallback, useEffect, useRef, useState } from "react";
 import Paginador from "@/components/Paginador";
@@ -96,7 +97,7 @@ interface LineaMaterial {
 }
 const ETAPA: Record<string, string> = { ETAPA_1: "Etapa 1", ETAPA_2: "Etapa 2" };
 
-const clp = (n: number | string) => "$" + Math.round(Number(n)).toLocaleString("es-CL");
+const clp = (n: number | string) => (Math.round(Number(n)) < 0 ? "−$" : "$") + Math.abs(Math.round(Number(n))).toLocaleString("es-CL");
 const NOMBRE_HITO: Record<string, string> = {
   ANTICIPO_40: "1.º pago: anticipo (40 %)",
   AVANCE_30: "2.º pago: al llegar al 50 % de avance (30 %)",
@@ -270,6 +271,7 @@ export default function ProyectoInternoPage({ params }: { params: Promise<{ id: 
 
 function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const admin = useEsAdmin();
   const [cot, setCot] = useState<Detalle | null>(null);
   const [gan, setGan] = useState<Ganancias | null>(null);
   const [cambios, setCambios] = useState<Cambio[]>([]);
@@ -434,15 +436,14 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
 
   const cancelarCotizacion = async () => {
     if (!cot) return;
-    const conPagos = cot.hitos_pago.some((h) => h.estado !== "PENDIENTE");
     const ok = await preguntar({
       titulo: "¿Seguro que desea eliminar este proyecto?",
-      mensaje: `Se eliminarán «${cot.codigo_cotizacion}» de ${cot.cliente_nombre}, su lista, su bitácora, su avance y sus pagos${conPagos ? " (incluidos los pagos ya registrados)" : ""}. Esta acción no se puede deshacer.`,
+      mensaje: `Se eliminarán «${cot.codigo_cotizacion}» de ${cot.cliente_nombre}, su lista, su bitácora, su avance y sus pagos. Esta acción no se puede deshacer.`,
       peligro: true,
     });
     if (!ok) return;
     const res = await fetch(`/api/cotizaciones/${id}`, { method: "DELETE", headers: JSON_HDR });
-    if (!res.ok) return avisar("No se pudo eliminar el proyecto.", true);
+    if (!res.ok) return avisar((await res.json().catch(() => null))?.message || "No se pudo eliminar el proyecto.", true);
     router.push("/dashboard/proyectos");
   };
   const { preguntar, dialogo } = useDialogo();
@@ -512,7 +513,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
             {cot.token_publico && <Link href={`/cotizacion/${cot.token_publico}`} className={btn}>Ficha del cliente</Link>}
             <button type="button" onClick={() => resumir("interno")} disabled={resumiendo} className={btn}>{resumiendo ? "Resumiendo…" : "Resumir proyecto"}</button>
             <button type="button" onClick={() => resumir("cliente")} disabled={resumiendo} className={btn}>Mensaje para el cliente</button>
-            <button type="button" onClick={cancelarCotizacion} className="btn btn-peligro">Eliminar proyecto</button>
+            {admin && <button type="button" onClick={cancelarCotizacion} className="btn btn-peligro">Eliminar proyecto</button>}
           </>
         } />
 
@@ -733,7 +734,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
           <Seccion id="ganancias" titulo="Ganancias">
             {gan ? (
               <dl className="max-w-md space-y-2 tabular-nums">
-                <div className="flex justify-between gap-4"><dt>Ganancia estimada</dt><dd className="text-lg font-bold">{clp(gan.ganancia_estimada)}</dd></div>
+                <div className="flex justify-between gap-4"><dt>{gan.ganancia_estimada < 0 ? "Pérdida estimada" : "Ganancia estimada"}</dt><dd className="text-lg font-bold">{clp(gan.ganancia_estimada)}</dd></div>
                 <div className="flex justify-between gap-4 text-sm text-slate-600"><dt>Cobrado sin IVA</dt><dd>{clp(gan.neto_cobrado)}</dd></div>
               </dl>
             ) : (
