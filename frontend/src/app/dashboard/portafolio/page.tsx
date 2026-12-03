@@ -4,6 +4,7 @@ import Icono from "@/components/Icono";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import Insignia from "@/components/Insignia";
 import { useDialogo } from "@/components/ConfirmDialog";
+import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import CatalogoAdmin from "@/components/CatalogoAdmin";
 import { useEsAdmin } from "@/lib/rol";
 import { useCierreConEsc } from "@/lib/useCierreConEsc";
@@ -241,10 +242,11 @@ function FormularioProyecto({ proyecto, onCerrar, onGuardado }: {
     setExistentes((p) => p.filter((u) => u !== url));
   };
 
+  const { errores, limpiar, fallar, props } = useErrores();
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (titulo.trim().length < 3) return setError("El título debe tener al menos 3 letras.");
+    if (fallar(titulo.trim().length < 3 ? { "pf-t": titulo.trim() ? "El título debe tener al menos 3 letras." : "Complete este campo." } : {})) return;
     setGuardando(true);
     try {
       const base = { titulo: titulo.trim(), descripcion: descripcion.trim() || null, ubicacion_comuna: comuna.trim() || null, publicado, etiqueta: vineta };
@@ -279,7 +281,8 @@ function FormularioProyecto({ proyecto, onCerrar, onGuardado }: {
 
         <div>
           <label className={etiqueta} htmlFor="pf-t">Título *</label>
-          <input id="pf-t" autoFocus required minLength={3} value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={150} placeholder="Ej: Casa de 54 m² en Limache" />
+          <input {...props("pf-t")} autoFocus required minLength={3} value={titulo} onChange={(e) => { setTitulo(e.target.value); limpiar("pf-t"); }} maxLength={150} placeholder="Ej: Casa de 54 m² en Limache" />
+          <ErrorCampo id="pf-t" texto={errores["pf-t"]} />
         </div>
         <div>
           <label className={etiqueta} htmlFor="pf-c">Comuna</label>

@@ -1908,6 +1908,22 @@ class RunYCorreoMensajesTests(TestCase):
             self.assertIn(frase, str(e.exception), malo)
 
 
+class NombreYDireccionTests(TestCase):
+    def test_nombre_rechaza_numeros_y_largo(self):
+        from . import validadores as v
+        for malo in ("1" * 32, "Juan 2", "J.", "a" * 81):
+            with self.assertRaises(ValueError, msg=malo):
+                v.nombre_persona(malo)
+        self.assertEqual(v.nombre_persona("María José O'Higgins-Pérez"), "María José O'Higgins-Pérez")
+
+    def test_direccion_exige_letras_y_largo(self):
+        from . import validadores as v
+        for mala in ("111111111", "a" * 151):
+            with self.assertRaises(ValueError, msg=mala):
+                v.direccion(mala)
+        self.assertEqual(v.direccion("Parcela 14, Camino Los Boldos"), "Parcela 14, Camino Los Boldos")
+
+
 class DescuentoPorMaterialTests(TestCase):
     def setUp(self):
         from django.core.cache import cache

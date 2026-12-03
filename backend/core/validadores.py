@@ -57,3 +57,20 @@ def texto(valor: str, etiqueta: str, minimo: int, maximo: int) -> str:
     if not minimo <= len(v) <= maximo:
         raise ValueError(f"{etiqueta} debe tener entre {minimo} y {maximo} caracteres.")
     return v
+
+
+_LETRA = r"[^\W\d_]"  # letra Unicode (Python `re` no tiene \p{L})
+
+
+def nombre_persona(valor: str) -> str:
+    v = texto(valor, "El nombre del cliente", 3, 80)
+    if not re.fullmatch(r"(?:[^\W\d_]|[ '.\-])+", v) or len(re.findall(_LETRA, v)) < 2:
+        raise ValueError("El nombre del cliente solo puede llevar letras, espacios, guion, punto o apóstrofo (sin números ni símbolos).")
+    return v
+
+
+def direccion(valor: str) -> str:
+    v = texto(valor, "La dirección del terreno", 5, 150)
+    if len(re.findall(_LETRA, v)) < 3:
+        raise ValueError("La dirección del terreno debe incluir el nombre de la calle, camino o sector: no puede ser solo números.")
+    return v

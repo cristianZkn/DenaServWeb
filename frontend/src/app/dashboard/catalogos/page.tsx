@@ -1,6 +1,7 @@
 "use client";
 
 import { useDialogo } from "@/components/ConfirmDialog";
+import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import { urlSegura } from "@/lib/url";
 import { useEsAdmin } from "@/lib/rol";
 import { CATEGORIAS } from "@/lib/categorias";
@@ -308,6 +309,7 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
   });
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
+  const { errores, limpiar, props } = useErrores();
   // Las bases se cotizan a mano por m²; cualquier otro material puede ingresarse a mano si su proveedor no tiene ficha en línea.
   const manual = f.categoria === "BASE_TERRENO" || f.sin_ficha;
   const set = (k: string, v: string | boolean) => setF((p) => ({ ...p, [k]: v }));
@@ -400,10 +402,11 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
               </div>
               <div>
                 <label className={etiqueta} htmlFor="m-prov">Empresa (proveedor){manual ? " *" : ""}</label>
-                <select id="m-prov" required={manual} value={f.proveedor_id} onChange={(e) => set("proveedor_id", e.target.value)}>
+                <select {...props("m-prov")} required={manual} value={f.proveedor_id} onChange={(e) => { set("proveedor_id", e.target.value); limpiar("m-prov"); }}>
                   <option value="">{manual ? "Elija una empresa…" : "Detectar por la ficha"}</option>
                   {proveedores.filter((p) => p.activo !== false).map((p) => <option key={p.id} value={p.id}>{p.razon_social}</option>)}
                 </select>
+                <ErrorCampo id="m-prov" texto={errores["m-prov"]} />
               </div>
             </div>
             <p className={ayuda}>La lista de empresas sale de «Proveedores». ¿Falta una? Agréguela primero en esa sección.</p>
@@ -418,15 +421,17 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
             {manual ? (
               <div>
                 <label className={etiqueta} htmlFor="m-nom">Nombre del material *</label>
-                <input id="m-nom" required maxLength={150} value={f.nombre} onChange={(e) => set("nombre", e.target.value)}
+                <input {...props("m-nom")} required maxLength={150} value={f.nombre} onChange={(e) => { set("nombre", e.target.value); limpiar("m-nom"); }}
                   placeholder={f.categoria === "BASE_TERRENO" ? "Ej: Radier H20 10 cm" : "Ej: Clavos 3 pulgadas"} />
+                <ErrorCampo id="m-nom" texto={errores["m-nom"]} />
               </div>
             ) : (
               <>
                 <div>
                   <label className={etiqueta} htmlFor="m-url">Dirección de la ficha del producto *</label>
-                  <input id="m-url" type="url" required value={f.fuente_url} onChange={(e) => set("fuente_url", e.target.value)}
+                  <input {...props("m-url")} type="url" required value={f.fuente_url} onChange={(e) => { set("fuente_url", e.target.value); limpiar("m-url"); }}
                     placeholder="https://www.sodimac.cl/sodimac-cl/product/…" />
+                  <ErrorCampo id="m-url" texto={errores["m-url"]} />
                   <p className={ayuda}>Hoy se leen solas las fichas de Easy, Sodimac, MCT y Ferrelan. El nombre y el precio salen de esa página; el descuento lo pone la empresa.</p>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -448,10 +453,11 @@ function FormularioMaterial({ item, proveedores, onCerrar, onGuardado }: {
             {f.categoria !== "BASE_TERRENO" && (
               <div>
                 <label className={etiqueta} htmlFor="m-uni">Unidad de medida *</label>
-                <select id="m-uni" value={f.unidad_medida} onChange={(e) => set("unidad_medida", e.target.value)} aria-invalid={error.includes("unidad de medida") ? true : undefined}>
+                <select {...props("m-uni")} required value={f.unidad_medida} onChange={(e) => { set("unidad_medida", e.target.value); limpiar("m-uni"); }} aria-invalid={errores["m-uni"] || error.includes("unidad de medida") ? true : undefined}>
                   <option value="" disabled>Elija cómo se vende…</option>
                   {UNIDADES.map((u) => <option key={u.v} value={u.v}>{u.t}</option>)}
                 </select>
+                <ErrorCampo id="m-uni" texto={errores["m-uni"]} />
                 <p className={ayuda}>Cómo se vende el producto: por unidad, saco, caja, plancha, rollo, m², etc.</p>
               </div>
             )}

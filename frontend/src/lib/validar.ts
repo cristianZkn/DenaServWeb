@@ -66,12 +66,17 @@ export const errorTelefono = (tel: string) => (telefonoValido(tel) ? "" : "El te
 /** Errores de los datos del cliente por campo (nombre, rut, telefono, direccion); vacío si todo está bien. RUN y teléfono son opcionales. */
 export function erroresDatosCliente(d: { nombre: string; telefono: string; rut: string; direccion: string }): Record<string, string> {
   const e: Record<string, string> = {};
-  const nombre = d.nombre.trim();
-  if (nombre.length < 3 || nombre.length > 150) e.nombre = "El nombre del cliente debe tener entre 3 y 150 caracteres.";
+  const nombre = d.nombre.trim().replace(/\s+/g, " ");
+  const letras = (s: string) => (s.match(/\p{L}/gu) ?? []).length;
+  if (!nombre) e.nombre = "Complete este campo.";
+  else if (nombre.length < 3 || nombre.length > 80) e.nombre = "El nombre del cliente debe tener entre 3 y 80 caracteres.";
+  else if (!/^[\p{L}' .\-]+$/u.test(nombre) || letras(nombre) < 2) e.nombre = "El nombre del cliente solo puede llevar letras, espacios, guion, punto o apóstrofo (sin números ni símbolos).";
   if (d.rut.trim() && errorRut(d.rut)) e.rut = errorRut(d.rut);
   if (d.telefono.trim() && errorTelefono(d.telefono)) e.telefono = errorTelefono(d.telefono);
-  const dir = d.direccion.trim();
-  if (dir.length < 5 || dir.length > 255) e.direccion = "La dirección del terreno debe tener entre 5 y 255 caracteres.";
+  const dir = d.direccion.trim().replace(/\s+/g, " ");
+  if (!dir) e.direccion = "Complete este campo.";
+  else if (dir.length < 5 || dir.length > 150) e.direccion = "La dirección del terreno debe tener entre 5 y 150 caracteres.";
+  else if (letras(dir) < 3) e.direccion = "La dirección del terreno debe incluir el nombre de la calle, camino o sector: no puede ser solo números.";
   return e;
 }
 

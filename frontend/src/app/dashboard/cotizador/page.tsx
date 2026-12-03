@@ -98,10 +98,10 @@ const notaCls = "border-l-2 border-slate-300 pl-3 text-sm text-slate-700";
 
 /** Campo numérico: conserva el texto tal como se escribe (así «10» no queda «010») y selecciona su contenido al entrar. */
 function NumberField({
-  label, help, name, value, onChange, step, suffix, required, max,
+  label, help, name, value, onChange, step, suffix, required, max, error, onBlur,
 }: {
   label: string; help?: string; name: string; value: string; onChange: (name: string, v: string) => void;
-  step?: string; suffix?: string; required?: boolean; max?: number;
+  step?: string; suffix?: string; required?: boolean; max?: number; error?: string; onBlur?: () => void;
 }) {
   return (
     <div>
@@ -110,14 +110,17 @@ function NumberField({
         <input
           id={name} name={name} type="number" inputMode="decimal" min="0" max={max} step={step} placeholder="0"
           value={value} required={required}
-          aria-describedby={help ? `${name}-ayuda` : undefined}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${name}-error` : help ? `${name}-ayuda` : undefined}
           onFocus={(e) => e.target.select()}
+          onBlur={onBlur}
           onWheel={(e) => (e.target as HTMLInputElement).blur()}
           onChange={(e) => onChange(name, e.target.value)}
           className={`${inputCls} ${suffix ? "pr-20" : ""}`}
         />
         {suffix && <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600 pointer-events-none">{suffix}</span>}
       </div>
+      <ErrorCampo id={name} texto={error} />
       {help && <p id={`${name}-ayuda`} className={helpCls}>{help}</p>}
     </div>
   );
@@ -276,8 +279,10 @@ export default function CotizadorPage() {
   );
   // Valor del camión de cemento escrito a mano para esta cotización (null = usar el de Tarifas según la distancia).
   const [precioCementoPropio, setPrecioCementoPropio] = useState<string | null>(null);
-  const setTraslado = (tipo: string, campo: "combustible" | "dias", valor: string) =>
+  const setTraslado = (tipo: string, campo: "combustible" | "dias", valor: string) => {
     setTraslados((prev) => ({ ...prev, [tipo]: { ...prev[tipo], [campo]: valor } }));
+    limpiar(campo === "dias" ? `dias-${tipo}` : `comb-${tipo}`);
+  };
   const [combustibles, setCombustibles] = useState<Combustible[]>([]);
   const [errorCombustible, setErrorCombustible] = useState("");
   const [actualizandoCombustible, setActualizandoCombustible] = useState(false);
@@ -320,7 +325,14 @@ export default function CotizadorPage() {
   };
   useEffect(() => { cargarCombustibles(); }, []);
   const [nTrabajadores, setNTrabajadores] = useState("");
-  const { errores, limpiar, fallar } = useErrores();
+  const { errores, limpiar, marcar, fallar } = useErrores();
+  /** Al salir de un campo obligatorio vacío lo marca en rojo; con valor, quita el error. */
+  const exigir = (id: string, valor: string) => marcar(id, valor.trim() ? "" : "Complete este campo.");
+  /** Valida un solo dato del cliente al salir del campo (RUN y teléfono solo si se escribieron). */
+  const validarCliente = (clave: "nombre" | "rut" | "telefono" | "direccion", id: string) =>
+    marcar(id, erroresDatosCliente({
+      nombre: formData.cliente_nombre, telefono: formData.cliente_telefono, rut: formData.cliente_rut, direccion: formData.direccion_terreno,
+    })[clave] ?? "");
   const setCampo = (name: string, value: string) => {
     setFormData((prev) => ({ ...prev, [name]: value }));
     limpiar(name);
@@ -587,7 +599,8 @@ export default function CotizadorPage() {
               <div>
                 <label htmlFor="cliente_nombre" className={labelCls}>Nombre del cliente</label>
                 <input id="cliente_nombre" name="cliente_nombre" value={formData.cliente_nombre} onChange={handleChange}
-                  placeholder="Ej.: Carolina Rojas" className={inputCls} required minLength={3} maxLength={150}
+                  placeholder="Ej.: Carolina Rojas" className={inputCls} required minLength={3} maxLength={80}
+                  onBlur={() => validarCliente("nombre", "cliente_nombre")}
                   aria-invalid={errores.cliente_nombre ? true : undefined} aria-describedby={errores.cliente_nombre ? "cliente_nombre-error" : undefined} />
                 <ErrorCampo id="cliente_nombre" texto={errores.cliente_nombre} />
               </div>
@@ -596,6 +609,7 @@ export default function CotizadorPage() {
                 <input id="cliente_rut" name="cliente_rut" value={formData.cliente_rut}
                   onChange={(e) => setCampo("cliente_rut", formatearRut(e.target.value))}
                   placeholder="12.345.678-5" maxLength={12} className={inputCls} autoComplete="off"
+                  onBlur={() => validarCliente("rut", "cliente_rut")}
                   aria-invalid={errores.cliente_rut ? true : undefined} aria-describedby={errores.cliente_rut ? "cliente_rut-error" : undefined} />
                 <ErrorCampo id="cliente_rut" texto={errores.cliente_rut} />
               </div>
@@ -604,6 +618,7 @@ export default function CotizadorPage() {
                 <input id="cliente_telefono" name="cliente_telefono" type="tel" value={formData.cliente_telefono}
                   onChange={(e) => setCampo("cliente_telefono", formatearTelefono(e.target.value))}
                   placeholder="+56 9 8765 4321" maxLength={16} className={inputCls}
+                  onBlur={() => validarCliente("telefono", "cliente_telefono")}
                   aria-invalid={errores.cliente_telefono ? true : undefined} aria-describedby={errores.cliente_telefono ? "cliente_telefono-error" : undefined} />
                 <ErrorCampo id="cliente_telefono" texto={errores.cliente_telefono} />
               </div>
@@ -611,7 +626,8 @@ export default function CotizadorPage() {
             <div>
               <label htmlFor="direccion_terreno" className={labelCls}>Dirección del terreno</label>
               <input id="direccion_terreno" name="direccion_terreno" value={formData.direccion_terreno} onChange={handleChange}
-                placeholder="Ej.: Parcela 14, Camino Los Boldos, Limache" className={inputCls} required minLength={5} maxLength={255}
+                placeholder="Ej.: Parcela 14, Camino Los Boldos, Limache" className={inputCls} required minLength={5} maxLength={150}
+                onBlur={() => validarCliente("direccion", "direccion_terreno")}
                 aria-invalid={errores.direccion_terreno ? true : undefined} aria-describedby={errores.direccion_terreno ? "direccion_terreno-error" : undefined} />
               <ErrorCampo id="direccion_terreno" texto={errores.direccion_terreno} />
             </div>
@@ -643,7 +659,7 @@ export default function CotizadorPage() {
 
             <div className="grid gap-5 sm:grid-cols-2">
               <NumberField label="Superficie" name="superficie_m2" value={formData.superficie_m2} onChange={setCampo}
-                step="0.5" suffix="m²" required max={10000} help="Con la superficie se calculan la mano de obra y el margen de la empresa." />
+                step="0.5" suffix="m²" required max={10000} error={errores.superficie_m2} onBlur={() => exigir("superficie_m2", formData.superficie_m2)} help="Con la superficie se calculan la mano de obra y el margen de la empresa." />
               {esCasa && (
                 <NumberField label="Superficie con vigas a la vista" name="m2_vigas_vista" value={formData.m2_vigas_vista}
                   onChange={setCampo} suffix="m²" max={10000} help="Se paga un adicional por cada m² con vigas a la vista, a cada trabajador (valor en la sección Tarifas)." />
@@ -666,11 +682,14 @@ export default function CotizadorPage() {
               {necesitaRadier && (
                 <div className="max-w-xs">
                   <label htmlFor="tarifa_radier" className={labelCls}>Mano de obra del radier (por trabajador)</label>
-                  <select id="tarifa_radier" value={tarifaRadier} onChange={(e) => setTarifaRadier(e.target.value)} className={inputCls}>
+                  <select id="tarifa_radier" value={tarifaRadier} onChange={(e) => { setTarifaRadier(e.target.value); limpiar("tarifa_radier"); }}
+                    onBlur={() => exigir("tarifa_radier", tarifaRadier)} className={inputCls}
+                    aria-invalid={errores.tarifa_radier ? true : undefined} aria-describedby={errores.tarifa_radier ? "tarifa_radier-error" : undefined}>
                     <option value="" disabled>Elija el valor por m²</option>
                     <option value="35000">$35.000 por m²</option>
                     <option value="38000">$38.000 por m²</option>
                   </select>
+                  <ErrorCampo id="tarifa_radier" texto={errores.tarifa_radier} />
                 </div>
               )}
             </div>
@@ -690,7 +709,8 @@ export default function CotizadorPage() {
             </p>
             <div className="grid gap-5 sm:grid-cols-2">
               <NumberField label="Cantidad de trabajadores" name="n_trabajadores" value={nTrabajadores}
-                onChange={(_, v) => setNTrabajadores(v)} step="1" max={100} required />
+                onChange={(_, v) => { setNTrabajadores(v); limpiar("n_trabajadores"); }} step="1" max={100} required
+                error={errores.n_trabajadores} onBlur={() => exigir("n_trabajadores", nTrabajadores)} />
             </div>
             {presupuesto && presupuesto.manoObraDetalle.length > 0 && (
               <ul className="divide-y divide-slate-200 border-y border-slate-200">
@@ -722,7 +742,8 @@ export default function CotizadorPage() {
 
             <div className="grid gap-5 sm:grid-cols-2">
               <NumberField label="Distancia total (ida y vuelta)" name="distancia_flete_km" value={formData.distancia_flete_km}
-                onChange={setCampo} suffix="km" required max={3000} help="Kilómetros que se recorren en total cada día." />
+                onChange={setCampo} suffix="km" required max={3000} error={errores.distancia_flete_km}
+                onBlur={() => exigir("distancia_flete_km", formData.distancia_flete_km)} help="Kilómetros que se recorren en total cada día." />
             </div>
 
             <div className="space-y-2 border-t border-slate-200 pt-4">
@@ -813,13 +834,16 @@ export default function CotizadorPage() {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div>
                         <label htmlFor={`comb-${x.tipo}`} className={labelCls}>Combustible *</label>
-                        <select id={`comb-${x.tipo}`} required value={e.combustible} onChange={(ev) => setTraslado(x.tipo, "combustible", ev.target.value)} className={inputCls}>
+                        <select id={`comb-${x.tipo}`} required value={e.combustible} onChange={(ev) => setTraslado(x.tipo, "combustible", ev.target.value)}
+                          onBlur={() => exigir(`comb-${x.tipo}`, e.combustible)} className={inputCls}
+                          aria-invalid={errores[`comb-${x.tipo}`] ? true : undefined} aria-describedby={errores[`comb-${x.tipo}`] ? `comb-${x.tipo}-error` : undefined}>
                           <option value="" disabled>Elija una opción…</option>
                           {COMBUSTIBLES.map((c) => <option key={c.v} value={c.v}>{c.t}{precioDe(c.v) ? ` · ${clp(precioDe(c.v))}/L` : ""}</option>)}
                         </select>
+                        <ErrorCampo id={`comb-${x.tipo}`} texto={errores[`comb-${x.tipo}`]} />
                       </div>
                       <NumberField label="Días de traslado *" name={`dias-${x.tipo}`} value={e.dias} onChange={(_, v) => setTraslado(x.tipo, "dias", v)}
-                        step="1" suffix="días" required max={365} />
+                        step="1" suffix="días" required max={365} error={errores[`dias-${x.tipo}`]} onBlur={() => exigir(`dias-${x.tipo}`, e.dias)} />
                     </div>
                     {extra > 0 && (
                       <p className="border-l-2 border-ambar pl-3 text-sm text-slate-700">

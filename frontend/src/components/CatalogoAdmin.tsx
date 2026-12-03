@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useDialogo } from "@/components/ConfirmDialog";
+import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import SelectorFotos from "@/components/SelectorFotos";
 import { MODELOS } from "@/lib/catalogo";
 import { useEsAdmin } from "@/lib/rol";
@@ -156,6 +157,7 @@ function FormularioCasa({ casa, siguienteOrden, onCerrar, onGuardado }: { casa: 
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
+  const { errores, limpiar, props } = useErrores();
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
@@ -201,7 +203,8 @@ function FormularioCasa({ casa, siguienteOrden, onCerrar, onGuardado }: { casa: 
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label className={lbl} htmlFor="cc-n">Nombre del modelo *</label>
-            <input id="cc-n" required minLength={3} maxLength={100} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej.: Modelo Familia" />
+            <input {...props("cc-n")} required minLength={3} maxLength={100} value={nombre} onChange={(e) => { setNombre(e.target.value); limpiar("cc-n"); }} placeholder="Ej.: Modelo Familia" />
+            <ErrorCampo id="cc-n" texto={errores["cc-n"]} />
           </div>
           <div>
             <label className={lbl} htmlFor="cc-e">Viñeta sobre la imagen</label>
@@ -217,7 +220,7 @@ function FormularioCasa({ casa, siguienteOrden, onCerrar, onGuardado }: { casa: 
 
         {!personalizado && (
           <div className="grid grid-cols-3 gap-3">
-            <div><label className={lbl} htmlFor="cc-m">m² *</label><input id="cc-m" type="number" inputMode="numeric" min="1" max="1000" value={m2} onChange={(e) => setM2(e.target.value)} placeholder="54" /></div>
+            <div><label className={lbl} htmlFor="cc-m">m² *</label><input {...props("cc-m")} required type="number" inputMode="numeric" min="1" max="1000" value={m2} onChange={(e) => { setM2(e.target.value); limpiar("cc-m"); }} placeholder="54" /><ErrorCampo id="cc-m" texto={errores["cc-m"]} /></div>
             <div><label className={lbl} htmlFor="cc-d">Dormitorios</label><input id="cc-d" type="number" inputMode="numeric" min="0" max="20" value={dormitorios} onChange={(e) => setDormitorios(e.target.value)} placeholder="2" /></div>
             <div><label className={lbl} htmlFor="cc-b">Baños</label><input id="cc-b" type="number" inputMode="numeric" min="0" max="20" value={banos} onChange={(e) => setBanos(e.target.value)} placeholder="1" /></div>
           </div>

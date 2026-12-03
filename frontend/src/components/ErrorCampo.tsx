@@ -16,6 +16,11 @@ export function useErrores() {
     delete resto[id];
     return resto;
   });
+  /** Fija (o quita, con "") el error de un solo campo sin tocar los demás. */
+  const marcar = (id: string, texto: string) => setErrores((prev) => {
+    if (!texto) return id in prev ? Object.fromEntries(Object.entries(prev).filter(([k]) => k !== id)) : prev;
+    return prev[id] === texto ? prev : { ...prev, [id]: texto };
+  });
   /** true si hay errores (y entonces el formulario no debe enviarse). */
   const fallar = (nuevos: Record<string, string>) => {
     setErrores(nuevos);
@@ -23,6 +28,10 @@ export function useErrores() {
     if (primero) document.getElementById(primero)?.focus();
     return Object.keys(nuevos).length > 0;
   };
-  const props = (id: string) => ({ id, "aria-invalid": errores[id] ? true : undefined, "aria-describedby": errores[id] ? `${id}-error` : undefined });
-  return { errores, limpiar, fallar, props };
+  /** Al salir de un campo obligatorio vacío se avisa de inmediato (sin esperar a enviar). */
+  const alSalir = (id: string) => (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+    if (e.currentTarget.required && !e.currentTarget.value.trim()) marcar(id, "Complete este campo.");
+  };
+  const props = (id: string) => ({ id, onBlur: alSalir(id), "aria-invalid": errores[id] ? true : undefined, "aria-describedby": errores[id] ? `${id}-error` : undefined });
+  return { errores, limpiar, marcar, fallar, props };
 }

@@ -179,13 +179,13 @@ function Proveedores() {
           <form onSubmit={handleSubmit} noValidate className="space-y-4 text-sm">
             <div>
               <label className={lbl} htmlFor="pv-rut">RUT de la empresa *</label>
-              <input {...props("pv-rut")} value={formData.rut_empresa} onChange={(e) => set("rut_empresa", "pv-rut", formatearRut(e.target.value))}
+              <input {...props("pv-rut")} required value={formData.rut_empresa} onChange={(e) => set("rut_empresa", "pv-rut", formatearRut(e.target.value))}
                 placeholder="Ej: 76.123.456-0" maxLength={12} inputMode="text" autoComplete="off" />
               <ErrorCampo id="pv-rut" texto={errores["pv-rut"]} />
             </div>
             <div>
               <label className={lbl} htmlFor="pv-razon">Razón social *</label>
-              <input {...props("pv-razon")} value={formData.razon_social} onChange={(e) => set("razon_social", "pv-razon", e.target.value)}
+              <input {...props("pv-razon")} required value={formData.razon_social} onChange={(e) => set("razon_social", "pv-razon", e.target.value)}
                 placeholder="Ej: Maderas del Sur SpA" maxLength={150} />
               <ErrorCampo id="pv-razon" texto={errores["pv-razon"]} />
             </div>

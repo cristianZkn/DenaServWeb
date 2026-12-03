@@ -1,7 +1,7 @@
 "use client";
 
 import { useCierreConEsc } from "@/lib/useCierreConEsc";
-import { marcarInvalido } from "@/lib/validar";
+import ErrorCampo, { useErrores } from "./ErrorCampo";
 import { useDialogo } from "./ConfirmDialog";
 
 import { useState } from "react";
@@ -89,6 +89,7 @@ export default function PagoModal({
   const [archivo, setArchivo] = useState<File | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
+  const { errores, limpiar, fallar, props } = useErrores();
   const { preguntar, dialogo } = useDialogo();
   const total = Number(actual.monto_pago);
   const pendiente = Number(actual.monto_pendiente);
@@ -105,8 +106,8 @@ export default function PagoModal({
     e.preventDefault();
     setError("");
     if (valor <= 0 || valor > pendiente) {
-      marcarInvalido("monto-pago");
-      return setError(`El monto debe ser mayor que 0 y no superar lo que falta (${clp(pendiente)}).`);
+      fallar({ "monto-pago": `El monto debe ser mayor que 0 y no superar lo que falta (${clp(pendiente)}).` });
+      return;
     }
     if (archivo && archivo.size > MAX_COMPROBANTE) return setError("El comprobante puede pesar hasta 2,5 MB.");
     setGuardando(true);
@@ -177,9 +178,9 @@ export default function PagoModal({
           <p className="text-slate-600 mt-1">{NOMBRE_HITO[actual.fase] || actual.fase}</p>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
             {resumen.map(([k, v, c]) => (
-              <div key={k} className="bg-slate-50 border border-slate-200 rounded-md py-2">
+              <div key={k} className="bg-slate-50 border border-slate-200 rounded-md py-2 px-1 min-w-0">
                 <dt className="text-xs font-semibold text-slate-500">{k}</dt>
-                <dd className={`text-lg font-black tabular-nums ${c}`}>{v}</dd>
+                <dd className={`text-sm sm:text-lg font-black tabular-nums ${c}`}>{v}</dd>
               </div>
             ))}
           </dl>
@@ -226,13 +227,14 @@ export default function PagoModal({
             <div>
               <label htmlFor="monto-pago" className={etiqueta}>¿Cuánto se pagó? ($) *</label>
               <div className="flex gap-2">
-                <input id="monto-pago" type="number" inputMode="numeric" min="1" max={pendiente} required value={monto}
-                  onChange={(e) => setMonto(e.target.value)} onFocus={(e) => e.target.select()} placeholder="Ej.: 500000" />
-                <button type="button" onClick={() => setMonto(String(pendiente))}
+                <input {...props("monto-pago")} type="number" inputMode="numeric" min="1" max={pendiente} required value={monto}
+                  onChange={(e) => { setMonto(e.target.value); limpiar("monto-pago"); }} onFocus={(e) => e.target.select()} placeholder="Ej.: 500000" />
+                <button type="button" onClick={() => { setMonto(String(pendiente)); limpiar("monto-pago"); }}
                   className="btn btn-secundario">
                   Lo que falta
                 </button>
               </div>
+              <ErrorCampo id="monto-pago" texto={errores["monto-pago"]} />
               {valor > 0 && valor <= pendiente && (
                 <p className="text-sm text-slate-600 mt-1" aria-live="polite">
                   {valor === pendiente ? "Con este pago el hito queda pagado completo." : `Después de este pago faltarán ${clp(pendiente - valor)}.`}
@@ -242,14 +244,16 @@ export default function PagoModal({
             <div className="grid sm:grid-cols-2 gap-4">
               <div>
                 <label htmlFor="metodo-pago" className={etiqueta}>Método de pago *</label>
-                <select id="metodo-pago" required value={metodo} onChange={(e) => setMetodo(e.target.value)}>
+                <select {...props("metodo-pago")} required value={metodo} onChange={(e) => { setMetodo(e.target.value); limpiar("metodo-pago"); }}>
                   <option value="" disabled>Elija una opción…</option>
                   {METODOS.map((m) => <option key={m.v} value={m.v}>{m.t}</option>)}
                 </select>
+                <ErrorCampo id="metodo-pago" texto={errores["metodo-pago"]} />
               </div>
               <div>
                 <label htmlFor="fecha-pago" className={etiqueta}>Fecha del pago *</label>
-                <input id="fecha-pago" type="date" required max={hoy()} value={fecha} onChange={(e) => setFecha(e.target.value)} />
+                <input {...props("fecha-pago")} type="date" required max={hoy()} value={fecha} onChange={(e) => { setFecha(e.target.value); limpiar("fecha-pago"); }} />
+                <ErrorCampo id="fecha-pago" texto={errores["fecha-pago"]} />
               </div>
             </div>
             <div>

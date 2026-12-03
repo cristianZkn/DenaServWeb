@@ -17,6 +17,7 @@ import { BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, FiltroSegmenta
 import { ZonaLista } from "@/components/ControlesLista";
 import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
 import { useParamsUrl } from "@/lib/useParamsUrl";
+import { useCierreConEsc } from "@/lib/useCierreConEsc";
 import { parsePeriodo, periodoActual, serializarPeriodo, toRango } from "@/lib/periodo";
 import { ESTADOS_PROYECTO, etiquetaEstado } from "@/lib/estados";
 import PagoModal, { COLOR_ESTADO, ETIQUETA_ESTADO, NOMBRE_HITO, clp, textoBotonPago, type HitoPago } from "@/components/PagoModal";
@@ -128,6 +129,12 @@ function Proyectos() {
   };
   const router = useRouter();
   const { preguntar, dialogo } = useDialogo();
+  // Esc cierra solo la ventana de más arriba: el pago y la confirmación tienen su propio cierre.
+  useCierreConEsc(() => {
+    if (pagando || document.querySelector('[role="alertdialog"]')) return;
+    if (visita) setVisita(null);
+    else setModalHitosAbierto(false);
+  });
 
   const fetchCotizaciones = useCallback(async () => {
     setLoading(true);
@@ -274,16 +281,16 @@ function Proyectos() {
 
       {/* Modal de visita técnica (estabilizado) */}
       {visita && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 sm:p-4 z-50">
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-3 sm:p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="visita-titulo">
           <div className="bg-white rounded-[10px] shadow-lg max-w-md w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 border border-slate-200 space-y-4">
             <div className="flex justify-between items-start border-b pb-3">
               <div>
-                <h2 className="text-lg font-bold text-slate-900">Visita técnica: {visita.codigo_cotizacion}</h2>
+                <h2 id="visita-titulo" className="text-lg font-bold text-slate-900">Visita técnica: {visita.codigo_cotizacion}</h2>
                 <p className="text-xs text-slate-500">
                   Cubicación del estabilizado (polvo de roca) para la base del radier ({visita.superficie_m2} m²).
                 </p>
               </div>
-              <button onClick={() => setVisita(null)} aria-label="Cerrar" className="btn btn-icono btn-fantasma shrink-0">
+              <button onClick={() => setVisita(null)} aria-label="Cerrar" autoFocus className="btn btn-icono btn-fantasma shrink-0">
                 <Icono nombre="cerrar" className="h-4 w-4 mx-auto" />
               </button>
             </div>
@@ -330,11 +337,11 @@ function Proyectos() {
 
       {/* Modal de Hitos de Pago */}
       {modalHitosAbierto && selectedCotizacion && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50">
+        <div className="fixed inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 z-50" role="dialog" aria-modal="true" aria-labelledby="hitos-titulo">
           <div className="bg-white rounded-[10px] shadow-lg max-w-2xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 border border-slate-200 space-y-4">
             <div className="flex justify-between items-center border-b pb-3">
               <div>
-                <h2 className="text-xl font-bold text-slate-900">
+                <h2 id="hitos-titulo" className="text-xl font-bold text-slate-900">
                   Pagos del contrato: {selectedCotizacion.codigo_cotizacion}
                 </h2>
                 <p className="text-xs text-slate-500">
@@ -344,6 +351,7 @@ function Proyectos() {
               <button
                 onClick={() => setModalHitosAbierto(false)}
                 aria-label="Cerrar"
+                autoFocus
                 className="btn btn-icono btn-fantasma shrink-0"
               >
                 <Icono nombre="cerrar" className="h-4 w-4 mx-auto" />
@@ -367,7 +375,7 @@ function Proyectos() {
                   >
                     <div>
                       <div className="font-bold text-slate-800">
-                        {idx + 1}. {NOMBRE_HITO[hito.fase] || hito.fase.replace(/_/g, " ")}
+                        {NOMBRE_HITO[hito.fase] || `${idx + 1}. ${hito.fase.replace(/_/g, " ")}`}
                       </div>
                       <div className="text-lg font-black text-slate-900 mt-1">{clp(hito.monto_pago)}</div>
                       {hito.estado === "ABONADO" && (

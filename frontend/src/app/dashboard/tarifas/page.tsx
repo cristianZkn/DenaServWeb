@@ -170,7 +170,7 @@ export default function TarifasPage() {
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <div className="relative">
-                            <input {...ep(id)} type="number" inputMode="decimal" min="0" step="any"
+                            <input {...ep(id)} required type="number" inputMode="decimal" min="0" step="any"
                               value={texto ?? String(t.valor)}
                               onFocus={(e) => e.target.select()}
                               onWheel={(e) => (e.target as HTMLInputElement).blur()}
@@ -233,7 +233,7 @@ export default function TarifasPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="relative">
-                      <input {...ep(id)} type="number" inputMode="numeric" min="1" step="1" placeholder="Ej.: 1500"
+                      <input {...ep(id)} required type="number" inputMode="numeric" min="1" step="1" placeholder="Ej.: 1500"
                         value={texto ?? (c.precio === null ? "" : String(c.precio))}
                         onFocus={(e) => e.target.select()} onWheel={(e) => (e.target as HTMLInputElement).blur()}
                         onChange={(e) => { setEditandoComb({ ...editandoComb, [c.tipo]: e.target.value }); limpiar(id); }}

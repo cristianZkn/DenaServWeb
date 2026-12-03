@@ -3,6 +3,7 @@
 import Icono from "@/components/Icono";
 import { useCallback, useEffect, useState } from "react";
 import { useDialogo } from "@/components/ConfirmDialog";
+import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import { fotoPrivadaADataUrl, reducirImagen } from "@/lib/imagenes";
 
 const JSON_HDR = { "Content-Type": "application/json" };
@@ -74,12 +75,13 @@ export default function BitacoraAvance({
     }
   };
 
+  const { errores, limpiar, fallar, props } = useErrores();
   const guardar = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     const pct = Number(porcentaje);
     if (!(pct >= 0 && pct <= 100)) return setError("El avance debe estar entre 0 y 100 %.");
-    if (comentario.trim().length < 3) return setError("Escriba un comentario sobre el avance (mínimo 3 letras).");
+    if (fallar(comentario.trim().length < 3 ? { "bit-com": comentario.trim() ? "Escriba al menos 3 letras." : "Complete este campo." } : {})) return;
     setGuardando(true);
     try {
       // Las fotos suben de a dos para no superar el límite de tamaño de una solicitud.
@@ -145,8 +147,9 @@ export default function BitacoraAvance({
           </div>
           <div>
             <label className={etiqueta} htmlFor="bit-com">Comentario *</label>
-            <textarea id="bit-com" required minLength={3} rows={3} maxLength={1000} value={comentario} onChange={(e) => setComentario(e.target.value)}
+            <textarea {...props("bit-com")} required minLength={3} rows={3} maxLength={1000} value={comentario} onChange={(e) => { setComentario(e.target.value); limpiar("bit-com"); }}
               placeholder="Ej.: avance de radier y proceso de levantar vigas" />
+            <ErrorCampo id="bit-com" texto={errores["bit-com"]} />
           </div>
           <div>
             <label className={etiqueta} htmlFor="bit-fotos">Fotos (opcional, hasta {MAX_FOTOS})</label>

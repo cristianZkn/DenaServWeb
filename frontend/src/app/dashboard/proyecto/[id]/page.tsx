@@ -9,7 +9,7 @@ import { Suspense, use, useCallback, useEffect, useRef, useState } from "react";
 import Paginador from "@/components/Paginador";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { erroresDatosCliente, formatearRut, formatearTelefono, marcarInvalido } from "@/lib/validar";
+import { erroresDatosCliente, formatearRut, formatearTelefono } from "@/lib/validar";
 import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import TarifasCotizacion from "@/components/TarifasCotizacion";
 import { AJUSTE_DIAS_RADIER, AJUSTE_MANO_OBRA, AJUSTE_RENDIMIENTO, AJUSTE_VIGAS, errorAjuste, tarifasPersonalizadas, valoresDesde, type AjusteTarifa } from "@/lib/tarifas";
@@ -161,7 +161,7 @@ function IndiceSecciones() {
         <div ref={fichas} className="flex snap-x gap-2 overflow-x-auto py-2">
           {SECCIONES.map((s) => (
             <a key={s.id} href={`#${s.id}`} aria-current={activa === s.id ? "location" : undefined}
-              className={`segmento snap-start ${activa === s.id ? "segmento-on" : ""}`}>{s.titulo}</a>
+              className={`segmento shrink-0 whitespace-nowrap snap-start ${activa === s.id ? "segmento-on" : ""}`}>{s.titulo}</a>
           ))}
         </div>
       </nav>
@@ -387,7 +387,12 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const { errores, limpiar, fallar, props: ep } = useErrores();
+  const { errores, limpiar, marcar, fallar, props: ep } = useErrores();
+  /** Valida un solo dato del cliente al salir del campo (RUN y teléfono solo si se escribieron). */
+  const validarCliente = (clave: "nombre" | "rut" | "telefono" | "direccion", id: string) =>
+    marcar(id, erroresDatosCliente({
+      nombre: form.cliente_nombre ?? "", telefono: form.cliente_telefono ?? "", rut: form.cliente_rut ?? "", direccion: form.direccion_terreno ?? "",
+    })[clave] ?? "");
   const guardarDatos = async () => {
     const ed = erroresDatosCliente({ nombre: form.cliente_nombre, telefono: form.cliente_telefono, rut: form.cliente_rut, direccion: form.direccion_terreno });
     const porCampo: Record<string, string> = {};
@@ -406,7 +411,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
     const dif = previa ? Number(previa.diferencia) : 0;
     const errorTarifa = cot?.modo_tarifas ? ajustesDe(cot, Number(form.m2_vigas_vista) || 0).map((a) => errorAjuste(a, ajustes[a.clave] ?? "")).find(Boolean) : "";
     if (errorTarifa) return avisar(errorTarifa, true);
-    if (dif !== 0 && !motivo.trim()) { marcarInvalido("pv-motivo"); return avisar("Escriba por qué cambia el valor (por ejemplo: subió el precio del zinc).", true); }
+    if (dif !== 0 && !motivo.trim()) { fallar({ "pv-motivo": "Complete este campo." }); return avisar("Escriba por qué cambia el valor (por ejemplo: subió el precio del zinc).", true); }
     const texto = `El valor de la casa pasará de ${clp(previa!.total_anterior)} a ${clp(previa!.total_nuevo)}. ¿Confirma el cambio?`;
     if (!(await preguntar({ titulo: dif === 0 ? "¿Guardar los cambios?" : "¿Confirma el cambio de valor?", mensaje: dif === 0 ? undefined : texto }))) return;
     const res = await fetch(`/api/cotizaciones/${id}`, { method: "PATCH", headers: JSON_HDR, body: JSON.stringify(payload(true)) });
@@ -517,7 +522,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
           </>
         } />
 
-      <div className="grid gap-x-10 gap-y-0 lg:grid-cols-[11rem_minmax(0,1fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-0 lg:grid-cols-[11rem_minmax(0,1fr)]">{/* sin columna explícita la barra de secciones estira la grilla en el móvil */}
         <IndiceSecciones />
 
         <div className="relative min-w-0 space-y-6 pt-6">
@@ -548,22 +553,22 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className={campo} htmlFor="pd-nombre">Nombre del cliente *</label>
-                <input {...ep("pd-nombre")} value={form.cliente_nombre ?? ""} onChange={(e) => { setForm({ ...form, cliente_nombre: e.target.value }); limpiar("pd-nombre"); }} maxLength={150} />
+                <input {...ep("pd-nombre")} onBlur={() => validarCliente("nombre", "pd-nombre")} value={form.cliente_nombre ?? ""} onChange={(e) => { setForm({ ...form, cliente_nombre: e.target.value }); limpiar("pd-nombre"); }} maxLength={80} />
                 <ErrorCampo id="pd-nombre" texto={errores["pd-nombre"]} />
               </div>
               <div>
                 <label className={campo} htmlFor="pd-rut">RUN del cliente</label>
-                <input {...ep("pd-rut")} autoComplete="off" value={form.cliente_rut ?? ""} onChange={(e) => { setForm({ ...form, cliente_rut: formatearRut(e.target.value) }); limpiar("pd-rut"); }} placeholder="12.345.678-5" maxLength={12} />
+                <input {...ep("pd-rut")} onBlur={() => validarCliente("rut", "pd-rut")} autoComplete="off" value={form.cliente_rut ?? ""} onChange={(e) => { setForm({ ...form, cliente_rut: formatearRut(e.target.value) }); limpiar("pd-rut"); }} placeholder="12.345.678-5" maxLength={12} />
                 <ErrorCampo id="pd-rut" texto={errores["pd-rut"]} />
               </div>
               <div>
                 <label className={campo} htmlFor="pd-tel">Teléfono</label>
-                <input {...ep("pd-tel")} type="tel" value={form.cliente_telefono ?? ""} onChange={(e) => { setForm({ ...form, cliente_telefono: formatearTelefono(e.target.value) }); limpiar("pd-tel"); }} placeholder="+56 9 8765 4321" maxLength={16} />
+                <input {...ep("pd-tel")} onBlur={() => validarCliente("telefono", "pd-tel")} type="tel" value={form.cliente_telefono ?? ""} onChange={(e) => { setForm({ ...form, cliente_telefono: formatearTelefono(e.target.value) }); limpiar("pd-tel"); }} placeholder="+56 9 8765 4321" maxLength={16} />
                 <ErrorCampo id="pd-tel" texto={errores["pd-tel"]} />
               </div>
               <div>
                 <label className={campo} htmlFor="pd-dir">Dirección del terreno *</label>
-                <input {...ep("pd-dir")} value={form.direccion_terreno ?? ""} onChange={(e) => { setForm({ ...form, direccion_terreno: e.target.value }); limpiar("pd-dir"); }} maxLength={255} />
+                <input {...ep("pd-dir")} onBlur={() => validarCliente("direccion", "pd-dir")} value={form.direccion_terreno ?? ""} onChange={(e) => { setForm({ ...form, direccion_terreno: e.target.value }); limpiar("pd-dir"); }} maxLength={150} />
                 <ErrorCampo id="pd-dir" texto={errores["pd-dir"]} />
               </div>
             </div>
@@ -672,7 +677,8 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
               {dif !== 0 && (
                 <div>
                   <label className={campo} htmlFor="pv-motivo">Motivo de la modificación *</label>
-                  <input id="pv-motivo" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej: subió el precio del zinc" />
+                  <input {...ep("pv-motivo")} required value={motivo} onChange={(e) => { setMotivo(e.target.value); limpiar("pv-motivo"); }} placeholder="Ej: subió el precio del zinc" />
+                  <ErrorCampo id="pv-motivo" texto={errores["pv-motivo"]} />
                 </div>
               )}
 

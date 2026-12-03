@@ -45,8 +45,8 @@ export default function TablaResponsiva<T extends object>({ columnas, filas, cla
       </table>
       <ul className="md:hidden divide-y divide-tabla-linea border-y border-tabla-linea tabular-nums">
         {filas.map((f) => (
-          <li key={claveFila(f)} className="flex items-start gap-3 py-3">
-            <div className="min-w-0 flex-1">
+          <li key={claveFila(f)} className="flex flex-wrap items-start gap-3 py-3">
+            <div className="min-w-0 flex-1 basis-48">
               <p className="font-semibold text-slate-900 break-words">{valor(principal, f)}</p>
               <dl className="mt-1 space-y-0.5 text-sm">
                 {resto.map((c) => (
@@ -57,7 +57,7 @@ export default function TablaResponsiva<T extends object>({ columnas, filas, cla
                 ))}
               </dl>
             </div>
-            {accion && <div className="shrink-0">{accion(f)}</div>}
+            {accion && <div className="max-w-full">{accion(f)}</div>}{/* si las acciones no caben al lado, bajan a su propia línea */}
           </li>
         ))}
       </ul>

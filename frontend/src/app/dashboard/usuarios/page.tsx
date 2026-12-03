@@ -143,18 +143,18 @@ function Usuarios() {
           <form onSubmit={guardar} noValidate className="space-y-4 text-sm">
             <div>
               <label className={lbl} htmlFor="us-nombre">Nombre completo *</label>
-              <input {...props("us-nombre")} value={form.nombre_completo} maxLength={150} onChange={(e) => set("nombre_completo", "us-nombre", e.target.value)} />
+              <input {...props("us-nombre")} required value={form.nombre_completo} maxLength={150} onChange={(e) => set("nombre_completo", "us-nombre", e.target.value)} />
               <ErrorCampo id="us-nombre" texto={errores["us-nombre"]} />
             </div>
             <div>
               <label className={lbl} htmlFor="us-rut">RUN *</label>
-              <input {...props("us-rut")} value={form.rut} maxLength={12} placeholder="12.345.678-5" autoComplete="off"
+              <input {...props("us-rut")} required value={form.rut} maxLength={12} placeholder="12.345.678-5" autoComplete="off"
                 onChange={(e) => set("rut", "us-rut", formatearRut(e.target.value))} />
               <ErrorCampo id="us-rut" texto={errores["us-rut"]} />
             </div>
             <div>
               <label className={lbl} htmlFor="us-email">Correo de Google *</label>
-              <input {...props("us-email")} type="text" inputMode="email" autoComplete="off" value={form.email} maxLength={150} placeholder="persona@gmail.com"
+              <input {...props("us-email")} required type="text" inputMode="email" autoComplete="off" value={form.email} maxLength={150} placeholder="persona@gmail.com"
                 onChange={(e) => set("email", "us-email", e.target.value)} />
               <ErrorCampo id="us-email" texto={errores["us-email"]} />
             </div>

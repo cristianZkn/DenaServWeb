@@ -23,7 +23,7 @@ class _ContactoMixin:
     @field_validator("cliente_nombre", check_fields=False)
     @classmethod
     def _nombre(cls, x):
-        return None if x is None else v.texto(x, "El nombre del cliente", 3, 150)
+        return None if x is None else v.nombre_persona(x)
 
     @field_validator("cliente_telefono", check_fields=False)
     @classmethod
@@ -38,7 +38,7 @@ class _ContactoMixin:
     @field_validator("direccion_terreno", check_fields=False)
     @classmethod
     def _direccion(cls, x):
-        return None if x is None else v.texto(x, "La dirección del terreno", 5, 255)
+        return None if x is None else v.direccion(x)
 
 
 # --- Schemas de Autenticación (Google SSO) ---
