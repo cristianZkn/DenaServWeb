@@ -80,14 +80,19 @@ python manage.py restaurar_bd respaldo.json.gz --reemplazar  # vacía la base y 
 ## Mantener activo el backend (anti-sueño)
 
 Render gratuito duerme el backend tras 15 min sin visitas y la primera carga tarda cerca de 1 minuto (la portada pide las obras a la API).
-[.github/workflows/mantener-activo.yml](.github/workflows/mantener-activo.yml) lo despierta con un `GET /api/` cada 13 minutos, de 07:00 a 23:00 hora de Chile
-(verano; en invierno 06:00 a 22:00). Usa el mismo secreto `API_URL` de arriba. Fuera de ese horario el backend se duerme y se ahorran horas de la
-capa gratuita (750 h al mes). Para cambiar el horario edita el `cron` del archivo (la hora es UTC). Si GitHub retrasa una ejecución más de 2 minutos el
-backend se duerme una vez; se puede probar a mano en *Actions → Mantener activo el backend → Run workflow*.
+[.github/workflows/mantener-activo.yml](.github/workflows/mantener-activo.yml) lo mantiene despierto de 07:00 a 23:00 hora de Chile
+(verano; en invierno 06:00 a 22:00) con un `POST /api/mantenimiento/` cada 10 minutos. Usa los secretos `API_URL` y `CRON_TOKEN` de arriba.
+Fuera de ese horario el backend se duerme y se ahorran horas de la capa gratuita (750 h al mes). Para cambiar el horario edita el `cron` y la
+condición de horas del bucle (la hora es UTC).
 
-**Las ejecuciones programadas de GitHub no son confiables:** las retrasa o las descarta cuando hay mucha carga, y un retraso de más de 2 minutos ya deja dormir
-al backend. Si en *Actions* no aparecen ejecuciones con evento `schedule`, el respaldo es un monitor externo gratuito (UptimeRobot o cron-job.org) que pida
-`https://<tu-api>.onrender.com/api/` cada 5 minutos: es más puntual que GitHub y no necesita cambios en el código.
+**Por qué es un bucle:** GitHub no garantiza las ejecuciones programadas y en la práctica descartaba casi todas (corrían 1 a 3 veces al día en vez
+de cada 13 minutos), así que el backend se dormía aunque cada ejecución saliera en verde. Ahora se intenta una ejecución por hora y cada una que
+llega se queda hasta ~5 h 50 min haciendo los pings; si llega otra mientras tanto, espera su turno. El repositorio es público, así que esos
+minutos de Actions no tienen costo. Para revisar que funciona: *Actions → Mantener activo el backend*, abre la ejecución en curso y mira las
+líneas `HTTP 200 en 0.3s` (si el tiempo es de decenas de segundos, el backend estaba dormido). Se puede lanzar a mano con *Run workflow*.
+GitHub desactiva los workflows programados de un repositorio público tras 60 días sin commits; si pasa, se reactiva desde la misma página.
+
+Respaldo opcional: un monitor externo gratuito (UptimeRobot o cron-job.org) que pida `https://<tu-api>.onrender.com/api/` cada 5 minutos.
 
 ## Variables locales
 Plantillas sin secretos: [backend/.env.example](backend/.env.example) y [frontend/.env.example](frontend/.env.example).
