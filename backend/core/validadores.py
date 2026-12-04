@@ -74,3 +74,19 @@ def direccion(valor: str) -> str:
     if len(re.findall(_LETRA, v)) < 3:
         raise ValueError("La dirección del terreno debe incluir el nombre de la calle, camino o sector: no puede ser solo números.")
     return v
+
+
+# Firma (primeros bytes) de cada tipo de archivo que se acepta subir. El tipo que declara el navegador en el data URL lo
+# elige quien sube el archivo, así que no basta: el contenido tiene que empezar como corresponde a ese tipo.
+_FIRMAS = {
+    "image/jpeg": (b"\xff\xd8\xff",),
+    "image/png": (b"\x89PNG",),
+    "application/pdf": (b"%PDF-",),
+}
+
+
+def contenido_coincide(mime: str, contenido: bytes) -> bool:
+    """¿Los bytes son de verdad del tipo declarado? WebP es un contenedor RIFF con la marca WEBP en los bytes 8 a 12."""
+    if mime == "image/webp":
+        return contenido[:4] == b"RIFF" and contenido[8:12] == b"WEBP"
+    return any(contenido.startswith(f) for f in _FIRMAS.get(mime, ()))

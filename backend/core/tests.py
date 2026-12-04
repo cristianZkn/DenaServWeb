@@ -396,12 +396,16 @@ class PreciosTests(TestCase):
 
     def test_actualizacion_en_segundo_plano(self):
         import time
+        from unittest import mock
         from . import precios
-        self.assertTrue(precios.iniciar_actualizacion(tarea=lambda: {"revisados": 0}))
-        for _ in range(50):
-            if precios.estado_actualizacion()["estado"] != "running":
-                break
-            time.sleep(0.1)
+        # El hilo usa su propia conexión: lo que escriba queda fuera de la transacción del test y ensucia a los demás
+        # (en PostgreSQL). La auditoría de la sincronización se prueba aparte, sin hilo.
+        with mock.patch("core.precios.auditoria.registrar"):
+            self.assertTrue(precios.iniciar_actualizacion(tarea=lambda: {"revisados": 0}))
+            for _ in range(50):
+                if precios.estado_actualizacion()["estado"] != "running":
+                    break
+                time.sleep(0.1)
         self.assertEqual(precios.estado_actualizacion(), {"estado": "done", "resultado": {"revisados": 0}})
 
     def test_medida_desde_el_nombre(self):
@@ -768,7 +772,7 @@ class PagosEstadosPortafolioTests(TestCase):
 
     def test_bitacora_con_fotos_historial_y_eliminacion(self):
         import base64
-        png = "data:image/png;base64," + base64.b64encode(b"PNG-fake" + b"0" * 20).decode()
+        png = "data:image/png;base64," + base64.b64encode(b"\x89PNG-fake" + b"0" * 20).decode()
         self.pagar(self.hitos[0], pago_completo=True)
         b1 = self.bitacora(20, "Avance de radier", imagenes=[png]).json()
         b2 = self.bitacora(35, "Levantamiento de vigas").json()
@@ -794,7 +798,7 @@ class PagosEstadosPortafolioTests(TestCase):
 
     def test_portafolio_con_varias_imagenes(self):
         import base64
-        png = "data:image/png;base64," + base64.b64encode(b"PNG-fake" + b"0" * 20).decode()
+        png = "data:image/png;base64," + base64.b64encode(b"\x89PNG-fake" + b"0" * 20).decode()
         r = self.c.post("/api/portafolio/", {"titulo": "Casa Limache", "descripcion": "Casa de 54 m2",
                         "imagenes": [png, png]}, content_type="application/json", **self.h)
         self.assertEqual(r.status_code, 200, r.content)
@@ -883,7 +887,7 @@ class PagosEstadosPortafolioTests(TestCase):
         """Obras antiguas con imagen_url: al subir una foto nueva la anterior no desaparece, y puede quitarse."""
         import base64
         from core.models import PortafolioProyecto
-        png = "data:image/png;base64," + base64.b64encode(b"PNG-fake" + b"0" * 20).decode()
+        png = "data:image/png;base64," + base64.b64encode(b"\x89PNG-fake" + b"0" * 20).decode()
         p = PortafolioProyecto.objects.create(titulo="Casa antigua", imagen_url="https://ejemplo.cl/casa.jpg")
         r = self.c.patch(f"/api/portafolio/{p.id}/", {"agregar_imagenes": [png]}, content_type="application/json", **self.h).json()
         self.assertEqual(len(r["imagenes"]), 2)
@@ -897,6 +901,20 @@ class PagosEstadosPortafolioTests(TestCase):
         r = self.c.post("/api/portafolio/", {"titulo": "Casa mala", "imagenes": ["data:text/html;base64,PGI+"]},
                         content_type="application/json", **self.h)
         self.assertEqual(r.status_code, 400)
+
+    def test_portafolio_rechaza_imagen_con_contenido_falso(self):
+        import base64
+        falsa = "data:image/png;base64," + base64.b64encode(b"<svg onload=alert(1)>").decode()
+        r = self.c.post("/api/portafolio/", {"titulo": "Casa mala", "imagenes": [falsa]}, content_type="application/json", **self.h)
+        self.assertEqual(r.status_code, 400)
+
+    def test_firmas_de_archivo(self):
+        from .validadores import contenido_coincide
+        self.assertTrue(contenido_coincide("image/jpeg", b"\xff\xd8\xff\xe0rest"))
+        self.assertTrue(contenido_coincide("image/webp", b"RIFF\x00\x00\x00\x00WEBPVP8 "))
+        self.assertFalse(contenido_coincide("image/webp", b"RIFF\x00\x00\x00\x00WAVEfmt "))
+        self.assertFalse(contenido_coincide("image/png", b"\xff\xd8\xff"))   # JPEG declarado como PNG
+        self.assertFalse(contenido_coincide("image/svg+xml", b"<svg/>"))      # tipo no aceptado
 
 
 class CargarMaterialesTests(TestCase):
@@ -1296,6 +1314,14 @@ class LibroDePagosTests(TestCase):
         self.assertTrue(reg["tiene_comprobante"])
         self.assertEqual(self.client.get(f"/api/registros-pago/{reg['id']}/comprobante/", **self.h).content, b"%PDF-1 x")
         self.assertEqual(self.abonar(1000, comprobante="data:text/html;base64,AAAA").status_code, 400)
+        # se descarga si alguien abre la URL directo: no se muestra dentro del sitio
+        r = self.client.get(f"/api/registros-pago/{reg['id']}/comprobante/", **self.h)
+        self.assertTrue(r["Content-Disposition"].startswith("attachment;"))
+        # un HTML disfrazado de PDF (tipo declarado correcto, contenido falso) se rechaza
+        html = "data:application/pdf;base64," + base64.b64encode(b"<script>alert(1)</script>").decode()
+        r = self.abonar(1000, comprobante=html, comprobante_nombre="c.pdf")
+        self.assertEqual((r.status_code, r.json()["message"]),
+                         (400, "El archivo del comprobante está dañado o no es del tipo que indica su nombre."))
 
     def test_anular_un_abono_recalcula_el_hito(self):
         self.abonar(1000)
@@ -2248,8 +2274,8 @@ class RolesYAuditoriaTests(TestCase):
         from . import precios
         resultado = {"revisados": 3, "actualizados": 1, "sin_cambio": 2, "errores": [], "a_revisar": []}
         precios.ejecutar_actualizacion(tarea=lambda: resultado, usuario=self.oper)  # lo que corre el hilo
-        reg = RegistroAuditoria.objects.get(accion="ACTUALIZAR")
-        self.assertEqual((reg.usuario, reg.entidad), (self.oper, "Precios"))
+        reg = RegistroAuditoria.objects.get(accion="ACTUALIZAR", usuario=self.oper)
+        self.assertEqual(reg.entidad, "Precios")
         self.assertIn("Revisados 3: 1 con precio nuevo", reg.detalle)
 
     def test_operador_no_gestiona_usuarios_ni_proveedores(self):

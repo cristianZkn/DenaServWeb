@@ -35,7 +35,7 @@ from .schemas import (
     CotizacionPublicaSchema, CotizacionEditSchema, TrasladoInSchema, CambioCotizacionSchema,
     BitacoraInSchema, BitacoraFotosInSchema, BitacoraSchema, EstadisticasSchema
 )
-from . import analisis, auditoria, calculo, combustibles, dominio, permisos, precios, reportes, resumen, scraper, vigencia
+from . import analisis, auditoria, calculo, combustibles, dominio, permisos, precios, reportes, resumen, scraper, validadores, vigencia
 from .servicios import ConfirmacionRequerida, ErrorDeNegocio, ServicioObra, ServicioPagos
 from .limites import AuthRutaThrottle, IpRateThrottle, ip_del_visitante
 
@@ -1044,6 +1044,8 @@ def _leer_comprobante(data_url: str):
         raise ValueError("El comprobante no se pudo leer.")
     if mime not in MIME_COMPROBANTE:
         raise ValueError("El comprobante debe ser una imagen (JPG, PNG, WebP) o un PDF.")
+    if not validadores.contenido_coincide(mime, contenido):
+        raise ValueError("El archivo del comprobante está dañado o no es del tipo que indica su nombre.")
     if len(contenido) > MAX_BYTES_IMAGEN:
         raise ValueError("El comprobante puede pesar hasta 2,5 MB.")
     return mime, contenido
@@ -1096,7 +1098,9 @@ def ver_comprobante(request, registro_id: int):
         return HttpResponse(status=404)
     r = HttpResponse(bytes(reg.comprobante), content_type=reg.comprobante_mime)
     nombre = re.sub(r"[^\w. -]", "_", reg.comprobante_nombre) or "comprobante"
-    r["Content-Disposition"] = f'inline; filename="{nombre}"'
+    # attachment: si alguien abre la URL directo, el archivo se descarga en vez de mostrarse dentro del sitio
+    # (el panel lo pide con fetch y lo abre como blob, así que para el usuario no cambia nada)
+    r["Content-Disposition"] = f'attachment; filename="{nombre}"'
     r["Cache-Control"] = "private, max-age=86400"
     return r
 
@@ -1240,7 +1244,7 @@ MAX_BYTES_CONTRATO = 3_000_000  # el cuerpo en base64 debe caber en el límite d
 
 def _pdf_respuesta(c):
     r = HttpResponse(bytes(c.contenido), content_type="application/pdf")
-    r["Content-Disposition"] = f'inline; filename="{c.nombre_archivo}"'
+    r["Content-Disposition"] = f'attachment; filename="{c.nombre_archivo}"'  # igual que el comprobante
     r["Cache-Control"] = "private, max-age=0"
     return r
 
@@ -1345,6 +1349,8 @@ def _decodificar_imagen(data_url: str):
         raise ValueError("Una de las imágenes no se pudo leer.")
     if mime not in _MIME_OK:
         raise ValueError("Solo se aceptan imágenes JPG, PNG o WebP.")
+    if not validadores.contenido_coincide(mime, contenido):
+        raise ValueError("Una de las imágenes está dañada o no es del tipo que indica su nombre.")
     if len(contenido) > MAX_BYTES_IMAGEN:
         raise ValueError("Cada imagen puede pesar hasta 2,5 MB.")
     return mime, contenido
