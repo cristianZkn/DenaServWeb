@@ -25,16 +25,17 @@ export default function Cifras({ indicadores, animar }: { indicadores: Indicador
       {/* Escritorio: 4 arriba y 3 abajo más anchas (rejilla de 12), sin huecos; las cifras grandes no caben en 7 columnas */}
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-12 lg:[&>li]:col-span-3 lg:[&>li:nth-child(n+5)]:col-span-4">
         {indicadores.map((i) => (
-          <li key={i.clave} className={`flex flex-col rounded-md border bg-white px-3 py-3 ${abierto === i.clave ? "border-ambar" : "border-slate-200"}`}>
+          // Tarjeta verde oscuro como el menú lateral; al pasar el mouse sube un poco y se aclara
+          <li key={i.clave} className={`kpi-tarjeta flex flex-col rounded-md border bg-gradient-to-br from-blue-800 to-blue-950 px-3 py-3 shadow-sm ${abierto === i.clave ? "border-ambar ring-1 ring-ambar" : "border-blue-900"}`}>
             <div className="flex items-start justify-between gap-1">
-              <p className="min-h-[2.5rem] text-sm leading-5 text-slate-600">{i.nombre}</p>
+              <p className="min-h-[2.5rem] text-sm leading-5 text-blue-100">{i.nombre}</p>
               <button type="button" aria-expanded={abierto === i.clave} aria-controls={panel} onClick={() => setAbierto(abierto === i.clave ? null : i.clave)}
                 aria-label={`Cómo se calcula: ${i.nombre}`} title="Cómo se calcula"
-                className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-tabla-cabecera hover:text-slate-900">
+                className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-blue-200 hover:bg-white/15 hover:text-white focus-visible:outline-2 focus-visible:outline-ambar">
                 <Icono nombre="ayuda" className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1 whitespace-nowrap text-xl font-extrabold leading-7 text-slate-900" style={{ fontVariantNumeric: "tabular-nums" }}><Valor i={i} animar={animar} /></p>
+            <p className="mt-1 whitespace-nowrap text-xl font-extrabold leading-7 text-white" style={{ fontVariantNumeric: "tabular-nums" }}><Valor i={i} animar={animar} /></p>
           </li>
         ))}
       </ul>

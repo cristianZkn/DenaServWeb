@@ -7,7 +7,7 @@ import EncabezadoPagina from "@/components/EncabezadoPagina";
 import FiltroPeriodo from "@/components/FiltroPeriodo";
 import { BTN_PRIMARIO, ErrorLista, FiltroSegmentado } from "@/components/ControlesLista";
 import Icono from "@/components/Icono";
-import { Barras, Grafico, entero, mesCorto, pesos, useMovil } from "@/components/graficos";
+import { Barras, Dona, Grafico, entero, mesCorto, pesos, useMovil } from "@/components/graficos";
 import Avance from "@/components/inicio/Avance";
 import Cifras from "@/components/inicio/Cifras";
 import Conteos, { type ConteoEstados } from "@/components/inicio/Conteos";
@@ -72,10 +72,11 @@ function Inicio() {
         </Grafico>
       </div>
 
-      <Grafico titulo="Pagos recibidos en el período" descripcion="Por método de pago, dentro del período elegido."
-        estado={estadoGrafico(kpi.estado, kpi.datos !== null && metodos.length === 0)} onReintentar={kpi.recargar} alto={Math.max(160, metodos.length * 44 + 40)}
+      {/* Dona: cada método es una parte del total recibido, y son pocos métodos */}
+      <Grafico titulo="Pagos recibidos en el período" descripcion="Cuánto del total llegó por cada método de pago."
+        estado={estadoGrafico(kpi.estado, kpi.datos !== null && metodos.length === 0)} onReintentar={kpi.recargar} alto={movil ? 208 + metodos.length * 40 : 240}
         tabla={{ columnas: ["Método", "Pagos", "Monto"], filas: metodos.map((m) => [m.etiqueta, m.pagos, pesos(m.monto)]) }}>
-        <Barras datos={metodos} claveX="etiqueta" series={[{ clave: "monto", nombre: "Monto recibido" }]} formato={pesos} orientacion="horizontal" />
+        <Dona datos={metodos} claveNombre="etiqueta" claveValor="monto" formato={pesos} etiquetaTotal="Total recibido" />
       </Grafico>
 
       <Avance />
