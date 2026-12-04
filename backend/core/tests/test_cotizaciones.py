@@ -3,7 +3,7 @@ from django.test import Client, TestCase
 
 from ..api import create_jwt_token
 from ..dominio import calculo
-from ..models import (CatalogoTipo, Cotizacion, DetalleCotizacionInsumo, HitoPago, ObraEjecucion, PortafolioProyecto, PrecioCombustible,
+from ..models import (CatalogoTipo, Cotizacion, DetalleCotizacionInsumo, HitoPago, PortafolioProyecto, PrecioCombustible,
                       Proveedor, Usuario)
 
 
@@ -227,12 +227,12 @@ class GananciasWhatsappTests(TestCase):
         c = Client()
         cot = c.post("/api/cotizaciones/", {"cliente_nombre": "Cliente X", "direccion_terreno": "Calle Uno 1", "superficie_m2": 50},
                      content_type="application/json", **h).json()
-        obra = ObraEjecucion.objects.get(cotizacion_id=cot["id"])
-        self.assertEqual(c.patch(f"/api/obras/{obra.id}/", {"porcentaje_avance_real": 55},
-                                 content_type="application/json", **h).status_code, 409)  # sin pagos no hay avance
+        avance = {"porcentaje": 55, "comentario": "Avance de obra"}
+        bitacora = f"/api/cotizaciones/{cot['id']}/bitacora/"
+        self.assertEqual(c.post(bitacora, avance, content_type="application/json", **h).status_code, 409)  # sin pagos no hay avance
         for hito in HitoPago.objects.filter(cotizacion_id=cot["id"]).order_by("id")[:2]:
             c.patch(f"/api/hitos-pago/{hito.id}/", {"pago_completo": True}, content_type="application/json", **h)
-        c.patch(f"/api/obras/{obra.id}/", {"porcentaje_avance_real": 55}, content_type="application/json", **h)
+        c.post(bitacora, avance, content_type="application/json", **h)
         g = c.get(f"/api/cotizaciones/{cot['id']}/ganancias/", **h).json()
         self.assertEqual((g["avance_real"], g["avance_minimo"], g["avance_maximo"]), (55, 50, 99))
         self.assertNotIn("gasto_real", g)

@@ -72,7 +72,6 @@ class CatalogoTipoSchema(Schema):
     etapa_obra: str = ''
     rendimiento_m2: float = 0
     fuente_url: str = ''
-    fuente_termino: str = ''
     precio_actualizado_en: Optional[datetime] = None
     m2_por_unidad: float = 0
     mano_obra_m2: float = 0

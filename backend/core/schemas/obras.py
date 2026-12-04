@@ -14,13 +14,6 @@ class ObraEjecucionSchema(Schema):
     observaciones: Optional[str] = None
 
 
-class ObraEjecucionInSchema(Schema):
-    """Corrección del avance u observaciones de la obra."""
-    porcentaje_avance_real: float = Field(0.00, ge=0, le=100)
-    fecha_ultima_actualizacion: Optional[date] = None
-    observaciones: Optional[str] = None
-
-
 class GananciasSchema(Schema):
     """Neto cobrado vs costo presupuestado de un proyecto, y el avance que permiten sus pagos."""
     neto_cobrado: float

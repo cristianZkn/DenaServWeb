@@ -13,8 +13,7 @@ from ninja import Router
 
 from ..dominio import calculo, reglas
 from ..models import BitacoraAvance, BitacoraFoto, ContratoNotarial, Cotizacion, ObraEjecucion
-from ..schemas import (BitacoraFotosInSchema, BitacoraInSchema, BitacoraSchema, ContratoInSchema, GananciasSchema, MessageSchema,
-                       ObraEjecucionInSchema, ObraEjecucionSchema)
+from ..schemas import (BitacoraFotosInSchema, BitacoraInSchema, BitacoraSchema, ContratoInSchema, GananciasSchema, MessageSchema)
 from ..servicios.pagos_obra import ErrorDeNegocio
 from .autenticacion import AuthBearer, AuthPermiso
 from .comun import decodificar_imagen, mensaje_error, responder_error, responder_imagen, servicio_obra
@@ -28,15 +27,6 @@ MAX_BYTES_CONTRATO = 3_000_000  # el cuerpo en base64 debe caber en el límite d
 # ==============================================================================
 # AVANCE Y GANANCIA
 # ==============================================================================
-@router.get("/cotizaciones/{cotizacion_id}/obra/", response={200: ObraEjecucionSchema, 404: MessageSchema}, auth=AuthBearer())
-def obtener_obra_cotizacion(request, cotizacion_id: int):
-    """Ficha de seguimiento de la obra (avance real y observaciones)."""
-    obra = ObraEjecucion.objects.filter(cotizacion_id=cotizacion_id).first()
-    if not obra:
-        return 404, {"message": "No hay registro de ejecución para esta cotización"}
-    return 200, obra
-
-
 @router.get("/cotizaciones/{cotizacion_id}/ganancias/", response={200: GananciasSchema, 404: MessageSchema}, auth=AuthBearer())
 def resumen_ganancias(request, cotizacion_id: int):
     """Neto cobrado vs costo presupuestado, y el rango de avance que permiten los pagos."""
@@ -53,17 +43,6 @@ def resumen_ganancias(request, cotizacion_id: int):
         "ganancia_estimada": calculo.ganancia_neta(c),
         "avance_real": obra.porcentaje_avance_real, "avance_minimo": minimo, "avance_maximo": maximo,
     }
-
-
-@router.patch("/obras/{obra_id}/", response={200: ObraEjecucionSchema, 404: MessageSchema, 400: MessageSchema, 409: MessageSchema}, auth=AuthBearer())
-def actualizar_obra(request, obra_id: int, data: ObraEjecucionInSchema):
-    """Corrige el avance u observaciones de la obra (debe ser coherente con los pagos)."""
-    try:
-        return 200, servicio_obra.corregir_avance(obra_id, data.dict(exclude_unset=True))
-    except ErrorDeNegocio as e:
-        return responder_error(e)
-    except Exception as e:
-        return 400, {"message": mensaje_error(e)}
 
 
 # ==============================================================================

@@ -79,8 +79,7 @@ class PagosEstadosPortafolioTests(TestCase):
 
     def test_progreso_filtros_buscar_y_porcentaje(self):
         self.pagar(self.hitos[0], pago_completo=True)
-        obra = ObraEjecucion.objects.get(cotizacion_id=self.cot["id"])
-        self.c.patch(f"/api/obras/{obra.id}/", {"porcentaje_avance_real": 35}, content_type="application/json", **self.h)
+        self.bitacora(35)
         url = "/api/cotizaciones/progreso/"
         nombre = Cotizacion.objects.get(id=self.cot["id"]).cliente_nombre
         self.assertEqual(len(self.c.get(url, **self.h).json()), 1)                       # sin parámetros: igual que antes
@@ -96,8 +95,7 @@ class PagosEstadosPortafolioTests(TestCase):
     def test_progreso_solo_obras_en_ejecucion(self):
         self.assertEqual(self.c.get("/api/cotizaciones/progreso/", **self.h).json(), [])
         self.pagar(self.hitos[0], pago_completo=True)
-        obra = ObraEjecucion.objects.get(cotizacion_id=self.cot["id"])
-        self.c.patch(f"/api/obras/{obra.id}/", {"porcentaje_avance_real": 35}, content_type="application/json", **self.h)
+        self.bitacora(35)
         p = self.c.get("/api/cotizaciones/progreso/", **self.h).json()
         self.assertEqual([(x["id"], x["avance"]) for x in p], [(self.cot["id"], 35)])
 
@@ -433,7 +431,7 @@ class AnularPagoConAvanceTests(TestCase):
         return self.client.post(f"/api/hitos-pago/{hito.id}/registros/", cuerpo, content_type="application/json", **self.h).json()
 
     def avance(self):
-        return float(self.client.get(f"/api/cotizaciones/{self.cot['id']}/obra/", **self.h).json()["porcentaje_avance_real"])
+        return float(ObraEjecucion.objects.get(cotizacion_id=self.cot["id"]).porcentaje_avance_real)
 
     def test_anular_un_pago_que_respalda_el_avance_pide_confirmar_y_con_confirmacion_lo_deshace(self):
         self.pagar(self.hitos[0])

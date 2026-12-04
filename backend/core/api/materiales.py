@@ -74,13 +74,6 @@ def listar_catalogo_tipos(request, categoria: Optional[str] = None, activo: Opti
     return qs.order_by("categoria", "nombre")
 
 
-@router.get("/catalogo-tipos/categorias/", response=List[str], auth=AuthBearer())
-def listar_categorias_disponibles(request):
-    """Categorías que tienen al menos un material."""
-    categorias = CatalogoTipo.objects.values_list("categoria", flat=True).distinct()
-    return list(categorias)
-
-
 @router.post("/catalogo-tipos/", response={200: CatalogoTipoSchema, 400: MessageSchema}, auth=AuthPermiso("editar_materiales"))
 def crear_catalogo_tipo(request, data: CatalogoTipoInSchema):
     """Agrega un material. Si trae la URL de la tienda, el precio, el proveedor y las medidas se leen de la ficha."""

@@ -153,7 +153,7 @@ class ServicioPagos:
 
 
 class ServicioObra:
-    """Casos de uso del avance de obra: registrar, corregir y quitar avances según lo pagado."""
+    """Casos de uso del avance de obra: registrar y quitar avances según lo pagado."""
     def __init__(self, hitos, obras, bitacoras, unidad_de_trabajo=transaction.atomic):
         self.hitos, self.obras, self.bitacoras = hitos, obras, bitacoras
         self.unidad = unidad_de_trabajo
@@ -167,19 +167,6 @@ class ServicioObra:
         error = reglas.error_de_avance(self.hitos.de_cotizacion(cotizacion), avance, actual)
         if error:
             raise ErrorDeNegocio(error, 409)
-
-    def corregir_avance(self, obra_id, campos):
-        """Cambia datos de la obra; si incluye el avance, debe ser coherente con los pagos."""
-        obra = self.obras.obtener(obra_id)
-        if obra is None:
-            raise ErrorDeNegocio("Obra no encontrada", 404)
-        if campos.get("porcentaje_avance_real") is not None:
-            self.verificar_avance(obra.cotizacion, Decimal(str(campos["porcentaje_avance_real"])))
-        for atributo, valor in campos.items():
-            if valor is not None:
-                setattr(obra, atributo, valor)
-        self.obras.guardar(obra)
-        return obra
 
     def registrar_avance(self, cotizacion, porcentaje, comentario, usuario, guardar_fotos):
         """Registra un avance en la bitácora y lo lleva a la obra. `guardar_fotos(bitacora)` adjunta las fotos dentro de la misma transacción."""

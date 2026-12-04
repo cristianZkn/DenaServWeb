@@ -54,9 +54,6 @@ class RegistroPagoRepositorio:
 
 class ObraRepositorio:
     """Consultas de la ficha de obra."""
-    def obtener(self, obra_id):
-        return ObraEjecucion.objects.select_related("cotizacion").filter(id=obra_id).first()
-
     def de_cotizacion(self, cotizacion):
         """La obra de la cotización; si aún no existe se crea con avance 0."""
         return cotizacion.obras_ejecucion.first() or ObraEjecucion.objects.create(

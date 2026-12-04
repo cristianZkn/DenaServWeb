@@ -66,7 +66,6 @@ class CatalogoTipo(models.Model):
     # Solo insumos: etapa constructiva ('ETAPA_1'/'ETAPA_2') y cantidad por m² de casa.
     # Fuente de precio: URL exacta de la ficha del producto en la tienda (mapeo 1 a 1, sin buscadores).
     fuente_url = models.CharField(max_length=500, blank=True, default='')
-    fuente_termino = models.CharField(max_length=150, blank=True, default='')  # en desuso: lo dejó la búsqueda antigua
     precio_actualizado_en = models.DateTimeField(null=True, blank=True)
     # >0: la tienda vende por unidad (plancha/tira) y precio_base_unitario se expresa por m² = precio unidad / m2_por_unidad.
     m2_por_unidad = models.DecimalField(max_digits=10, decimal_places=4, default=0)
@@ -277,7 +276,6 @@ class ObraEjecucion(models.Model):
         related_name='obras_ejecucion'
     )
     porcentaje_avance_real = models.DecimalField(max_digits=5, decimal_places=2, default=0.00)
-    gasto_real_acumulado = models.DecimalField(max_digits=18, decimal_places=2, default=0.00)
     fecha_ultima_actualizacion = models.DateField(null=True, blank=True)
     observaciones = models.TextField(null=True, blank=True)
 

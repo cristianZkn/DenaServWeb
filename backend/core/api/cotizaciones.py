@@ -12,8 +12,8 @@ from ..dominio import calculo, reglas
 from ..models import (CambioCotizacion, Cotizacion, DetalleCotizacionInsumo, DetalleRegistro, HitoPago, ManoObraLinea, ObraEjecucion,
                       TrasladoCotizacion)
 from ..schemas import (CalculoInSchema, CambioCotizacionSchema, CotizacionDetalladaSchema, CotizacionEditSchema, CotizacionesPaginaSchema,
-                       CotizacionEstadoUpdateSchema, CotizacionInSchema, CotizacionPublicaSchema, CotizacionSchema, DetalleCotizacionInsumoInSchema,
-                       DetalleCotizacionInsumoSchema, ManoObraInSchema, MaterialAdicionalInSchema, MessageSchema, NivelacionInSchema,
+                       CotizacionEstadoUpdateSchema, CotizacionInSchema, CotizacionPublicaSchema, CotizacionSchema,
+                       ManoObraInSchema, MaterialAdicionalInSchema, MessageSchema, NivelacionInSchema,
                        TrasladoInSchema)
 from ..seguridad import permisos
 from ..seguridad.limites import AuthRutaThrottle
@@ -358,25 +358,6 @@ def obtener_cotizacion_publica(request, token: uuid.UUID):
     """Ficha que ve el cliente con su enlace privado (sin sesión)."""
     cotizacion = _con_detalle(Cotizacion.objects).filter(token_publico=token).first()
     return (200, cotizacion) if cotizacion else (404, {"message": "Cotización no encontrada"})
-
-
-@router.post("/cotizaciones/{cotizacion_id}/insumos/", response={200: DetalleCotizacionInsumoSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthBearer())
-def agregar_insumo_cotizacion(request, cotizacion_id: int, data: DetalleCotizacionInsumoInSchema):
-    """Agrega una línea de material a la cotización."""
-    try:
-        cotizacion = Cotizacion.objects.get(id=cotizacion_id)
-        detalle = DetalleCotizacionInsumo.objects.create(
-            cotizacion=cotizacion,
-            catalogo_tipo_id=data.catalogo_tipo_id,
-            etapa_obra=data.etapa_obra,
-            cantidad_calculada=data.cantidad_calculada,
-            subtotal_costo=data.subtotal_costo
-        )
-        return 200, detalle
-    except Cotizacion.DoesNotExist:
-        return 404, {"message": "Cotización no encontrada"}
-    except Exception as e:
-        return 400, {"message": mensaje_error(e)}
 
 
 @router.get("/cotizaciones/{cotizacion_id}/desglose/", response={200: dict, 404: MessageSchema}, auth=AuthBearer())

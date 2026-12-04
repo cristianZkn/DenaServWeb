@@ -9,7 +9,7 @@ CSV: UTF-8 con BOM (para que Excel respete las tildes), separador «;» y númer
 import csv
 import io
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import timedelta
 
 from django.db import connection
 from django.utils import timezone

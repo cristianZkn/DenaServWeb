@@ -1340,38 +1340,6 @@
         ]
       }
     },
-    "/api/catalogo-tipos/categorias/": {
-      "get": {
-        "operationId": "core_api_materiales_listar_categorias_disponibles",
-        "summary": "Listar Categorias Disponibles",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "type": "string"
-                  },
-                  "title": "Response",
-                  "type": "array"
-                }
-              }
-            }
-          }
-        },
-        "description": "Categorías que tienen al menos un material.",
-        "tags": [
-          "Materiales"
-        ],
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ]
-      }
-    },
     "/api/catalogo-tipos/{catalogo_id}": {
       "put": {
         "operationId": "core_api_materiales_actualizar_catalogo_tipo",
@@ -2709,74 +2677,6 @@
         ]
       }
     },
-    "/api/cotizaciones/{cotizacion_id}/insumos/": {
-      "post": {
-        "operationId": "core_api_cotizaciones_agregar_insumo_cotizacion",
-        "summary": "Agregar Insumo Cotizacion",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "cotizacion_id",
-            "schema": {
-              "title": "Cotizacion Id",
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/DetalleCotizacionInsumoSchema"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MessageSchema"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MessageSchema"
-                }
-              }
-            }
-          }
-        },
-        "description": "Agrega una línea de material a la cotización.",
-        "tags": [
-          "Cotizaciones"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DetalleCotizacionInsumoInSchema"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ]
-      }
-    },
     "/api/cotizaciones/{cotizacion_id}/desglose/": {
       "get": {
         "operationId": "core_api_cotizaciones_desglose_cotizacion",
@@ -3190,54 +3090,6 @@
         ]
       }
     },
-    "/api/cotizaciones/{cotizacion_id}/obra/": {
-      "get": {
-        "operationId": "core_api_obras_obtener_obra_cotizacion",
-        "summary": "Obtener Obra Cotizacion",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "cotizacion_id",
-            "schema": {
-              "title": "Cotizacion Id",
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ObraEjecucionSchema"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MessageSchema"
-                }
-              }
-            }
-          }
-        },
-        "description": "Ficha de seguimiento de la obra (avance real y observaciones).",
-        "tags": [
-          "Obra"
-        ],
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ]
-      }
-    },
     "/api/cotizaciones/{cotizacion_id}/ganancias/": {
       "get": {
         "operationId": "core_api_obras_resumen_ganancias",
@@ -3279,84 +3131,6 @@
         "tags": [
           "Obra"
         ],
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ]
-      }
-    },
-    "/api/obras/{obra_id}/": {
-      "patch": {
-        "operationId": "core_api_obras_actualizar_obra",
-        "summary": "Actualizar Obra",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "obra_id",
-            "schema": {
-              "title": "Obra Id",
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ObraEjecucionSchema"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MessageSchema"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MessageSchema"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MessageSchema"
-                }
-              }
-            }
-          }
-        },
-        "description": "Corrige el avance u observaciones de la obra (debe ser coherente con los pagos).",
-        "tags": [
-          "Obra"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ObraEjecucionInSchema"
-              }
-            }
-          },
-          "required": true
-        },
         "security": [
           {
             "AuthBearer": []
@@ -4993,11 +4767,6 @@
           "fuente_url": {
             "default": "",
             "title": "Fuente Url",
-            "type": "string"
-          },
-          "fuente_termino": {
-            "default": "",
-            "title": "Fuente Termino",
             "type": "string"
           },
           "precio_actualizado_en": {
@@ -7097,35 +6866,6 @@
         "title": "HitoPagoPublicoSchema",
         "type": "object"
       },
-      "DetalleCotizacionInsumoInSchema": {
-        "description": "Una línea de material agregada a una cotización.",
-        "properties": {
-          "catalogo_tipo_id": {
-            "title": "Catalogo Tipo Id",
-            "type": "integer"
-          },
-          "etapa_obra": {
-            "title": "Etapa Obra",
-            "type": "string"
-          },
-          "cantidad_calculada": {
-            "title": "Cantidad Calculada",
-            "type": "number"
-          },
-          "subtotal_costo": {
-            "title": "Subtotal Costo",
-            "type": "number"
-          }
-        },
-        "required": [
-          "catalogo_tipo_id",
-          "etapa_obra",
-          "cantidad_calculada",
-          "subtotal_costo"
-        ],
-        "title": "DetalleCotizacionInsumoInSchema",
-        "type": "object"
-      },
       "RegistroPagoInSchema": {
         "description": "Un abono nuevo: monto pagado ahora, método, fecha, nota y comprobante opcional.",
         "properties": {
@@ -7332,43 +7072,6 @@
           "avance_maximo"
         ],
         "title": "GananciasSchema",
-        "type": "object"
-      },
-      "ObraEjecucionInSchema": {
-        "description": "Corrección del avance u observaciones de la obra.",
-        "properties": {
-          "porcentaje_avance_real": {
-            "default": 0.0,
-            "maximum": 100,
-            "minimum": 0,
-            "title": "Porcentaje Avance Real",
-            "type": "number"
-          },
-          "fecha_ultima_actualizacion": {
-            "anyOf": [
-              {
-                "format": "date",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Fecha Ultima Actualizacion"
-          },
-          "observaciones": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Observaciones"
-          }
-        },
-        "title": "ObraEjecucionInSchema",
         "type": "object"
       },
       "BitacoraSchema": {

@@ -117,9 +117,6 @@ class RepoObras:
     def de_cotizacion(self, cot):
         return self.obra
 
-    def obtener(self, obra_id):
-        return self.obra
-
     def guardar(self, obra, campos=None):
         pass
 

@@ -168,17 +168,6 @@ class CotizacionEstadoUpdateSchema(Schema):
     estado: str  # 'BORRADOR', 'ACEPTADA', 'FINALIZADA'
 
 
-class DetalleCotizacionInsumoInSchema(Schema):
-    """Una línea de material agregada a una cotización."""
-    catalogo_tipo_id: int
-    etapa_obra: str
-    cantidad_calculada: float
-    subtotal_costo: float
-
-
-# ==============================================================================
-# SALIDA: listado, ficha del panel y ficha pública
-# ==============================================================================
 class DetalleCotizacionInsumoSchema(Schema):
     id: int
     cotizacion_id: int

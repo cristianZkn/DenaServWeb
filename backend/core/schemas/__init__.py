@@ -4,12 +4,11 @@ Se reexportan aquí para importarlos como `from core.schemas import CotizacionSc
 from .comun import ConfirmarSchema, ContactoMixin, MessageSchema
 from .cotizaciones import (CalculoInSchema, CambioCotizacionSchema, CotizacionDetalladaSchema, CotizacionEditSchema, CotizacionesPaginaSchema,
                            CotizacionEstadoUpdateSchema, CotizacionInSchema, CotizacionPublicaSchema, CotizacionSchema,
-                           DetalleCotizacionInsumoInSchema, DetalleCotizacionInsumoSchema, ManoObraInSchema, MaterialAdicionalInSchema,
+                           DetalleCotizacionInsumoSchema, ManoObraInSchema, MaterialAdicionalInSchema,
                            NivelacionInSchema, TrasladoInSchema)
 from .materiales import (UNIDADES, CatalogoTipoInSchema, CatalogoTipoSchema, InsumoSchema, ProveedorInSchema, ProveedorSchema, TarifaInSchema,
                          TarifaSchema)
-from .obras import (BitacoraFotosInSchema, BitacoraInSchema, BitacoraSchema, ContratoInSchema, GananciasSchema, ObraEjecucionInSchema,
-                    ObraEjecucionSchema)
+from .obras import (BitacoraFotosInSchema, BitacoraInSchema, BitacoraSchema, ContratoInSchema, GananciasSchema, ObraEjecucionSchema)
 from .pagos import (ComprobanteInSchema, HitoPagoPublicoSchema, HitoPagoSchema, HitoPagoUpdateSchema, RegistroPagoInSchema,
                     RegistroPagoSchema)
 from .paneles import EstadisticasSchema, ProgresoObraSchema, TrimestreSchema
