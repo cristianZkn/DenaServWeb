@@ -12,9 +12,9 @@ export const ANIO_MAX = 2100;
 const p2 = (n: number) => String(n).padStart(2, "0");
 const ultimoDia = (anio: number, mes: number) => new Date(Date.UTC(anio, mes, 0)).getUTCDate(); // mes 1-12
 
-/** Trimestre en curso (hora local) según `hoy`. */
+/** Periodo por defecto del panel: el año en curso completo (hora local) según `hoy`. */
 export function periodoActual(hoy: Date = new Date()): Periodo {
-  return { tipo: "trimestre", anio: hoy.getFullYear(), trimestre: (Math.floor(hoy.getMonth() / 3) + 1) as 1 | 2 | 3 | 4 };
+  return { tipo: "anio", anio: hoy.getFullYear() };
 }
 
 /** true si `s` es una fecha real YYYY-MM-DD (rechaza 2026-02-30). */
@@ -25,7 +25,7 @@ export function fechaValida(s: string | null | undefined): s is string {
   return a >= ANIO_MIN && a <= ANIO_MAX && mes >= 1 && mes <= 12 && d >= 1 && d <= ultimoDia(a, mes);
 }
 
-/** Lee el periodo de la URL; cualquier valor inválido (o desde > hasta) cae al trimestre actual. */
+/** Lee el periodo de la URL; cualquier valor inválido (o desde > hasta) cae al año actual. */
 export function parsePeriodo(params: Fuente, hoy: Date = new Date()): Periodo {
   const defecto = periodoActual(hoy);
   const v = params.get("periodo");

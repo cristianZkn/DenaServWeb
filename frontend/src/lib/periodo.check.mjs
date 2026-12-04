@@ -5,7 +5,7 @@ import { parsePeriodo, serializarPeriodo, toRango, etiquetaPeriodo, periodoActua
 const hoy = new Date(2026, 4, 10); // 10-may-2026 -> T2
 const q = (s) => new URLSearchParams(s);
 
-assert.deepEqual(periodoActual(hoy), { tipo: "trimestre", anio: 2026, trimestre: 2 });
+assert.deepEqual(periodoActual(hoy), { tipo: "anio", anio: 2026 }); // por defecto: año completo
 assert.deepEqual(parsePeriodo(q(""), hoy), periodoActual(hoy));
 assert.deepEqual(parsePeriodo(q("periodo=2026-T1"), hoy), { tipo: "trimestre", anio: 2026, trimestre: 1 });
 assert.deepEqual(parsePeriodo(q("periodo=2026"), hoy), { tipo: "anio", anio: 2026 });
@@ -22,7 +22,7 @@ assert.deepEqual(toRango({ tipo: "anio", anio: 2024 }), { desde: "2024-01-01", h
 assert.equal(parsePeriodo(q("periodo=custom&desde=2024-02-01&hasta=2024-02-29"), hoy).tipo, "custom");
 assert.deepEqual(parsePeriodo(q("periodo=custom&desde=2026-02-01&hasta=2026-02-29"), hoy), periodoActual(hoy));
 
-// entradas inválidas -> trimestre actual
+// entradas inválidas -> año actual
 for (const malo of ["periodo=2026-T5", "periodo=2026-T0", "periodo=26-T1", "periodo=abc", "periodo=1850", "periodo=custom",
   "periodo=custom&desde=2026-05-01&hasta=2026-04-01", // desde > hasta
   "periodo=custom&desde=2026-13-01&hasta=2026-14-01", "periodo=custom&desde=hoy&hasta=2026-04-01"])
