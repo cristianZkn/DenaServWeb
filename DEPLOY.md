@@ -21,6 +21,8 @@ La base ya existe. Para que Render se conecte:
 | `CSRF_TRUSTED_ORIGINS` | `https://denaserv-api.onrender.com` |
 | `WHATSAPP_NUMERO` | `569XXXXXXXX` (formato internacional, sin «+») |
 | `CRON_TOKEN` | Llave del planificador semanal (ver «Actualización semanal de precios») |
+| `PROXY_SECRET` | Clave compartida con Vercel (el mismo valor allá): el backend cuenta las peticiones por la IP real del visitante |
+| `GROQ_API_KEY` | Opcional: resumen de proyectos con IA. Sin ella se usa el resumen armado por reglas |
 
 `DJANGO_SECRET_KEY` la genera Render. `DJANGO_DEBUG` queda en `0`.
 3. Despliega. Comprueba `https://<tu-api>.onrender.com/api/` → `{"status": "ok", ...}`.
@@ -35,6 +37,8 @@ Nota: en la capa gratuita el servicio se duerme tras 15 min sin uso; la primera 
 |---|---|
 | `BACKEND_URL` | `https://<tu-api>.onrender.com` (sin «/» final) |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | El ID de cliente OAuth |
+| `PROXY_SECRET` | El mismo valor que en Render |
+| `NEXT_PUBLIC_GA_ID` | Opcional: ID de Google Analytics (solo mide si el visitante acepta las cookies) |
 
 3. Despliega y anota la URL pública.
 
@@ -49,7 +53,7 @@ En *APIs y servicios → Credenciales →* tu ID de cliente OAuth:
 3. Abre la URL de Vercel, inicia sesión y crea una cotización de prueba.
 
 ## Actualización semanal de precios
-Cada producto guarda la URL exacta de su ficha en Easy, Sodimac o MCT (sin buscadores). El sistema lee el precio de
+Cada producto guarda la URL exacta de su ficha en Easy, Sodimac, MCT o Ferrelan (sin buscadores). El sistema lee el precio de
 lista, aplica el descuento del proveedor y guarda `costo neto = precio de lista × (1 − descuento / 100)`.
 
 - **Manual:** botón «Sincronizar precios ahora» en *Materiales y precios* (o `POST /api/insumos/actualizar-precios`).

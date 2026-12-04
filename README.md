@@ -43,7 +43,7 @@ El frontend reenvía las llamadas `/api/*` al backend mediante un proxy ([`front
 | Base de datos | PostgreSQL (Supabase) |
 | Autenticación | Inicio de sesión con Google; solo ingresan correos registrados y activos |
 | Despliegue | Vercel (frontend) y Render (backend) |
-| Automatización | GitHub Actions: actualización semanal de precios ([workflow](.github/workflows/precios-semanales.yml)) |
+| Automatización | GitHub Actions: pruebas en cada push ([pruebas.yml](.github/workflows/pruebas.yml)), actualización semanal de precios ([precios-semanales.yml](.github/workflows/precios-semanales.yml)) y backend despierto en horario laboral ([mantener-activo.yml](.github/workflows/mantener-activo.yml)) |
 
 ### Estructura del repositorio
 
@@ -56,8 +56,9 @@ backend/
     api/               Endpoints HTTP, un archivo por tema (sesion, usuarios, tarifas, proveedores, materiales,
                        mantenimiento, paneles, cotizaciones, pagos, obras, portafolio); autenticacion.py y comun.py compartidos
     dominio/           Reglas puras: calculo.py (motor del valor de la obra), reglas.py (pagos y avance), validadores.py
-    servicios/         Casos de uso: pagos_obra.py + repositorios.py (patrón Repository), cotizador.py, precios.py y
-                       scraper.py (tiendas), combustibles.py (CNE), reportes.py y analisis.py, resumen.py (IA), vigencia.py
+    servicios/         Casos de uso: pagos_obra.py + repositorios.py (patrón Repository), cotizador.py, precios.py,
+                       scraper.py y catalogo_mapeo.py (tiendas y fichas del catálogo base), combustibles.py (CNE),
+                       reportes.py y analisis.py, resumen.py (IA), vigencia.py; certs/ guarda el certificado que exige una tienda
     seguridad/         permisos.py (Operador), limites.py (peticiones por IP), auditoria.py (quién cambió qué)
     migrations/        Migraciones (nunca editar una ya aplicada: crear una nueva)
     management/commands/  Comandos: cargar_materiales, actualizar_precios_mercado, mapear_catalogo, respaldar_bd,
@@ -161,6 +162,7 @@ Crea `frontend/.env.local` a partir de [`frontend/.env.example`](frontend/.env.e
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | El mismo cliente OAuth de Google del backend |
 | `BACKEND_URL` | URL del backend; en local `http://127.0.0.1:8000` |
 | `PROXY_SECRET` | La misma clave que en el backend (opcional en local) |
+| `NEXT_PUBLIC_GA_ID` | ID de Google Analytics (opcional). Solo se carga si el visitante acepta las cookies de medición |
 
 ```powershell
 npm run dev
@@ -180,7 +182,7 @@ La aplicación queda en `http://localhost:3000/`. El panel interno está en `/da
 ## Despliegue
 
 - **Backend en Render:** ejecuta `python manage.py migrate` en cada despliegue y define las variables de entorno del paso 3 (con `DJANGO_DEBUG=0` y una `DJANGO_SECRET_KEY` propia).
-- **Frontend en Vercel:** define `BACKEND_URL` con la URL pública del backend y `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
+- **Frontend en Vercel:** define `BACKEND_URL` con la URL pública del backend, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` y `PROXY_SECRET` (el mismo de Render).
 - **Precios semanales:** el workflow de GitHub necesita los secretos `API_URL` (URL del backend) y `CRON_TOKEN` (el mismo de Render).
 
 ## Seguridad
