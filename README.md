@@ -52,7 +52,7 @@ backend/
   config/              Configuración de Django (settings, urls)
   core/
     models.py          Modelos de la base de datos
-    schemas.py         Validación de entrada y salida
+    schemas/           Validación de entrada y salida, un archivo por tema (igual que api/)
     api/               Endpoints HTTP, un archivo por tema (sesion, usuarios, tarifas, proveedores, materiales,
                        mantenimiento, paneles, cotizaciones, pagos, obras, portafolio); autenticacion.py y comun.py compartidos
     dominio/           Reglas puras: calculo.py (motor del valor de la obra), reglas.py (pagos y avance), validadores.py

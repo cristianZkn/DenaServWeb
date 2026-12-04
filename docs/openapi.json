@@ -4291,6 +4291,7 @@
   "components": {
     "schemas": {
       "TokenSchema": {
+        "description": "Respuesta del login: el token de sesión y el usuario.",
         "properties": {
           "token": {
             "title": "Token",
@@ -4357,6 +4358,7 @@
         "type": "object"
       },
       "MessageSchema": {
+        "description": "Respuesta simple con un mensaje para el usuario (errores y confirmaciones).",
         "properties": {
           "message": {
             "title": "Message",
@@ -4370,6 +4372,7 @@
         "type": "object"
       },
       "GoogleAuthInSchema": {
+        "description": "Lo que manda el login: el ID token de Google (o, solo en desarrollo, el correo).",
         "properties": {
           "credential": {
             "anyOf": [
@@ -4511,6 +4514,7 @@
         "type": "object"
       },
       "UsuarioInSchema": {
+        "description": "Alta o edición de un usuario: valida RUN, nombre, correo y rol.",
         "properties": {
           "rut": {
             "title": "Rut",
@@ -4599,6 +4603,7 @@
         "type": "object"
       },
       "TarifaSchema": {
+        "description": "Una tarifa con su valor vigente, el de fábrica y si la empresa la cambió.",
         "properties": {
           "clave": {
             "title": "Clave",
@@ -4647,6 +4652,7 @@
         "type": "object"
       },
       "TarifaInSchema": {
+        "description": "Nuevo valor de una tarifa (o de un precio por litro de combustible).",
         "properties": {
           "valor": {
             "maximum": 1000000000,
@@ -4723,6 +4729,7 @@
         "type": "object"
       },
       "ProveedorInSchema": {
+        "description": "Alta o edición de un proveedor: valida RUT, razón social y contacto.",
         "properties": {
           "rut_empresa": {
             "title": "Rut Empresa",
@@ -5074,6 +5081,7 @@
         "type": "object"
       },
       "CatalogoTipoInSchema": {
+        "description": "Alta o edición de un material. Con `fuente_url`, el precio y las medidas se leen de la ficha de la tienda.",
         "properties": {
           "categoria": {
             "maxLength": 50,
@@ -5181,6 +5189,7 @@
         "type": "object"
       },
       "ProgresoObraSchema": {
+        "description": "Avance de una obra en ejecución (barra del gráfico de avance).",
         "properties": {
           "id": {
             "title": "Id",
@@ -5209,6 +5218,7 @@
         "type": "object"
       },
       "EstadisticasSchema": {
+        "description": "Proyectos por estado y los 4 trimestres del gráfico.",
         "properties": {
           "cotizados": {
             "title": "Cotizados",
@@ -5240,6 +5250,7 @@
         "type": "object"
       },
       "TrimestreSchema": {
+        "description": "Cifras de un trimestre: proyectos cotizados, terminados y ganancia.",
         "properties": {
           "clave": {
             "title": "Clave",
@@ -5283,6 +5294,7 @@
         "type": "object"
       },
       "CotizacionSchema": {
+        "description": "Una cotización con sus montos y datos del cálculo (listado y respuesta al crear).",
         "properties": {
           "id": {
             "title": "Id",
@@ -5585,6 +5597,7 @@
         "type": "object"
       },
       "CotizacionInSchema": {
+        "description": "Datos del cotizador para crear una cotización. Los montos los calcula el backend (nunca se aceptan del navegador).",
         "properties": {
           "cliente_nombre": {
             "title": "Cliente Nombre",
@@ -5650,31 +5663,6 @@
               }
             ],
             "title": "Revestimiento Id"
-          },
-          "costo_materiales": {
-            "default": 0.0,
-            "title": "Costo Materiales",
-            "type": "number"
-          },
-          "costo_mano_obra": {
-            "default": 0.0,
-            "title": "Costo Mano Obra",
-            "type": "number"
-          },
-          "costo_flete": {
-            "default": 0.0,
-            "title": "Costo Flete",
-            "type": "number"
-          },
-          "costo_total": {
-            "default": 0.0,
-            "title": "Costo Total",
-            "type": "number"
-          },
-          "estado": {
-            "default": "BORRADOR",
-            "title": "Estado",
-            "type": "string"
           },
           "ganancia_m2": {
             "anyOf": [
@@ -5837,6 +5825,7 @@
         "type": "object"
       },
       "MaterialAdicionalInSchema": {
+        "description": "Un material que el usuario agregó a la lista, con su cantidad.",
         "properties": {
           "catalogo_id": {
             "title": "Catalogo Id",
@@ -5909,6 +5898,7 @@
         "type": "object"
       },
       "CalculoInSchema": {
+        "description": "Datos para calcular el valor de un proyecto sin guardarlo (vista previa del cotizador).",
         "properties": {
           "superficie_m2": {
             "title": "Superficie M2",
@@ -6082,6 +6072,7 @@
         "type": "object"
       },
       "CotizacionDetalladaSchema": {
+        "description": "Ficha completa del panel: la cotización con sus hitos, materiales y obra.",
         "properties": {
           "id": {
             "title": "Id",
@@ -6423,6 +6414,7 @@
         "type": "object"
       },
       "HitoPagoSchema": {
+        "description": "Un hito de pago (40/30/30) con su libro de abonos, para el panel.",
         "properties": {
           "id": {
             "title": "Id",
@@ -6619,6 +6611,7 @@
         "type": "object"
       },
       "CotizacionEditSchema": {
+        "description": "Edición de una cotización ya emitida. Solo se envían los campos que cambian; `motivo` es obligatorio si cambia el monto.",
         "properties": {
           "cliente_nombre": {
             "anyOf": [
@@ -6875,6 +6868,7 @@
         "type": "object"
       },
       "NivelacionInSchema": {
+        "description": "Nivelación del terreno tras la visita: espesor del estabilizado y quién pone el árido.",
         "properties": {
           "espesor_cm": {
             "title": "Espesor Cm",
@@ -6909,6 +6903,7 @@
         "type": "object"
       },
       "CambioCotizacionSchema": {
+        "description": "Un reajuste del monto en el historial de la cotización.",
         "properties": {
           "id": {
             "title": "Id",
@@ -6948,7 +6943,7 @@
         "type": "object"
       },
       "CotizacionPublicaSchema": {
-        "description": "Lo que ve el cliente: resumen general del proyecto. No incluye materiales ni el desglose de costos de la empresa.",
+        "description": "Lo que ve el cliente: resumen general del proyecto. No incluye materiales ni el desglose de costos de la empresa,\nni datos internos (usuario, ganancia, ajustes, observaciones de obra).",
         "properties": {
           "id": {
             "title": "Id",
@@ -7103,6 +7098,7 @@
         "type": "object"
       },
       "DetalleCotizacionInsumoInSchema": {
+        "description": "Una línea de material agregada a una cotización.",
         "properties": {
           "catalogo_tipo_id": {
             "title": "Catalogo Tipo Id",
@@ -7131,6 +7127,7 @@
         "type": "object"
       },
       "RegistroPagoInSchema": {
+        "description": "Un abono nuevo: monto pagado ahora, método, fecha, nota y comprobante opcional.",
         "properties": {
           "monto": {
             "exclusiveMinimum": 0,
@@ -7205,6 +7202,7 @@
         "type": "object"
       },
       "ComprobanteInSchema": {
+        "description": "Comprobante nuevo para un abono ya registrado.",
         "properties": {
           "comprobante": {
             "title": "Comprobante",
@@ -7298,6 +7296,7 @@
         "type": "object"
       },
       "GananciasSchema": {
+        "description": "Neto cobrado vs costo presupuestado de un proyecto, y el avance que permiten sus pagos.",
         "properties": {
           "neto_cobrado": {
             "title": "Neto Cobrado",
@@ -7336,6 +7335,7 @@
         "type": "object"
       },
       "ObraEjecucionInSchema": {
+        "description": "Corrección del avance u observaciones de la obra.",
         "properties": {
           "porcentaje_avance_real": {
             "default": 0.0,
@@ -7420,6 +7420,7 @@
         "type": "object"
       },
       "BitacoraInSchema": {
+        "description": "Registro de avance nuevo: porcentaje, comentario y hasta 2 fotos (el resto se agrega después).",
         "properties": {
           "porcentaje": {
             "maximum": 100,
@@ -7451,6 +7452,7 @@
         "type": "object"
       },
       "BitacoraFotosInSchema": {
+        "description": "Fotos que se agregan a un registro ya hecho (de a 2 por petición).",
         "properties": {
           "agregar_imagenes": {
             "items": {
@@ -7468,6 +7470,7 @@
         "type": "object"
       },
       "ContratoInSchema": {
+        "description": "PDF del contrato notarial.",
         "properties": {
           "nombre_archivo": {
             "default": "contrato.pdf",
@@ -7486,6 +7489,7 @@
         "type": "object"
       },
       "PortafolioProyectoSchema": {
+        "description": "Una obra del portafolio con sus fotos y el enlace de WhatsApp para consultar por ella.",
         "properties": {
           "id": {
             "title": "Id",
@@ -7599,6 +7603,7 @@
         "type": "object"
       },
       "PortafolioProyectoInSchema": {
+        "description": "Obra nueva del portafolio con sus fotos.",
         "properties": {
           "titulo": {
             "maxLength": 150,
@@ -7678,6 +7683,7 @@
         "type": "object"
       },
       "PortafolioProyectoUpdateSchema": {
+        "description": "Cambios a una obra: solo se envían los campos que cambian, más las fotos que se agregan o quitan.",
         "properties": {
           "titulo": {
             "anyOf": [
@@ -7764,6 +7770,7 @@
         "type": "object"
       },
       "CasaCatalogoSchema": {
+        "description": "Una casa del catálogo con sus características y fotos.",
         "properties": {
           "id": {
             "title": "Id",
@@ -7843,6 +7850,7 @@
         "type": "object"
       },
       "CasaCatalogoInSchema": {
+        "description": "Casa nueva del catálogo con sus fotos.",
         "properties": {
           "nombre": {
             "title": "Nombre",
@@ -7925,6 +7933,7 @@
         "type": "object"
       },
       "CasaCatalogoUpdateSchema": {
+        "description": "Cambios a una casa: solo se envían los campos que cambian, más las fotos que se agregan o quitan.",
         "properties": {
           "nombre": {
             "anyOf": [

@@ -1,3 +1,6 @@
+"""Tablas de la base de datos. Cada modelo indica su tabla real en Meta.db_table.
+
+Orden: usuarios, proveedores y materiales; cotización y sus partes; pagos; obra; portafolio; tarifas, permisos y auditoría."""
 import uuid
 from datetime import date, timedelta
 
@@ -7,8 +10,8 @@ from django.utils import timezone
 from .dominio.reglas import DIAS_VIGENCIA_COTIZACION
 
 
-# 1. usuario
 class Usuario(models.Model):
+    """Persona que entra al panel (con su cuenta de Google)."""
     rut = models.CharField(max_length=12, unique=True)
     nombre_completo = models.CharField(max_length=150)
     email = models.EmailField(max_length=150, unique=True)
@@ -28,8 +31,8 @@ class Usuario(models.Model):
         return f"{self.nombre_completo} ({self.email})"
 
 
-# 2. proveedor
 class Proveedor(models.Model):
+    """Empresa que vende materiales."""
     rut_empresa = models.CharField(max_length=12, unique=True)
     razon_social = models.CharField(max_length=150)
     contacto_nombre = models.CharField(max_length=100, null=True, blank=True)
@@ -46,8 +49,8 @@ class Proveedor(models.Model):
         return self.razon_social
 
 
-# 3. catalogo_tipo (Fusiona todos los "tipos")
 class CatalogoTipo(models.Model):
+    """Material o ítem del catálogo (revestimientos, bases, insumos…), con su precio y de dónde se lee."""
     categoria = models.CharField(max_length=50)  # Ej: 'REVESTIMIENTO', 'BASE_TERRENO', 'TABIQUERIA'
     nombre = models.CharField(max_length=150)
     descripcion = models.TextField(null=True, blank=True)
@@ -98,8 +101,8 @@ class CatalogoTipo(models.Model):
         return f"[{self.categoria}] {self.nombre}"
 
 
-# 4. cotizacion
 class Cotizacion(models.Model):
+    """Presupuesto de una casa o radier para un cliente. Guarda los parámetros con que se calculó para poder reajustarlo."""
     codigo_cotizacion = models.CharField(max_length=50, unique=True)
     # Llave aleatoria de la ficha pública del cliente (el folio es visible y adivinable, esta no).
     token_publico = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
@@ -129,7 +132,6 @@ class Cotizacion(models.Model):
     costo_total = models.DecimalField(max_digits=18, decimal_places=2, default=0.00)
     estado = models.CharField(max_length=50, default='BORRADOR')  # 'BORRADOR', 'ACEPTADA', 'FINALIZADA'
     tipo_proyecto = models.CharField(max_length=20, default='CASA')  # 'CASA' | 'SOLO_RADIER'
-    # Relleno de estabilizado: se define tras la visita al terreno ('' = aún sin visita).
     # Parámetros con los que se calculó el precio (permiten reajustarlo después de emitida la cotización).
     ganancia_m2 = models.DecimalField(max_digits=12, decimal_places=2, default=30000)
     m2_vigas_vista = models.DecimalField(max_digits=10, decimal_places=2, default=0)
@@ -137,6 +139,7 @@ class Cotizacion(models.Model):
     ajuste_monto = models.DecimalField(max_digits=18, decimal_places=2, default=0)  # ajuste manual al total (+/-)
     # IVA (%) vigente al emitirla: desglosa neto e IVA del total; cambiar la tarifa no altera las ya emitidas.
     iva_pct = models.DecimalField(max_digits=5, decimal_places=2, default=19)
+    # Relleno de estabilizado: se define tras la visita al terreno ('' = aún sin visita).
     nivelacion_modalidad = models.CharField(max_length=10, blank=True, default='')  # 'CLIENTE' | 'EMPRESA'
     nivelacion_m3 = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     costo_nivelacion = models.DecimalField(max_digits=18, decimal_places=2, default=0)
@@ -163,6 +166,7 @@ class Cotizacion(models.Model):
     )
 
     def save(self, *args, **kwargs):
+        # Al crearla le fija la fecha de vencimiento.
         if self._state.adding and self.vence_el is None:
             self.vence_el = self.fecha_creacion + timedelta(days=DIAS_VIGENCIA_COTIZACION)
         super().save(*args, **kwargs)
@@ -189,8 +193,8 @@ class Cotizacion(models.Model):
         return f"{self.codigo_cotizacion} - {self.cliente_nombre}"
 
 
-# 5. detalle_cotizacion_insumo
 class DetalleCotizacionInsumo(models.Model):
+    """Material de una cotización con su cantidad y costo."""
     cotizacion = models.ForeignKey(
         Cotizacion,
         on_delete=models.CASCADE,
@@ -220,8 +224,8 @@ class DetalleCotizacionInsumo(models.Model):
         return f"{self.cotizacion.codigo_cotizacion} - {self.catalogo_tipo.nombre} ({self.etapa_obra})"
 
 
-# 5b. mano_obra_linea: trabajadores de la obra. Una línea por cada monto distinto (pagos diferenciados)
 class ManoObraLinea(models.Model):
+    """Trabajadores de la obra: una línea por cada monto distinto que se paga."""
     cotizacion = models.ForeignKey(Cotizacion, on_delete=models.CASCADE, related_name='mano_obra')
     cantidad = models.PositiveSmallIntegerField(default=1)  # trabajadores que cobran este mismo monto
     cobro = models.DecimalField(max_digits=18, decimal_places=2)  # lo que cobra cada uno por toda la obra
@@ -231,8 +235,8 @@ class ManoObraLinea(models.Model):
         ordering = ['id']
 
 
-# 6. hito_pago
 class HitoPago(models.Model):
+    """Cuota del cronograma de pagos (anticipo, avance, entrega)."""
     cotizacion = models.ForeignKey(
         Cotizacion,
         on_delete=models.CASCADE,
@@ -265,8 +269,8 @@ class HitoPago(models.Model):
         return f"{self.cotizacion.codigo_cotizacion} - {self.fase} ({self.estado})"
 
 
-# 7. obra_ejecucion
 class ObraEjecucion(models.Model):
+    """Avance real de la obra una vez que el proyecto pasa a ejecución."""
     cotizacion = models.ForeignKey(
         Cotizacion,
         on_delete=models.CASCADE,
@@ -287,8 +291,8 @@ class ObraEjecucion(models.Model):
         return f"Obra {self.cotizacion.codigo_cotizacion} - Avance: {self.porcentaje_avance_real}%"
 
 
-# 8. portafolio_proyecto
 class PortafolioProyecto(models.Model):
+    """Obra que se muestra en el portafolio de la página pública."""
     titulo = models.CharField(max_length=150)
     descripcion = models.TextField(null=True, blank=True)
     ubicacion_comuna = models.CharField(max_length=100, null=True, blank=True)
@@ -313,8 +317,8 @@ class PortafolioProyecto(models.Model):
         return self.titulo
 
 
-# 8b. imágenes del portafolio (varias por proyecto, guardadas en la base: el disco de Render no es permanente)
 class PortafolioImagen(models.Model):
+    """Foto de una obra del portafolio. Se guarda en la base porque el disco de Render no es permanente."""
     proyecto = models.ForeignKey(PortafolioProyecto, on_delete=models.CASCADE, related_name='imagenes')
     contenido = models.BinaryField()
     tipo_mime = models.CharField(max_length=30, default='image/jpeg')
@@ -325,8 +329,8 @@ class PortafolioImagen(models.Model):
         ordering = ['orden', 'id']
 
 
-# 8b2. catálogo de casas prediseñadas que se muestra en la página pública (se edita desde el panel, en Portafolio)
 class CasaCatalogo(models.Model):
+    """Casa prediseñada del catálogo público (se edita desde el panel, en Portafolio)."""
     nombre = models.CharField(max_length=100)
     etiqueta = models.CharField(max_length=30, blank=True, default='')  # viñeta libre sobre la imagen: «Más consultado»…
     m2 = models.PositiveIntegerField(default=0)
@@ -348,6 +352,7 @@ class CasaCatalogo(models.Model):
 
 
 class CasaCatalogoImagen(models.Model):
+    """Foto de una casa del catálogo."""
     casa = models.ForeignKey(CasaCatalogo, on_delete=models.CASCADE, related_name='imagenes')
     contenido = models.BinaryField()
     tipo_mime = models.CharField(max_length=30, default='image/jpeg')
@@ -358,8 +363,8 @@ class CasaCatalogoImagen(models.Model):
         ordering = ['orden', 'id']
 
 
-# 8c. bitácora de avance: cada registro deja el % de obra alcanzado, un comentario y fotos opcionales
 class BitacoraAvance(models.Model):
+    """Registro de avance de la obra: % alcanzado, comentario y fotos opcionales."""
     cotizacion = models.ForeignKey(Cotizacion, on_delete=models.CASCADE, related_name='bitacoras')
     porcentaje = models.DecimalField(max_digits=5, decimal_places=2)
     comentario = models.TextField(max_length=1000)
@@ -373,6 +378,7 @@ class BitacoraAvance(models.Model):
 
 
 class BitacoraFoto(models.Model):
+    """Foto de un registro de la bitácora."""
     bitacora = models.ForeignKey(BitacoraAvance, on_delete=models.CASCADE, related_name='fotos')
     contenido = models.BinaryField()
     tipo_mime = models.CharField(max_length=30, default='image/jpeg')
@@ -382,8 +388,7 @@ class BitacoraFoto(models.Model):
         ordering = ['id']
 
 
-# detalle_registros: libro de pagos. Cada abono de un hito es una fila (monto, método, fecha, comprobante);
-# el monto abonado del hito es siempre la suma de sus filas.
+# Formas de pago que acepta el libro de pagos
 METODOS_PAGO = [
     ("EFECTIVO", "Efectivo"), ("TRANSFERENCIA", "Transferencia"), ("CHEQUE", "Cheque"),
     ("DEBITO", "Tarjeta de débito"), ("CREDITO", "Tarjeta de crédito"), ("OTRO", "Otro"),
@@ -391,6 +396,7 @@ METODOS_PAGO = [
 
 
 class DetalleRegistro(models.Model):
+    """Libro de pagos: cada abono a un hito es una fila. Lo abonado en el hito es siempre la suma de sus filas."""
     hito = models.ForeignKey(HitoPago, on_delete=models.CASCADE, related_name='registros')
     monto = models.DecimalField(max_digits=18, decimal_places=2)
     metodo = models.CharField(max_length=20, choices=METODOS_PAGO, default='OTRO')
@@ -409,8 +415,8 @@ class DetalleRegistro(models.Model):
         ordering = ['fecha', 'id']
 
 
-# Último precio del combustible leído de la CNE (tipos: 93, 95, 97, DIESEL)
 class PrecioCombustible(models.Model):
+    """Último precio del combustible leído de la CNE (93, 95, 97, DIESEL)."""
     tipo = models.CharField(max_length=10, unique=True)
     precio = models.DecimalField(max_digits=10, decimal_places=2)  # $ por litro
     zona = models.CharField(max_length=50, blank=True, default='')
@@ -422,9 +428,9 @@ class PrecioCombustible(models.Model):
         db_table = 'precio_combustible'
 
 
-# Traslados de una cotización: maestros, materiales y flete, cada uno con su combustible, sus días y el precio del litro
-# que regía al cotizar (queda fijo aunque el combustible cambie después).
 class TrasladoCotizacion(models.Model):
+    """Traslado de una cotización (maestros, materiales, flete…) con su combustible, días y el precio del litro al cotizar,
+    que queda fijo aunque el combustible cambie después."""
     cotizacion = models.ForeignKey(Cotizacion, on_delete=models.CASCADE, related_name='traslados')
     tipo = models.CharField(max_length=10)  # MAESTROS | MATERIALES | FLETE | CAMION | CEMENTO
     combustible = models.CharField(max_length=10)  # 93 | 95 | 97 | DIESEL ('' en CAMION)
@@ -437,8 +443,8 @@ class TrasladoCotizacion(models.Model):
         ordering = ['id']
 
 
-# Tarifas fijas del cálculo que la empresa cambió desde la web (las que no están aquí usan el valor de fábrica)
 class Tarifa(models.Model):
+    """Tarifa del cálculo que la empresa cambió desde la web. Las que no están aquí usan el valor de fábrica."""
     clave = models.CharField(max_length=50, unique=True)
     valor = models.DecimalField(max_digits=14, decimal_places=2)
     actualizado_en = models.DateTimeField(default=timezone.now)
@@ -449,8 +455,8 @@ class Tarifa(models.Model):
         constraints = [models.CheckConstraint(condition=models.Q(valor__gte=0), name='ck_tarifa_valor_no_negativo')]
 
 
-# Permisos del rol Operador que el Admin activa o desactiva (catálogo y valores por defecto en core/seguridad/permisos.py)
 class PermisoOperador(models.Model):
+    """Permiso del rol Operador que el Admin activa o desactiva (lista y valores por defecto en core/seguridad/permisos.py)."""
     clave = models.CharField(max_length=50, unique=True)
     permitido = models.BooleanField()
     actualizado_en = models.DateTimeField(default=timezone.now)
@@ -463,8 +469,8 @@ class PermisoOperador(models.Model):
         return f"{self.clave}: {'sí' if self.permitido else 'no'}"
 
 
-# Contrato notarial oficial (PDF opcional) del proyecto
 class ContratoNotarial(models.Model):
+    """PDF del contrato notarial del proyecto (opcional)."""
     cotizacion = models.OneToOneField(Cotizacion, on_delete=models.CASCADE, related_name='contrato_notarial')
     nombre_archivo = models.CharField(max_length=150, default='contrato.pdf')
     contenido = models.BinaryField()
@@ -474,8 +480,8 @@ class ContratoNotarial(models.Model):
         db_table = 'contrato_notarial'
 
 
-# 9. cambio_cotizacion: historial de reajustes del monto total
 class CambioCotizacion(models.Model):
+    """Historial de reajustes del total de una cotización."""
     cotizacion = models.ForeignKey(Cotizacion, on_delete=models.CASCADE, related_name='cambios')
     usuario = models.ForeignKey(Usuario, on_delete=models.PROTECT, related_name='cambios_cotizacion')
     fecha = models.DateTimeField(default=timezone.now)
@@ -488,8 +494,8 @@ class CambioCotizacion(models.Model):
         ordering = ['-fecha']
 
 
-# 10. registro_auditoria: quién creó, modificó o eliminó qué y cuándo (se llena solo, ver core/seguridad/auditoria.py)
 class RegistroAuditoria(models.Model):
+    """Quién creó, modificó o eliminó qué y cuándo. Se llena solo (ver core/seguridad/auditoria.py)."""
     usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, related_name='auditoria')
     usuario_nombre = models.CharField(max_length=150)  # copia: el registro se entiende aunque el usuario se elimine
     accion = models.CharField(max_length=10, choices=[
