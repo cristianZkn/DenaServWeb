@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import Icono from "@/components/Icono";
-import { useContador } from "@/components/Animaciones";
+import Icono from "@/components/ui/Icono";
+import { useContador } from "@/hooks/useContador";
 import { entero } from "@/components/graficos";
 
 export interface ConteoEstados { cotizados: number; en_ejecucion: number; terminados: number }

@@ -23,6 +23,7 @@ export type BarrasProps = {
   promedio?: boolean;
 };
 
+/** Gráfico de barras (verticales u horizontales, apiladas o lado a lado) con una o varias series. */
 export function Barras({ datos, claveX, series, formato, formatoEje = pesosCompacto, formatoX, orientacion = "vertical", apilado = false, promedio = false }: BarrasProps) {
   const montado = useMontadoGrafico();
   const sinMov = useSinMovimiento();

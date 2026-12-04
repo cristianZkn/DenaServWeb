@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import EncabezadoPagina from "@/components/EncabezadoPagina";
-import Insignia from "@/components/Insignia";
-import Icono, { type NombreIcono } from "@/components/Icono";
-import Paginador from "@/components/Paginador";
-import TablaResponsiva from "@/components/TablaResponsiva";
-import { FilasCargando } from "@/components/Cargando";
-import { ErrorLista, ZonaLista } from "@/components/ControlesLista";
+import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
+import Insignia from "@/components/ui/Insignia";
+import Icono, { type NombreIcono } from "@/components/ui/Icono";
+import Paginador from "@/components/ui/Paginador";
+import TablaResponsiva from "@/components/ui/TablaResponsiva";
+import { FilasCargando } from "@/components/ui/Cargando";
+import { ErrorLista, ZonaLista } from "@/components/ui/ControlesLista";
 import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
 

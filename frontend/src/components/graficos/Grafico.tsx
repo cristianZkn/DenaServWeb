@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { GraficoCargando, ReglaNivel } from "../Cargando";
+import { GraficoCargando, ReglaNivel } from "@/components/ui/Cargando";
 import { INK, INK2 } from "./comun";
 
 export type EstadoGrafico = "cargando" | "refrescando" | "listo" | "error" | "vacio";

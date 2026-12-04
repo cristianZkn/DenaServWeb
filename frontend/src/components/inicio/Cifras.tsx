@@ -1,9 +1,9 @@
 "use client";
 
 import { useId, useState } from "react";
-import { useContador } from "@/components/Animaciones";
+import { useContador } from "@/hooks/useContador";
 import { entero, pesos, porcentaje } from "@/components/graficos";
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 import type { Indicador } from "./datos";
 
 const formato = (i: Indicador, v: number) => (i.unidad === "$" ? pesos(v) : i.unidad === "%" ? porcentaje(v) : entero(v));

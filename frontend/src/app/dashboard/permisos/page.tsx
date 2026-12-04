@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Aviso, { useAviso } from "@/components/Aviso";
-import EncabezadoPagina from "@/components/EncabezadoPagina";
-import { FilasCargando } from "@/components/Cargando";
-import { BTN_PRIMARIO } from "@/components/ControlesLista";
-import Icono, { type NombreIcono } from "@/components/Icono";
-import Interruptor from "@/components/Interruptor";
+import Aviso, { useAviso } from "@/components/ui/Aviso";
+import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
+import { FilasCargando } from "@/components/ui/Cargando";
+import { BTN_PRIMARIO } from "@/components/ui/ControlesLista";
+import Icono, { type NombreIcono } from "@/components/ui/Icono";
+import Interruptor from "@/components/ui/Interruptor";
 
 /** Un permiso del Operador tal como lo entrega GET /api/permisos/operador/. */
 interface Permiso {

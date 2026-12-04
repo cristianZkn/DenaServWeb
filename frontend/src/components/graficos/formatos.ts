@@ -17,6 +17,7 @@ export function pesosCompacto(n: number) {
 /** Porcentaje: 12.34 -> "12,3 %". */
 export const porcentaje = (n: number) => `${dec(n)} %`;
 
+/** Entero con separador de miles: 12345 -> "12.345". */
 export const entero = (n: number) => `${n < 0 ? "-" : ""}${miles(n)}`;
 
 /** "2026-01" -> "ene 26". Valores que no calzan se devuelven tal cual. */

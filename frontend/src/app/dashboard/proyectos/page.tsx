@@ -1,26 +1,27 @@
 "use client";
 
-import Icono from "@/components/Icono";
-import EncabezadoPagina from "@/components/EncabezadoPagina";
-import { useDialogo } from "@/components/ConfirmDialog";
+import Icono from "@/components/ui/Icono";
+import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
+import { useDialogo } from "@/components/ui/ConfirmDialog";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Insignia from "@/components/Insignia";
+import Insignia from "@/components/ui/Insignia";
 import { diasParaVencer, textoVence, POCOS_DIAS } from "@/lib/vigencia";
-import Paginador from "@/components/Paginador";
-import TablaResponsiva from "@/components/TablaResponsiva";
-import FiltroPeriodo from "@/components/FiltroPeriodo";
-import { FilasCargando } from "@/components/Cargando";
-import { BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, FiltroSegmentado } from "@/components/ControlesLista";
-import { ZonaLista } from "@/components/ControlesLista";
+import Paginador from "@/components/ui/Paginador";
+import TablaResponsiva from "@/components/ui/TablaResponsiva";
+import FiltroPeriodo from "@/components/ui/FiltroPeriodo";
+import { FilasCargando } from "@/components/ui/Cargando";
+import { BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, FiltroSegmentado } from "@/components/ui/ControlesLista";
+import { ZonaLista } from "@/components/ui/ControlesLista";
 import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
 import { useCierreConEsc } from "@/hooks/useCierreConEsc";
 import { parsePeriodo, periodoActual, serializarPeriodo, toRango } from "@/lib/periodo";
 import { ESTADOS_PROYECTO, etiquetaEstado } from "@/lib/estados";
-import PagoModal, { COLOR_ESTADO, ETIQUETA_ESTADO, NOMBRE_HITO, clp, textoBotonPago, type HitoPago } from "@/components/PagoModal";
+import PagoModal from "@/components/proyecto/PagoModal";
+import { COLOR_ESTADO, ETIQUETA_ESTADO, NOMBRE_HITO, clp, textoBotonPago, type HitoPago } from "@/lib/pagos";
 
 interface CatalogoTipo {
   id: number;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useDialogo } from "@/components/ConfirmDialog";
+import { useDialogo } from "@/components/ui/ConfirmDialog";
 import { usePermiso } from "@/lib/rol";
 
 const JSON_HDR = { "Content-Type": "application/json" };

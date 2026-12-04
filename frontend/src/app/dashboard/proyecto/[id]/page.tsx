@@ -1,31 +1,32 @@
 "use client";
 
-import Icono from "@/components/Icono";
-import { useDialogo } from "@/components/ConfirmDialog";
+import Icono from "@/components/ui/Icono";
+import { useDialogo } from "@/components/ui/ConfirmDialog";
 import { urlSegura } from "@/lib/url";
 import { usePermiso } from "@/lib/rol";
 
 import { Suspense, use, useCallback, useEffect, useRef, useState } from "react";
-import Paginador from "@/components/Paginador";
+import Paginador from "@/components/ui/Paginador";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { erroresDatosCliente, formatearRut, formatearTelefono } from "@/lib/validar";
-import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
-import TarifasCotizacion from "@/components/TarifasCotizacion";
+import ErrorCampo, { useErrores } from "@/components/ui/ErrorCampo";
+import TarifasCotizacion from "@/components/proyecto/TarifasCotizacion";
 import { AJUSTE_DIAS_RADIER, AJUSTE_MANO_OBRA, AJUSTE_RENDIMIENTO, AJUSTE_VIGAS, errorAjuste, tarifasPersonalizadas, valoresDesde, type AjusteTarifa } from "@/lib/tarifas";
-import ContratoNotarial from "@/components/ContratoNotarial";
+import ContratoNotarial from "@/components/proyecto/ContratoNotarial";
 import { bajarContrato, unirContrato } from "@/lib/contrato";
-import BitacoraAvance, { type RegistroBitacora } from "@/components/BitacoraAvance";
+import BitacoraAvance, { type RegistroBitacora } from "@/components/proyecto/BitacoraAvance";
 import { etiquetaEstado } from "@/lib/estados";
 import { fotoPrivadaADataUrl } from "@/lib/imagenes";
-import PagoModal, { ETIQUETA_ESTADO, textoBotonPago, type HitoPago } from "@/components/PagoModal";
+import PagoModal from "@/components/proyecto/PagoModal";
+import { ETIQUETA_ESTADO, textoBotonPago, type HitoPago } from "@/lib/pagos";
 import type { FichaData } from "@/app/cotizacion/[uuid]/FichaPdf";
-import EncabezadoPagina from "@/components/EncabezadoPagina";
-import Insignia from "@/components/Insignia";
+import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
+import Insignia from "@/components/ui/Insignia";
 import { diasParaVencer, textoVence, POCOS_DIAS } from "@/lib/vigencia";
-import TablaResponsiva, { type Columna } from "@/components/TablaResponsiva";
+import TablaResponsiva, { type Columna } from "@/components/ui/TablaResponsiva";
 import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
-import { FilasCargando, ReglaNivel } from "@/components/Cargando";
+import { FilasCargando, ReglaNivel } from "@/components/ui/Cargando";
 
 const JSON_HDR = { "Content-Type": "application/json" };
 

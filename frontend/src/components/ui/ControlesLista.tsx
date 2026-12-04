@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ReglaNivel } from "@/components/Cargando";
-import Icono from "@/components/Icono";
+import { ReglaNivel } from "@/components/ui/Cargando";
+import Icono from "@/components/ui/Icono";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
 
 /** Búsqueda de texto guardada en la URL (`q`) con 300 ms de espera; reinicia la página. */

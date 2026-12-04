@@ -1,6 +1,6 @@
 "use client";
 
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ETIQUETAS } from "@/lib/empresa";
 
@@ -17,11 +17,11 @@ export interface Obra {
   whatsapp_url: string | null;
 }
 
-export const FOTO_POR_DEFECTO = "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&q=80&w=800";
-export const fotosDe = (o: Obra) => (o.imagenes?.length ? o.imagenes : [o.imagen_url || FOTO_POR_DEFECTO]);
+const FOTO_POR_DEFECTO = "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&q=80&w=800";
+const fotosDe = (o: Obra) => (o.imagenes?.length ? o.imagenes : [o.imagen_url || FOTO_POR_DEFECTO]);
 
 /** Viñeta ("Nuevo", "Destacado"…) que va sobre la foto. */
-export function Vineta({ etiqueta }: { etiqueta?: string }) {
+function Vineta({ etiqueta }: { etiqueta?: string }) {
   const e = etiqueta ? ETIQUETAS[etiqueta] : null;
   if (!e) return null;
   return <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-black tracking-wide shadow-md ${e.clase}`}>{e.texto}</span>;

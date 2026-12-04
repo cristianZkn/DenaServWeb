@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** Opciones de la ventana: `peligro` pinta el botón en rojo (eliminar); `soloAviso` muestra únicamente «Entendido». */
-export interface OpcionesDialogo {
+interface OpcionesDialogo {
   titulo: string;
   mensaje?: string;
   textoConfirmar?: string;

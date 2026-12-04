@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import ValidacionVisual from "@/components/ValidacionVisual";
-import BannerCookies from "@/components/BannerCookies";
+import ValidacionVisual from "@/components/ui/ValidacionVisual";
+import BannerCookies from "@/components/ui/BannerCookies";
 
 export const metadata: Metadata = {
   title: "DENASERV WEB",

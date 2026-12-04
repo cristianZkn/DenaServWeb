@@ -1,4 +1,4 @@
-import { FilasCargando, ReglaNivel } from "@/components/Cargando";
+import { FilasCargando, ReglaNivel } from "@/components/ui/Cargando";
 
 export default function Cargando() {
   return (

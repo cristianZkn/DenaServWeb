@@ -14,6 +14,7 @@ export function useMediaQuery(q: string) {
 
 /** true bajo 640px: los llamadores cambian Barras a horizontal. */
 export const useMovil = () => useMediaQuery("(max-width: 639px)");
+/** true si la persona pidió reducir las animaciones en su sistema. */
 export const useSinMovimiento = () => useMediaQuery("(prefers-reduced-motion: reduce)");
 
 /** Ancho del contenedor en px (0 hasta medir). */

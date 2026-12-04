@@ -1,6 +1,6 @@
 "use client";
 
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 import { useEffect, useRef, useState } from "react";
 
 /** Aviso de éxito que se muestra unos segundos («Usuario registrado correctamente.») y luego se oculta solo. */
@@ -16,6 +16,7 @@ export function useAviso(ms = 6000) {
   return { texto, mostrar };
 }
 
+/** Franja verde con el mensaje de `useAviso` (no muestra nada si está vacío). */
 export default function Aviso({ texto }: { texto: string }) {
   if (!texto) return null;
   return (

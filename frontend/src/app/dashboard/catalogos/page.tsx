@@ -1,19 +1,19 @@
 "use client";
 
-import { useDialogo } from "@/components/ConfirmDialog";
-import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
+import { useDialogo } from "@/components/ui/ConfirmDialog";
+import ErrorCampo, { useErrores } from "@/components/ui/ErrorCampo";
 import { urlSegura } from "@/lib/url";
 import { usePermiso } from "@/lib/rol";
 import { CATEGORIAS } from "@/lib/categorias";
-import Paginador from "@/components/Paginador";
-import EncabezadoPagina from "@/components/EncabezadoPagina";
-import Insignia from "@/components/Insignia";
-import Icono, { type NombreIcono } from "@/components/Icono";
+import Paginador from "@/components/ui/Paginador";
+import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
+import Insignia from "@/components/ui/Insignia";
+import Icono, { type NombreIcono } from "@/components/ui/Icono";
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import TablaResponsiva from "@/components/TablaResponsiva";
-import { FilasCargando } from "@/components/Cargando";
-import { BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, FiltroSegmentado, ZonaLista } from "@/components/ControlesLista";
+import TablaResponsiva from "@/components/ui/TablaResponsiva";
+import { FilasCargando } from "@/components/ui/Cargando";
+import { BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, FiltroSegmentado, ZonaLista } from "@/components/ui/ControlesLista";
 import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
 

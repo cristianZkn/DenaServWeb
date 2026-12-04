@@ -1,6 +1,6 @@
 "use client";
 
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 import { reducirImagen } from "@/lib/imagenes";
 
 /** Selector de fotos para los formularios del portafolio: muestra las ya guardadas y las nuevas, con botón para quitar cada una.
@@ -18,8 +18,8 @@ export default function SelectorFotos({ existentes, nuevas, max, onAgregar, onQu
     try {
       onAgregar(await Promise.all(archivos.map(reducirImagen)));
       onError("");
-    } catch (err: any) {
-      onError(err.message || "No se pudo leer la imagen.");
+    } catch (err) {
+      onError((err as Error).message || "No se pudo leer la imagen.");
     }
   };
 

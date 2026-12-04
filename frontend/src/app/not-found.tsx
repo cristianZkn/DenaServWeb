@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 
 export const metadata: Metadata = { title: "Página no encontrada | DenaServ" };
 

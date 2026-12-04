@@ -1,6 +1,6 @@
 "use client";
 
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 import { useEffect, useState, use } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";

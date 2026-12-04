@@ -1,9 +1,9 @@
 "use client";
 
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 import { useCallback, useEffect, useState } from "react";
-import { useDialogo } from "@/components/ConfirmDialog";
-import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
+import { useDialogo } from "@/components/ui/ConfirmDialog";
+import ErrorCampo, { useErrores } from "@/components/ui/ErrorCampo";
 import { fotoPrivadaADataUrl, reducirImagen } from "@/lib/imagenes";
 import { usePermiso } from "@/lib/rol";
 
@@ -72,8 +72,8 @@ export default function BitacoraAvance({
       const listas = await Promise.all(archivos.map(reducirImagen));
       setFotos((prev) => [...prev, ...listas]);
       setError("");
-    } catch (err: any) {
-      setError(err.message || "No se pudo leer la imagen.");
+    } catch (err) {
+      setError((err as Error).message || "No se pudo leer la imagen.");
     }
   };
 

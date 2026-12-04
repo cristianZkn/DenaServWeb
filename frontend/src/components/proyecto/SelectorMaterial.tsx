@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 
 /** Material del catálogo tal como lo necesita el selector. `precio_neto` ya trae el descuento del proveedor. */
-export interface MaterialCatalogo {
+interface MaterialCatalogo {
   id: number;
   categoria: string;
   nombre: string;

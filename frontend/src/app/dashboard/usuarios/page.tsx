@@ -1,16 +1,16 @@
 "use client";
 
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 import { Suspense, useCallback, useEffect, useState } from "react";
-import Aviso, { useAviso } from "@/components/Aviso";
-import { useDialogo } from "@/components/ConfirmDialog";
-import EncabezadoPagina from "@/components/EncabezadoPagina";
-import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
-import Insignia from "@/components/Insignia";
-import Interruptor from "@/components/Interruptor";
-import Paginador from "@/components/Paginador";
-import { FilasCargando } from "@/components/Cargando";
-import { BTN_PELIGRO, BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, ZonaLista } from "@/components/ControlesLista";
+import Aviso, { useAviso } from "@/components/ui/Aviso";
+import { useDialogo } from "@/components/ui/ConfirmDialog";
+import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
+import ErrorCampo, { useErrores } from "@/components/ui/ErrorCampo";
+import Insignia from "@/components/ui/Insignia";
+import Interruptor from "@/components/ui/Interruptor";
+import Paginador from "@/components/ui/Paginador";
+import { FilasCargando } from "@/components/ui/Cargando";
+import { BTN_PELIGRO, BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, ZonaLista } from "@/components/ui/ControlesLista";
 import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
 import { errorCorreo, errorRut, formatearRut } from "@/lib/validar";

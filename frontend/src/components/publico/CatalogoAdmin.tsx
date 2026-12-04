@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useDialogo } from "@/components/ConfirmDialog";
-import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
-import SelectorFotos from "@/components/SelectorFotos";
+import { useDialogo } from "@/components/ui/ConfirmDialog";
+import ErrorCampo, { useErrores } from "@/components/ui/ErrorCampo";
+import SelectorFotos from "@/components/ui/SelectorFotos";
 import { MODELOS } from "@/lib/catalogo";
 import { usePermiso } from "@/lib/rol";
 import { useCierreConEsc } from "@/hooks/useCierreConEsc";
@@ -12,7 +12,7 @@ const JSON_HDR = { "Content-Type": "application/json" };
 const MAX_FOTOS = 10;
 const MAX_INCLUYE = 8;
 
-export interface CasaAdmin {
+interface CasaAdmin {
   id: number;
   nombre: string;
   etiqueta: string;

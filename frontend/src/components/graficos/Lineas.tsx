@@ -19,6 +19,7 @@ export type LineasProps = {
   promedio?: boolean;
 };
 
+/** Gráfico de líneas o áreas en el tiempo, con una o varias series. */
 export function Lineas({ datos, claveX, series, formato, formatoEje = pesosCompacto, formatoX, area = false, promedio = false }: LineasProps) {
   const montado = useMontadoGrafico();
   const sinMov = useSinMovimiento();

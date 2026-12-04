@@ -1,6 +1,6 @@
 "use client";
 
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 import { useEffect, useRef, useState } from "react";
 import { getApiUrl } from "@/lib/api";
 

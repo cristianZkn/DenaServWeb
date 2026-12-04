@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 
 const COOKIE = "denaserv_cookies";
 const GA_ID = process.env.NEXT_PUBLIC_GA_ID || "";

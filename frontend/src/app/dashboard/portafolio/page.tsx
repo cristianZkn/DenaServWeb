@@ -1,14 +1,14 @@
 "use client";
 
-import Icono from "@/components/Icono";
-import EncabezadoPagina from "@/components/EncabezadoPagina";
-import Insignia from "@/components/Insignia";
-import { useDialogo } from "@/components/ConfirmDialog";
-import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
-import CatalogoAdmin from "@/components/CatalogoAdmin";
+import Icono from "@/components/ui/Icono";
+import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
+import Insignia from "@/components/ui/Insignia";
+import { useDialogo } from "@/components/ui/ConfirmDialog";
+import ErrorCampo, { useErrores } from "@/components/ui/ErrorCampo";
+import CatalogoAdmin from "@/components/publico/CatalogoAdmin";
 import { usePermiso } from "@/lib/rol";
 import { useCierreConEsc } from "@/hooks/useCierreConEsc";
-import SelectorFotos from "@/components/SelectorFotos";
+import SelectorFotos from "@/components/ui/SelectorFotos";
 import { ETIQUETAS } from "@/lib/empresa";
 
 import { useCallback, useEffect, useState } from "react";

@@ -2,12 +2,12 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import EncabezadoPagina from "@/components/EncabezadoPagina";
-import FiltroPeriodo from "@/components/FiltroPeriodo";
-import Paginador from "@/components/Paginador";
-import TablaResponsiva from "@/components/TablaResponsiva";
-import { FilasCargando } from "@/components/Cargando";
-import { BTN_PRIMARIO, BTN_SECUNDARIO, ErrorLista } from "@/components/ControlesLista";
+import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
+import FiltroPeriodo from "@/components/ui/FiltroPeriodo";
+import Paginador from "@/components/ui/Paginador";
+import TablaResponsiva from "@/components/ui/TablaResponsiva";
+import { FilasCargando } from "@/components/ui/Cargando";
+import { BTN_PRIMARIO, BTN_SECUNDARIO, ErrorLista } from "@/components/ui/ControlesLista";
 import { useCarga } from "@/components/inicio/datos";
 import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { parsePeriodo, toRango } from "@/lib/periodo";

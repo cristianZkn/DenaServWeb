@@ -1,4 +1,4 @@
-import Icono, { type NombreIcono } from "@/components/Icono";
+import Icono, { type NombreIcono } from "@/components/ui/Icono";
 
 /**
  * Encabezado común de las pantallas del panel: tarjeta verde (como el menú lateral) con título, descripción,

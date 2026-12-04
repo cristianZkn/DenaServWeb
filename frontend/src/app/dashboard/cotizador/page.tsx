@@ -12,14 +12,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { erroresDatosCliente, formatearRut, formatearTelefono } from "@/lib/validar";
-import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
-import TarifasCotizacion from "@/components/TarifasCotizacion";
+import ErrorCampo, { useErrores } from "@/components/ui/ErrorCampo";
+import TarifasCotizacion from "@/components/proyecto/TarifasCotizacion";
 import { AJUSTE_DIAS_RADIER, AJUSTE_GANANCIA, AJUSTE_MANO_OBRA, AJUSTE_RENDIMIENTO, AJUSTE_VIGAS, errorAjuste, tarifasPersonalizadas } from "@/lib/tarifas";
-import SelectorMaterial, { unidadDe } from "@/components/SelectorMaterial";
+import SelectorMaterial, { unidadDe } from "@/components/proyecto/SelectorMaterial";
 import { CATEGORIAS } from "@/lib/categorias";
-import EncabezadoPagina from "@/components/EncabezadoPagina";
-import Icono from "@/components/Icono";
-import { FilasCargando, ReglaNivel } from "@/components/Cargando";
+import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
+import Icono from "@/components/ui/Icono";
+import { FilasCargando, ReglaNivel } from "@/components/ui/Cargando";
 import { useCierreConEsc } from "@/hooks/useCierreConEsc";
 
 // ---------------------------------------------------------------- tipos

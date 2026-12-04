@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { BarraAvance } from "@/components/graficos";
-import Paginador from "@/components/Paginador";
-import TablaResponsiva from "@/components/TablaResponsiva";
-import { FilasCargando } from "@/components/Cargando";
-import { CampoBusqueda, ErrorLista, FiltroSegmentado } from "@/components/ControlesLista";
+import Paginador from "@/components/ui/Paginador";
+import TablaResponsiva from "@/components/ui/TablaResponsiva";
+import { FilasCargando } from "@/components/ui/Cargando";
+import { CampoBusqueda, ErrorLista, FiltroSegmentado } from "@/components/ui/ControlesLista";
 import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
 import { useCarga } from "./datos";

@@ -1,4 +1,4 @@
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 import type { Metadata } from "next";
 import Link from "next/link";
 

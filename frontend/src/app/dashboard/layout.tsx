@@ -1,13 +1,13 @@
 "use client";
 
-import Icono from "@/components/Icono";
+import Icono from "@/components/ui/Icono";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Archivo } from "next/font/google";
 import { PermisosContext, RolContext, type Permiso, type Rol } from "@/lib/rol";
 import { useCierreConEsc } from "@/hooks/useCierreConEsc";
-import Migas from "@/components/Migas";
+import Migas from "@/components/ui/Migas";
 
 // Fuente solo del panel (el sitio público conserva la suya), ancho normal.
 const archivo = Archivo({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap", variable: "--font-archivo" });

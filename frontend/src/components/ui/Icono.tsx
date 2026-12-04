@@ -36,6 +36,7 @@ const RUTAS = {
 
 export type NombreIcono = keyof typeof RUTAS;
 
+/** Ícono de línea por nombre; toma el color del texto que lo rodea. */
 export default function Icono({ nombre, className = "h-5 w-5" }: { nombre: NombreIcono; className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

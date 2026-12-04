@@ -1,12 +1,12 @@
 "use client";
 
-import Icono, { type NombreIcono } from "@/components/Icono";
+import Icono, { type NombreIcono } from "@/components/ui/Icono";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { TarjetaObra, VisorObra, type Obra } from "@/components/GaleriaObra";
-import Reveal, { Resaltado } from "@/components/Reveal";
-import Proceso from "@/components/Proceso";
-import CasaIlustrada from "@/components/CasaIlustrada";
+import { TarjetaObra, VisorObra, type Obra } from "@/components/publico/GaleriaObra";
+import Reveal, { Resaltado } from "@/components/publico/Reveal";
+import Proceso from "@/components/publico/Proceso";
+import CasaIlustrada from "@/components/publico/CasaIlustrada";
 import { MODELOS, type ModeloCasa } from "@/lib/catalogo";
 import { ETIQUETAS, REDES, WHATSAPP_GENERAL } from "@/lib/empresa";
 

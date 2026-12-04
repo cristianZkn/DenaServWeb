@@ -1,14 +1,14 @@
 "use client";
 
-import EncabezadoPagina from "@/components/EncabezadoPagina";
-import { useDialogo } from "@/components/ConfirmDialog";
-import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
-import Icono from "@/components/Icono";
-import Insignia from "@/components/Insignia";
-import { FilasCargando, ReglaNivel } from "@/components/Cargando";
+import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
+import { useDialogo } from "@/components/ui/ConfirmDialog";
+import ErrorCampo, { useErrores } from "@/components/ui/ErrorCampo";
+import Icono from "@/components/ui/Icono";
+import Insignia from "@/components/ui/Insignia";
+import { FilasCargando, ReglaNivel } from "@/components/ui/Cargando";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePermiso } from "@/lib/rol";
-import { FiltroSegmentado } from "@/components/ControlesLista";
+import { FiltroSegmentado } from "@/components/ui/ControlesLista";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
 
 const JSON_HDR = { "Content-Type": "application/json" };

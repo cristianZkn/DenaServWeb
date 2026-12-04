@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /** true cuando el elemento entra en pantalla por primera vez (se queda en true: la animación no se repite). */
-export function useVisible<T extends HTMLElement>(umbral = 0.15) {
+function useVisible<T extends HTMLElement>(umbral = 0.15) {
   const ref = useRef<T>(null);
   const [visible, setVisible] = useState(false);
   useEffect(() => {

@@ -3,10 +3,10 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import EncabezadoPagina from "@/components/EncabezadoPagina";
-import FiltroPeriodo from "@/components/FiltroPeriodo";
-import { BTN_PRIMARIO, ErrorLista, FiltroSegmentado } from "@/components/ControlesLista";
-import Icono from "@/components/Icono";
+import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
+import FiltroPeriodo from "@/components/ui/FiltroPeriodo";
+import { BTN_PRIMARIO, ErrorLista, FiltroSegmentado } from "@/components/ui/ControlesLista";
+import Icono from "@/components/ui/Icono";
 import { Barras, Dona, Grafico, entero, mesCorto, pesos, useMovil } from "@/components/graficos";
 import Avance from "@/components/inicio/Avance";
 import Cifras from "@/components/inicio/Cifras";
