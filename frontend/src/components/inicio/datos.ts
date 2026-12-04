@@ -45,6 +45,3 @@ export interface Analisis {
 
 /** Año del periodo (para /cotizaciones/estadisticas/?anio). */
 export const anioDe = (desde: string) => Number(desde.slice(0, 4));
-
-/** Une la consulta base con la de los filtros del gráfico; null si los filtros son inválidos. */
-export const conFiltros = (base: string, qs: string | null) => (qs === null ? null : qs ? `${base}${base.includes("?") ? "&" : "?"}${qs}` : base);

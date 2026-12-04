@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { useContador } from "@/components/Animaciones";
 import { entero, pesos, porcentaje } from "@/components/graficos";
+import Icono from "@/components/Icono";
 import type { Indicador } from "./datos";
 
 const formato = (i: Indicador, v: number) => (i.unidad === "$" ? pesos(v) : i.unidad === "%" ? porcentaje(v) : entero(v));
@@ -13,22 +14,27 @@ function Valor({ i, animar }: { i: Indicador; animar: boolean }) {
   return <>{formato(i, animar && i.unidad !== "%" ? v : i.valor)}</>;
 }
 
-/** Franja de cifras: una fila separada por reglas finas (tira con scroll-snap en móvil). «Cómo se calcula» abre un solo panel bajo la franja. */
+/** Cifras del período en una cuadrícula de tarjetas iguales: el nombre ocupa siempre dos líneas y la cifra queda a la misma altura
+ *  en todas. El ícono de ayuda abre un solo panel bajo la cuadrícula con la pregunta y la fórmula. */
 export default function Cifras({ indicadores, animar }: { indicadores: Indicador[]; animar: boolean }) {
   const [abierto, setAbierto] = useState<string | null>(null);
   const panel = useId();
   const sel = indicadores.find((i) => i.clave === abierto);
   return (
     <section aria-label="Cifras del período" className="superficie">
-      <ul className="flex snap-x snap-mandatory overflow-x-auto divide-x divide-borde">
+      {/* Escritorio: 4 arriba y 3 abajo más anchas (rejilla de 12), sin huecos; las cifras grandes no caben en 7 columnas */}
+      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-12 lg:[&>li]:col-span-3 lg:[&>li:nth-child(n+5)]:col-span-4">
         {indicadores.map((i) => (
-          <li key={i.clave} className="min-w-40 flex-1 shrink-0 snap-start px-4 first:pl-0">
-            <p className="text-sm text-slate-600">{i.nombre}</p>
-            <p className="text-xl font-extrabold text-slate-900 whitespace-nowrap" style={{ fontVariantNumeric: "tabular-nums" }}><Valor i={i} animar={animar} /></p>
-            <button type="button" aria-expanded={abierto === i.clave} aria-controls={panel} onClick={() => setAbierto(abierto === i.clave ? null : i.clave)}
-              aria-label={`Cómo se calcula: ${i.nombre}`} className="btn btn-fantasma">
-              Cómo se calcula
-            </button>
+          <li key={i.clave} className={`flex flex-col rounded-md border bg-white px-3 py-3 ${abierto === i.clave ? "border-ambar" : "border-slate-200"}`}>
+            <div className="flex items-start justify-between gap-1">
+              <p className="min-h-[2.5rem] text-sm leading-5 text-slate-600">{i.nombre}</p>
+              <button type="button" aria-expanded={abierto === i.clave} aria-controls={panel} onClick={() => setAbierto(abierto === i.clave ? null : i.clave)}
+                aria-label={`Cómo se calcula: ${i.nombre}`} title="Cómo se calcula"
+                className="-mr-1 -mt-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-slate-500 hover:bg-tabla-cabecera hover:text-slate-900">
+                <Icono nombre="ayuda" className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-1 whitespace-nowrap text-xl font-extrabold leading-7 text-slate-900" style={{ fontVariantNumeric: "tabular-nums" }}><Valor i={i} animar={animar} /></p>
           </li>
         ))}
       </ul>

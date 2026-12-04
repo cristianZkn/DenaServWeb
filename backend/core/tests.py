@@ -1947,6 +1947,22 @@ class RendimientoTests(TestCase):
             self.assertEqual(self.client.get("/api/cotizaciones/", **self.h).json()["total"], 7)
         self.assertEqual(len(muchas), len(pocas))
 
+    def test_estadisticas_usan_las_mismas_consultas_con_pocas_o_muchas_filas(self):
+        # Un campo diferido que lea ganancia_neta (p. ej. iva_pct) haría una consulta por cotización y el gráfico no terminaría de cargar.
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+        from django.utils import timezone
+        anio = timezone.localdate().year
+        self._cotizaciones(1)
+        self.client.get("/api/cotizaciones/estadisticas/", {"anio": anio}, **self.h)  # la primera llamada además purga las vencidas
+        with CaptureQueriesContext(connection) as pocas:
+            self.client.get("/api/cotizaciones/estadisticas/", {"anio": anio}, **self.h)
+        self._cotizaciones(6)
+        with CaptureQueriesContext(connection) as muchas:
+            r = self.client.get("/api/cotizaciones/estadisticas/", {"anio": anio}, **self.h).json()
+        self.assertEqual(sum(t["creados"] for t in r["trimestres"]), 7)
+        self.assertEqual(len(muchas), len(pocas))
+
     def test_listado_paginado_con_filtros_en_el_servidor(self):
         from datetime import timedelta
         from django.utils import timezone

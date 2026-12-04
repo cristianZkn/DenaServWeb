@@ -801,7 +801,8 @@ def estadisticas_panel(request, anio: Optional[int] = None, buscar: Optional[str
 
     # Ganancia por trimestre de creación. Se calcula en Python con calculo.ganancia_neta (la misma cuenta que la ficha y los
     # reportes: sin IVA, una pérdida resta) para no duplicar la fórmula en SQL; son solo las filas de 4 trimestres.
-    campos = ("estado", "fecha_creacion", "costo_total", "costo_materiales", "costo_mano_obra", "costo_flete", "costo_nivelacion")
+    # Todo campo que lea ganancia_neta debe estar aquí: uno diferido se pide con una consulta por fila (N+1).
+    campos = ("estado", "fecha_creacion", "costo_total", "costo_materiales", "costo_mano_obra", "costo_flete", "costo_nivelacion", "iva_pct")
     for c in cotizaciones.filter(fecha_creacion__gte=inicio, fecha_creacion__lt=fin).only(*campos):
         creada = _trimestre(timezone.localtime(c.fecha_creacion).date())
         if creada in filas:

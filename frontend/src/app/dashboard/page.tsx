@@ -1,18 +1,18 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import FiltroPeriodo from "@/components/FiltroPeriodo";
-import { BTN_PRIMARIO, ErrorLista } from "@/components/ControlesLista";
+import { BTN_PRIMARIO, ErrorLista, FiltroSegmentado } from "@/components/ControlesLista";
 import Icono from "@/components/Icono";
 import { Barras, Grafico, entero, mesCorto, pesos, useMovil } from "@/components/graficos";
 import Avance from "@/components/inicio/Avance";
 import Cifras from "@/components/inicio/Cifras";
 import Conteos, { type ConteoEstados } from "@/components/inicio/Conteos";
-import { FiltrosGrafico, useFiltros } from "@/components/inicio/Filtros";
-import { anioDe, conFiltros, estadoGrafico, useCarga, type Analisis } from "@/components/inicio/datos";
+import { anioDe, estadoGrafico, useCarga, type Analisis } from "@/components/inicio/datos";
+import { ESTADOS_PROYECTO } from "@/lib/estados";
 import { parsePeriodo, toRango } from "@/lib/periodo";
 
 interface Trimestre { clave: string; etiqueta: string; creados: number; terminados: number }
@@ -28,11 +28,11 @@ function Inicio() {
   const base = `/api/dashboard/analisis/?desde=${desde}&hasta=${hasta}`;
 
   const kpi = useCarga<Analisis>(base);
-  const fMes = useFiltros();
-  const mes = useCarga<Analisis>(conFiltros(base, fMes.qs));
-  const fTrim = useFiltros();
+  // El gráfico mensual se puede acotar a un estado del proyecto; los demás siguen solo el período elegido arriba.
+  const [estadoMes, setEstadoMes] = useState("TODOS");
+  const mes = useCarga<Analisis>(estadoMes === "TODOS" ? base : `${base}&estado=${estadoMes}`);
   const conteo = useCarga<ConteoEstados>("/api/cotizaciones/estadisticas/");
-  const tri = useCarga<Estadisticas>(conFiltros(`/api/cotizaciones/estadisticas/?anio=${anio}`, fTrim.qs));
+  const tri = useCarga<Estadisticas>(`/api/cotizaciones/estadisticas/?anio=${anio}`);
 
   const sel = p.tipo === "trimestre" ? `${p.anio}-T${p.trimestre}` : null;
   const meses = mes.datos?.mensual ?? [];
@@ -52,7 +52,8 @@ function Inicio() {
 
       <Grafico titulo="Venta neta y cobro por mes" descripcion="Según el mes en que se creó cada cotización."
         estado={estadoGrafico(mes.estado, mes.datos !== null && meses.length === 0)} onReintentar={mes.recargar} alto={movil ? Math.max(320, meses.length * 52 + 60) : 320} tipo="barras"
-        filtros={<FiltrosGrafico f={fMes} />}
+        filtros={<FiltroSegmentado etiqueta="Estado" valor={estadoMes} onChange={setEstadoMes}
+          opciones={[{ k: "TODOS", t: "Todos" }, ...ESTADOS_PROYECTO.map((e) => ({ k: e.key as string, t: e.plural }))]} />}
         tabla={{ columnas: ["Mes", "Cotizaciones", "Venta neta", "Cobrado"], filas: meses.map((m) => [mesCorto(m.mes), m.cotizaciones, pesos(m.neto), pesos(m.cobrado)]) }}>
         <Barras datos={meses} claveX="mes" formatoX={mesCorto} series={SERIES_MES} formato={pesos} orientacion={movil ? "horizontal" : "vertical"} />
       </Grafico>
@@ -60,7 +61,6 @@ function Inicio() {
       <div className="grid gap-8 lg:grid-cols-2">
         <Grafico titulo="Proyectos por trimestre" descripcion={`Creados y terminados en T1 a T4 de ${anio}.${sel ? " ● marca el trimestre elegido." : ""}`}
           estado={estadoGrafico(tri.estado, tri.datos !== null && trimestres.length === 0)} onReintentar={tri.recargar} alto={260}
-          filtros={<FiltrosGrafico f={fTrim} avance={false} />}
           tabla={{ columnas: ["Trimestre", "Creados", "Terminados"], filas: trimestres.map((t) => [t.x, t.creados, t.terminados]) }}>
           <Barras datos={trimestres} claveX="x" series={[{ clave: "creados", nombre: "Creados" }, { clave: "terminados", nombre: "Terminados" }]} formato={entero} formatoEje={entero} />
         </Grafico>

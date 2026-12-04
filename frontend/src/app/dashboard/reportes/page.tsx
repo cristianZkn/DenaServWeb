@@ -66,14 +66,22 @@ function Tabla({ url, tipo, pagina, porPagina, onPagina, onPorPagina }: { url: s
         {estado === "error" && <ErrorLista texto={error || "No se pudo cargar el reporte."} onReintentar={recargar} />}
         {datos && estado !== "cargando" && estado !== "error" && (
           <div className={refrescando ? "opacity-50 transition-opacity" : "transition-opacity"}>
+            {/* Totales de todo el reporte (no solo de la página visible), arriba y a la vista antes de la tabla */}
+            {filas.length > 0 && totales.length > 0 && (
+              <section aria-label="Totales del reporte" className="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-green-800">Totales del reporte</h3>
+                <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3 lg:grid-cols-5">
+                  {totales.map((t) => (
+                    <div key={t.titulo}>
+                      <dt className="text-sm text-green-900">{t.titulo}</dt>
+                      <dd className="text-lg font-semibold text-green-950 tabular-nums">{t.valor}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
             <TablaResponsiva<Fila> leyenda={datos.titulo} columnas={columnas} filas={filas} claveFila={(f) => f._i}
               vacio={<p className="text-slate-600">No hay datos con esos filtros.</p>} />
-            {filas.length > 0 && totales.length > 0 && (
-              <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 border-t border-slate-300 pt-3 text-sm tabular-nums">
-                <dt className="font-bold text-slate-900">Total</dt>
-                {totales.map((t) => <div key={t.titulo} className="flex gap-1.5"><dt className="text-slate-600">{t.titulo}:</dt><dd className="font-bold text-slate-900">{t.valor}</dd></div>)}
-              </dl>
-            )}
             {tipo === "operativo" && <div className="no-imprimir"><Paginador total={datos.total_filas} pagina={pagina} porPagina={porPagina} onPagina={onPagina} onPorPagina={onPorPagina} opciones={OPCIONES} /></div>}
           </div>
         )}
