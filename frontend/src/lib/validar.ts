@@ -11,7 +11,7 @@ export function formatearRut(valor: string): string {
 }
 
 /** Dígito verificador (módulo 11) que le corresponde a los números del RUN/RUT. */
-export function dvCorrecto(cuerpo: string): string {
+function dvCorrecto(cuerpo: string): string {
   const suma = cuerpo.split("").reverse().reduce((a, d, i) => a + Number(d) * (2 + (i % 6)), 0);
   const esperado = 11 - (suma % 11);
   return esperado === 11 ? "0" : esperado === 10 ? "K" : String(esperado);
@@ -28,8 +28,6 @@ export function errorRut(valor: string, etiqueta = "RUN"): string {
   return `El dígito verificador del ${etiqueta} no corresponde: para ${conPuntos} debería ser ${esperado}, no ${s.slice(-1)}. Revise que lo haya escrito bien.`;
 }
 
-export const rutValido = (rut: string) => errorRut(rut) === "";
-
 /** Celular chileno mientras se escribe: la persona ingresa solo los 8 dígitos finales y se agrega "+56 9" con el espacio cada 4. */
 export function formatearTelefono(valor: string): string {
   let d = valor.replace(/\D/g, "");
@@ -42,7 +40,7 @@ export function formatearTelefono(valor: string): string {
 }
 
 /** Teléfono chileno de 9 dígitos, con o sin +56. */
-export function telefonoValido(tel: string): boolean {
+function telefonoValido(tel: string): boolean {
   let s = tel.replace(/[\s\-().]/g, "");
   if (!/^\+?\d+$/.test(s)) return false;
   if (s.startsWith("+56")) s = s.slice(3);
@@ -50,7 +48,7 @@ export function telefonoValido(tel: string): boolean {
   return /^[2-9]\d{8}$/.test(s);
 }
 
-export const correoValido = (c: string) => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(c);
+const correoValido = (c: string) => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(c);
 
 /** Mensaje que explica qué le falta a un correo, o "" si es válido (mismos textos que el servidor). */
 export function errorCorreo(correo: string): string {
@@ -61,6 +59,7 @@ export function errorCorreo(correo: string): string {
   return "El correo está incompleto: después del «@» falta el dominio. Ejemplo: nombre@correo.cl";
 }
 
+/** Mensaje de error del teléfono, o "" si es válido. */
 export const errorTelefono = (tel: string) => (telefonoValido(tel) ? "" : "El teléfono debe tener 9 dígitos. Ejemplo: +56 9 8765 4321");
 
 /** Errores de los datos del cliente por campo (nombre, rut, telefono, direccion); vacío si todo está bien. RUN y teléfono son opcionales. */
@@ -78,13 +77,4 @@ export function erroresDatosCliente(d: { nombre: string; telefono: string; rut: 
   else if (dir.length < 5 || dir.length > 150) e.direccion = "La dirección del terreno debe tener entre 5 y 150 caracteres.";
   else if (letras(dir) < 3) e.direccion = "La dirección del terreno debe incluir el nombre de la calle, camino o sector: no puede ser solo números.";
   return e;
-}
-
-/** Resalta en rojo un campo por su id (para validaciones hechas en código, fuera de un formulario) y le da el foco. */
-export function marcarInvalido(...ids: string[]) {
-  ids.forEach((id, i) => {
-    const el = document.getElementById(id);
-    el?.setAttribute("aria-invalid", "true");
-    if (i === 0) el?.focus();
-  });
 }

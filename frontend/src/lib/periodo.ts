@@ -4,9 +4,10 @@ export type Periodo =
   | { tipo: "anio"; anio: number }
   | { tipo: "custom"; desde: string; hasta: string };
 
-export type Rango = { desde: string; hasta: string };
+type Rango = { desde: string; hasta: string };
 type Fuente = { get(k: string): string | null };
 
+// Años que acepta el filtro
 export const ANIO_MIN = 2000;
 export const ANIO_MAX = 2100;
 const p2 = (n: number) => String(n).padStart(2, "0");
@@ -47,6 +48,7 @@ export function serializarPeriodo(p: Periodo): Record<string, string> {
   return { periodo: "custom", desde: p.desde, hasta: p.hasta };
 }
 
+/** Fechas desde-hasta (YYYY-MM-DD) que cubre el periodo. */
 export function toRango(p: Periodo): Rango {
   if (p.tipo === "custom") return { desde: p.desde, hasta: p.hasta };
   if (p.tipo === "anio") return { desde: `${p.anio}-01-01`, hasta: `${p.anio}-12-31` };
@@ -58,6 +60,7 @@ const ORDINAL = ["Primer", "Segundo", "Tercer", "Cuarto"];
 const MESES = ["ene–mar", "abr–jun", "jul–sep", "oct–dic"];
 const ddmmaaaa = (iso: string) => iso.split("-").reverse().join("-");
 
+/** Texto del periodo para mostrar, por ejemplo «Primer trimestre 2026 (ene–mar)». */
 export function etiquetaPeriodo(p: Periodo): string {
   if (p.tipo === "trimestre") return `${ORDINAL[p.trimestre - 1]} trimestre ${p.anio} (${MESES[p.trimestre - 1]})`;
   if (p.tipo === "anio") return `Año ${p.anio}`;

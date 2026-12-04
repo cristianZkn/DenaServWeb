@@ -18,4 +18,5 @@ export const CATEGORIAS: { key: string; label: string }[] = [
   { key: "SERVICIOS", label: "Servicios y traslados" },
 ];
 
+/** Nombre visible de una categoría (la clave si no está en la lista). */
 export const etiquetaCategoria = (key: string) => CATEGORIAS.find((c) => c.key === key)?.label ?? key;

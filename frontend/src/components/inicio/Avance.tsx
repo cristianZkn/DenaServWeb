@@ -7,8 +7,8 @@ import Paginador from "@/components/Paginador";
 import TablaResponsiva from "@/components/TablaResponsiva";
 import { FilasCargando } from "@/components/Cargando";
 import { CampoBusqueda, ErrorLista, FiltroSegmentado } from "@/components/ControlesLista";
-import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
-import { useParamsUrl } from "@/lib/useParamsUrl";
+import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
+import { useParamsUrl } from "@/hooks/useParamsUrl";
 import { useCarga } from "./datos";
 
 interface Obra { id: number; codigo_cotizacion: string; cliente_nombre: string; avance: number }

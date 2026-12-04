@@ -11,8 +11,8 @@ import Paginador from "@/components/Paginador";
 import TablaResponsiva from "@/components/TablaResponsiva";
 import { FilasCargando } from "@/components/Cargando";
 import { BTN_PELIGRO, BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, FiltroSegmentado, ZonaLista } from "@/components/ControlesLista";
-import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
-import { useParamsUrl } from "@/lib/useParamsUrl";
+import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
+import { useParamsUrl } from "@/hooks/useParamsUrl";
 import { usePermiso } from "@/lib/rol";
 import { errorCorreo, errorRut, errorTelefono, formatearRut, formatearTelefono } from "@/lib/validar";
 

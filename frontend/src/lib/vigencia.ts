@@ -7,5 +7,7 @@ export function diasParaVencer(estado: string, venceEl?: string | null, hoy = ne
   return Math.max(0, Math.round((dia(new Date(venceEl)) - dia(hoy)) / 86400000));
 }
 
+/** Texto de la insignia: «Vence hoy» o «Vence en N días». */
 export const textoVence = (dias: number) => (dias === 0 ? "Vence hoy" : `Vence en ${dias} ${dias === 1 ? "día" : "días"}`);
+/** Desde cuántos días restantes la insignia se pinta de alerta. */
 export const POCOS_DIAS = 5;

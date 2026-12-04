@@ -7,7 +7,7 @@ import { useDialogo } from "@/components/ConfirmDialog";
 import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import CatalogoAdmin from "@/components/CatalogoAdmin";
 import { usePermiso } from "@/lib/rol";
-import { useCierreConEsc } from "@/lib/useCierreConEsc";
+import { useCierreConEsc } from "@/hooks/useCierreConEsc";
 import SelectorFotos from "@/components/SelectorFotos";
 import { ETIQUETAS } from "@/lib/empresa";
 

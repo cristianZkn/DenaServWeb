@@ -24,7 +24,7 @@ import EncabezadoPagina from "@/components/EncabezadoPagina";
 import Insignia from "@/components/Insignia";
 import { diasParaVencer, textoVence, POCOS_DIAS } from "@/lib/vigencia";
 import TablaResponsiva, { type Columna } from "@/components/TablaResponsiva";
-import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
+import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { FilasCargando, ReglaNivel } from "@/components/Cargando";
 
 const JSON_HDR = { "Content-Type": "application/json" };

@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ReglaNivel } from "@/components/Cargando";
 import Icono from "@/components/Icono";
-import { useParamsUrl } from "@/lib/useParamsUrl";
+import { useParamsUrl } from "@/hooks/useParamsUrl";
 
 /** Búsqueda de texto guardada en la URL (`q`) con 300 ms de espera; reinicia la página. */
 export function CampoBusqueda({ etiqueta, placeholder, id = "buscar" }: { etiqueta: string; placeholder: string; id?: string }) {

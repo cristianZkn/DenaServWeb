@@ -9,8 +9,8 @@ import Paginador from "@/components/Paginador";
 import TablaResponsiva from "@/components/TablaResponsiva";
 import { FilasCargando } from "@/components/Cargando";
 import { ErrorLista, ZonaLista } from "@/components/ControlesLista";
-import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
-import { useParamsUrl } from "@/lib/useParamsUrl";
+import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
+import { useParamsUrl } from "@/hooks/useParamsUrl";
 
 interface Registro {
   id: number;

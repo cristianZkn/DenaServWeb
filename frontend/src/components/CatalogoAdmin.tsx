@@ -6,7 +6,7 @@ import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import SelectorFotos from "@/components/SelectorFotos";
 import { MODELOS } from "@/lib/catalogo";
 import { usePermiso } from "@/lib/rol";
-import { useCierreConEsc } from "@/lib/useCierreConEsc";
+import { useCierreConEsc } from "@/hooks/useCierreConEsc";
 
 const JSON_HDR = { "Content-Type": "application/json" };
 const MAX_FOTOS = 10;

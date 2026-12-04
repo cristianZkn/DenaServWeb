@@ -11,8 +11,8 @@ import Interruptor from "@/components/Interruptor";
 import Paginador from "@/components/Paginador";
 import { FilasCargando } from "@/components/Cargando";
 import { BTN_PELIGRO, BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, ZonaLista } from "@/components/ControlesLista";
-import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
-import { useParamsUrl } from "@/lib/useParamsUrl";
+import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
+import { useParamsUrl } from "@/hooks/useParamsUrl";
 import { errorCorreo, errorRut, formatearRut } from "@/lib/validar";
 
 interface Usuario {

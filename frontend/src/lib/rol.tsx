@@ -24,7 +24,7 @@ export const RolContext = createContext<Rol>("OPERADOR");
 /** Permisos de la sesión, según /api/auth/me. Mientras no llegan, todo queda oculto. */
 export const PermisosContext = createContext<Partial<Record<Permiso, boolean>>>({});
 
-export const useEsAdmin = () => useContext(RolContext) === "ADMIN";
+const useEsAdmin = () => useContext(RolContext) === "ADMIN";
 
 /** ¿Puede la sesión hacer esta acción? El Admin siempre puede. */
 export function usePermiso(clave: Permiso) {

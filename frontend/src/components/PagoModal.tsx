@@ -1,6 +1,6 @@
 "use client";
 
-import { useCierreConEsc } from "@/lib/useCierreConEsc";
+import { useCierreConEsc } from "@/hooks/useCierreConEsc";
 import { usePermiso } from "@/lib/rol";
 import ErrorCampo, { useErrores } from "./ErrorCampo";
 import { useDialogo } from "./ConfirmDialog";

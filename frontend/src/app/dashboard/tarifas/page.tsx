@@ -9,7 +9,7 @@ import { FilasCargando, ReglaNivel } from "@/components/Cargando";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePermiso } from "@/lib/rol";
 import { FiltroSegmentado } from "@/components/ControlesLista";
-import { useParamsUrl } from "@/lib/useParamsUrl";
+import { useParamsUrl } from "@/hooks/useParamsUrl";
 
 const JSON_HDR = { "Content-Type": "application/json" };
 

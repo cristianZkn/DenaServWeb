@@ -1,6 +1,5 @@
-/** Modelos de casa prediseñados que se muestran en el catálogo de la página pública.
- *  Edite este archivo para cambiar nombres, medidas y descripciones. Si tiene una foto del modelo, súbala a `public/img/catalogo/`
- *  y póngala en `imagen` (por ejemplo "/img/catalogo/familia-54.jpg"): reemplaza a la ilustración. */
+/** Modelos de casa de ejemplo: la página pública los muestra mientras la empresa no cargue sus casas en el panel
+ *  (Portafolio → Catálogo de casas). Las casas reales se editan desde ahí, no en este archivo. */
 export interface ModeloCasa {
   id: string;
   nombre: string;

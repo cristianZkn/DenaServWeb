@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Archivo } from "next/font/google";
 import { PermisosContext, RolContext, type Permiso, type Rol } from "@/lib/rol";
-import { useCierreConEsc } from "@/lib/useCierreConEsc";
+import { useCierreConEsc } from "@/hooks/useCierreConEsc";
 import Migas from "@/components/Migas";
 
 // Fuente solo del panel (el sitio público conserva la suya), ancho normal.

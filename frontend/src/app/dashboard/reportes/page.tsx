@@ -9,7 +9,7 @@ import TablaResponsiva from "@/components/TablaResponsiva";
 import { FilasCargando } from "@/components/Cargando";
 import { BTN_PRIMARIO, BTN_SECUNDARIO, ErrorLista } from "@/components/ControlesLista";
 import { useCarga } from "@/components/inicio/datos";
-import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
+import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { parsePeriodo, toRango } from "@/lib/periodo";
 import { usePermiso } from "@/lib/rol";
 

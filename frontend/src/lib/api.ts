@@ -1,3 +1,4 @@
+/** Dirección completa de una ruta del backend: relativa en el navegador (pasa por Next.js) y absoluta en el servidor. */
 export function getApiUrl(endpoint: string): string {
   const cleanEndpoint = endpoint.startsWith("/api")
     ? endpoint

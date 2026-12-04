@@ -8,5 +8,7 @@ export const ESTADOS_PROYECTO = [
   { key: "FINALIZADA", label: "Obra terminada", plural: "Terminados", clase: "bg-blue-50 text-blue-800 border-blue-300" },
 ] as const;
 
+/** Nombre visible del estado (por ejemplo BORRADOR → «Cotizado»). */
 export const etiquetaEstado = (estado: string) => ESTADOS_PROYECTO.find((e) => e.key === estado)?.label ?? estado;
+/** Colores de la insignia del estado. */
 export const claseEstado = (estado: string) => ESTADOS_PROYECTO.find((e) => e.key === estado)?.clase ?? "bg-slate-50 text-slate-700 border-slate-300";

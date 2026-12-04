@@ -67,7 +67,8 @@ docs/                  Contrato OpenAPI (openapi.json) y manual de usuario
 frontend/
   src/app/             Páginas: portafolio público, login, dashboard, ficha del cliente
   src/components/      Componentes compartidos (modal de pago, ventana de confirmación)
-  src/lib/             Validaciones (RUT, teléfono, correo)
+  src/hooks/           Hooks reutilizables (parámetros y paginación en la URL, cerrar con Esc)
+  src/lib/             Funciones y datos compartidos: validaciones (RUT, teléfono, correo), estados, periodo, tarifas, sesión…
 ```
 
 ---

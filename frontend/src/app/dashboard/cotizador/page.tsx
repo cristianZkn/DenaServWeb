@@ -20,7 +20,7 @@ import { CATEGORIAS } from "@/lib/categorias";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import Icono from "@/components/Icono";
 import { FilasCargando, ReglaNivel } from "@/components/Cargando";
-import { useCierreConEsc } from "@/lib/useCierreConEsc";
+import { useCierreConEsc } from "@/hooks/useCierreConEsc";
 
 // ---------------------------------------------------------------- tipos
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { useParamsUrl } from "@/lib/useParamsUrl";
+import { useParamsUrl } from "./useParamsUrl";
 
 const OPCIONES = [10, 20, 50, 100];
 
