@@ -12,7 +12,7 @@ import time
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import requests
 from bs4 import BeautifulSoup
@@ -25,6 +25,8 @@ HEADERS = {
     "Accept-Language": "es-CL,es;q=0.9",
 }
 BLOQUEO = {403, 429, 503}
+REDIRECCION = {301, 302, 303, 307, 308}
+MAX_SALTOS = 5  # las tiendas redirigen una o dos veces (por ejemplo, a la URL canónica de la ficha)
 
 
 class ErrorExtraccion(Exception):
@@ -37,6 +39,28 @@ def tienda_de(url: str) -> str:
         if host == dominio or host.endswith("." + dominio):
             return tienda
     raise ErrorExtraccion("La dirección no es de una tienda conocida (Easy, Sodimac, MCT o Ferrelan).")
+
+
+def url_segura(url: str) -> str:
+    """URL lista para pedirla: https y de una tienda conocida. Una ficha guardada con http:// se pide por https."""
+    url = (url or "").strip()
+    if url.startswith("http://"):
+        url = "https://" + url[len("http://"):]
+    if not url.startswith("https://"):
+        raise ErrorExtraccion("La dirección de la ficha debe comenzar con https://")
+    tienda_de(url)
+    return url
+
+
+def _pedir(obtener, url: str, verify):
+    """GET sin seguir redirecciones solas: cada salto se valida antes de pedirlo. Así una redirección (o un open
+    redirect en la tienda) no puede usar el servidor para consultar direcciones internas o de otros sitios."""
+    for _ in range(MAX_SALTOS + 1):
+        r = obtener(url, headers=HEADERS, timeout=TIMEOUT, verify=verify, allow_redirects=False)
+        if r.status_code not in REDIRECCION or not r.headers.get("Location"):
+            return r
+        url = url_segura(urljoin(url, r.headers["Location"]))  # lanza ErrorExtraccion si sale de las tiendas
+    raise ErrorExtraccion("La tienda redirige demasiadas veces: revise la dirección de la ficha.")
 
 
 @lru_cache(maxsize=1)
@@ -56,17 +80,17 @@ def _con_cloudscraper(url: str, verify):
         import cloudscraper
     except ImportError:
         return None
-    return cloudscraper.create_scraper().get(url, headers=HEADERS, timeout=TIMEOUT, verify=verify)
+    return _pedir(cloudscraper.create_scraper().get, url, verify)
 
 
 def descargar(url: str, pausa=time.sleep) -> str:
     """HTML de la ficha. Reintenta ante caídas de red; si la tienda bloquea, prueba con cloudscraper."""
+    url = url_segura(url)
     verify = _ca_mct() if tienda_de(url) == "mct" else True
     ultimo = "sin respuesta"
     for intento in range(INTENTOS):
         try:
-            r = requests.get(url, headers=HEADERS, timeout=TIMEOUT, verify=verify)
-            tienda_de(r.url)  # si la tienda redirige a otro sitio no se lee (evita usar el servidor para consultar direcciones ajenas)
+            r = _pedir(requests.get, url, verify)
             if r.status_code in BLOQUEO:
                 r = _con_cloudscraper(url, verify) or r
         except requests.RequestException as e:  # caída de conexión, timeout, TLS

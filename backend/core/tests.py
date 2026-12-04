@@ -288,12 +288,31 @@ class ExtraccionTests(TestCase):
                 scraper.descargar("https://www.easy.cl/x/p", pausa=lambda s: None)
 
     def test_no_sigue_una_redireccion_a_un_sitio_que_no_es_tienda(self):
+        """La redirección se valida antes de pedirla: la dirección interna nunca se consulta."""
         from unittest import mock
         from . import scraper
-        desviada = mock.Mock(status_code=200, text="<html/>", url="http://169.254.169.254/latest/meta-data/")
-        with mock.patch("core.scraper.requests.get", return_value=desviada):
+        desviada = mock.Mock(status_code=302, headers={"Location": "http://169.254.169.254/latest/meta-data/"})
+        with mock.patch("core.scraper.requests.get", return_value=desviada) as g:
             with self.assertRaises(scraper.ErrorExtraccion):
                 scraper.descargar("https://www.easy.cl/x/p", pausa=lambda s: None)
+        self.assertTrue(all(c.args[0].startswith("https://www.easy.cl/") for c in g.call_args_list))
+        self.assertTrue(all(c.kwargs["allow_redirects"] is False for c in g.call_args_list))
+
+    def test_sigue_redirecciones_dentro_de_la_tienda_y_solo_por_https(self):
+        from unittest import mock
+        from . import scraper
+        salto = mock.Mock(status_code=301, headers={"Location": "/producto/canonica/p"})
+        ok = mock.Mock(status_code=200, text="<html/>", headers={})
+        with mock.patch("core.scraper.requests.get", side_effect=[salto, ok]) as g:
+            self.assertEqual(scraper.descargar("http://www.easy.cl/x/p", pausa=lambda s: None), "<html/>")
+        self.assertEqual([c.args[0] for c in g.call_args_list],
+                         ["https://www.easy.cl/x/p", "https://www.easy.cl/producto/canonica/p"])
+        bucle = mock.Mock(status_code=302, headers={"Location": "https://www.easy.cl/x/p"})
+        with mock.patch("core.scraper.requests.get", return_value=bucle):
+            with self.assertRaises(scraper.ErrorExtraccion):
+                scraper.descargar("https://www.easy.cl/x/p", pausa=lambda s: None)
+        with self.assertRaises(scraper.ErrorExtraccion):
+            scraper.url_segura("ftp://www.easy.cl/x")
 
 
 class PreciosTests(TestCase):

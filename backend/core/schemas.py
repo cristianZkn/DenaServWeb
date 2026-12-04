@@ -221,7 +221,9 @@ class CatalogoTipoInSchema(Schema):
     @classmethod
     def _url(cls, x):
         x = (x or "").strip()
-        if x and not x.startswith(("http://", "https://")):
+        if x.startswith("http://"):  # las tiendas atienden por https: la ficha se guarda así y nunca se pide por http
+            x = "https://" + x[len("http://"):]
+        if x and not x.startswith("https://"):
             raise ValueError("La dirección de la ficha debe comenzar con http:// o https://")
         return x
 
