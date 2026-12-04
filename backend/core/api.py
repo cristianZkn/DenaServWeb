@@ -37,7 +37,7 @@ from .schemas import (
 )
 from . import analisis, auditoria, calculo, combustibles, dominio, permisos, precios, reportes, resumen, scraper, vigencia
 from .servicios import ConfirmacionRequerida, ErrorDeNegocio, ServicioObra, ServicioPagos
-from .limites import AuthRutaThrottle, IpRateThrottle
+from .limites import AuthRutaThrottle, IpRateThrottle, ip_del_visitante
 
 
 def _neto(item):
@@ -183,6 +183,11 @@ def create_jwt_token(usuario: Usuario) -> str:
 def google_sso_login(request, data: GoogleAuthInSchema):
     email, nombre_completo, google_id = None, data.nombre_completo, data.google_id
 
+    def rechazar(estado, mensaje, quien=None):
+        """Responde el rechazo y lo deja en la auditoría con el correo intentado (si se conoce) y la IP."""
+        auditoria.registrar("RECHAZO", "Sesion", f"{mensaje} IP {ip_del_visitante(request)}", nombre=quien or "Desconocido")
+        return estado, {"message": mensaje}
+
     if data.credential:
         # Se verifica firma, audiencia (client id), expiración y emisor del ID token de Google.
         if not settings.GOOGLE_CLIENT_ID:
@@ -193,9 +198,9 @@ def google_sso_login(request, data: GoogleAuthInSchema):
                 clock_skew_in_seconds=10)  # tolera pequeño desfase del reloj local vs Google
         except ValueError as e:
             logger.warning("Token de Google rechazado: %s", e)
-            return 401, {"message": "Token de Google inválido."}
+            return rechazar(401, "Token de Google inválido.")
         if not info.get("email_verified"):
-            return 401, {"message": "El correo de Google no está verificado."}
+            return rechazar(401, "El correo de Google no está verificado.", info.get("email"))
         email, nombre_completo, google_id = info["email"], info.get("name"), info["sub"]
     elif settings.DEBUG and not settings.GOOGLE_CLIENT_ID:
         # Solo desarrollo local: login simulado con el email enviado.
@@ -206,12 +211,13 @@ def google_sso_login(request, data: GoogleAuthInSchema):
     # Solo ingresan correos previamente registrados y autorizados (RBAC del informe).
     usuario = Usuario.objects.filter(email__iexact=email).first()
     if not usuario or not usuario.activo:
-        return 403, {"message": "Correo no autorizado."}
+        return rechazar(403, "Correo no autorizado.", email)
     if google_id and usuario.google_id != google_id and data.credential:
         usuario.google_id = google_id
         usuario.save(update_fields=["google_id"])
 
     token = create_jwt_token(usuario)
+    auditoria.registrar("INGRESO", "Sesion", f"IP {ip_del_visitante(request)}", usuario=usuario, entidad_id=usuario.id)
     return 200, {"token": token, "usuario": usuario}
 
 
@@ -277,9 +283,20 @@ def actualizar_usuario(request, usuario_id: int, data: UsuarioInSchema):
         return 400, {"message": "No puedes desactivar tu propio acceso."}
     if usuario.id == request.auth.id and data.rol != "ADMIN":
         return 400, {"message": "No puedes quitarte tu propio rol de Admin."}
-    for attr, value in data.dict().items():
-        setattr(usuario, attr, value)
-    usuario.save()
+    nuevos = data.dict()
+    cambiados = [k for k, v in nuevos.items() if getattr(usuario, k) != v]
+    if not cambiados:
+        return 200, usuario
+    # Rol y acceso son los cambios sensibles: la auditoría guarda el antes y el después, no solo el nombre del campo.
+    sensibles = []
+    if "rol" in cambiados:
+        sensibles.append(f"Rol: {usuario.rol} → {nuevos['rol']}")
+    if "activo" in cambiados:
+        sensibles.append(f"Acceso: {'activo' if usuario.activo else 'inactivo'} → {'activo' if nuevos['activo'] else 'inactivo'}")
+    for attr in cambiados:
+        setattr(usuario, attr, nuevos[attr])
+    usuario._detalle_auditoria = "; ".join(sensibles)
+    usuario.save(update_fields=cambiados)
     return 200, usuario
 
 
@@ -488,7 +505,8 @@ def listar_insumos(request, categoria: Optional[str] = None, activo: Optional[bo
              auth=[AuthBearer(), CronToken()])
 def actualizar_precios_insumos(request):
     """Fuerza la actualización de precios (también la llama el planificador semanal con X-Cron-Token)."""
-    if not precios.iniciar_actualizacion():
+    quien = request.auth if isinstance(request.auth, Usuario) else None  # con X-Cron-Token es el planificador
+    if not precios.iniciar_actualizacion(usuario=quien):
         return 409, {"message": "Ya hay una actualización en curso."}
     return 202, {"message": "Actualización iniciada."}
 

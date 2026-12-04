@@ -1,6 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from core.precios import actualizar_precios_mercado
+from core import auditoria
+from core.precios import actualizar_precios_mercado, resumen_actualizacion
 
 
 class Command(BaseCommand):
@@ -9,9 +10,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **opts):
         r = actualizar_precios_mercado()
-        self.stdout.write(
-            f"Revisados {r['revisados']}: {r['actualizados']} con precio nuevo, {r['sin_cambio']} sin cambio, "
-            f"{len(r['errores'])} con error, {len(r['a_revisar'])} por revisar.")
+        auditoria.registrar("ACTUALIZAR", "Precios", resumen_actualizacion(r), nombre="Comando de consola")
+        self.stdout.write(resumen_actualizacion(r))
         for e in r["errores"] + r["a_revisar"]:
             self.stderr.write(f"  - {e['nombre']}: {e['error']}")
         for g in r["grupos_sin_cobertura"]:

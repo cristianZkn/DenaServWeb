@@ -6,6 +6,7 @@ el convenio de la empresa y la lectura nunca lo pisa:
     precio_lista = precio vigente · costo_neto = precio_lista × (1 − descuento_pct / 100)
 """
 import re
+import logging
 import threading
 import time
 from decimal import Decimal
@@ -14,8 +15,10 @@ from django.db import connection
 from django.db.models import Max
 from django.utils import timezone
 
-from . import calculo, scraper
+from . import auditoria, calculo, scraper
 from .models import CatalogoTipo, Proveedor
+
+logger = logging.getLogger(__name__)
 
 # Categorías que deben tener, como mínimo, un producto activo y verificado con precio leído de su ficha.
 GRUPOS_OBLIGATORIOS = {
@@ -176,7 +179,29 @@ _estado = {"estado": "idle", "resultado": None}
 _lock = threading.Lock()
 
 
-def iniciar_actualizacion(tarea=actualizar_precios_mercado) -> bool:
+def resumen_actualizacion(r: dict) -> str:
+    """Una línea con el resultado, para la auditoría y la consola."""
+    return (f"Revisados {r.get('revisados', 0)}: {r.get('actualizados', 0)} con precio nuevo, {r.get('sin_cambio', 0)} sin cambio, "
+            f"{len(r.get('errores', []))} con error, {len(r.get('a_revisar', []))} por revisar.")
+
+
+def ejecutar_actualizacion(tarea=actualizar_precios_mercado, usuario=None):
+    """Corre la actualización, deja el estado para la pantalla y la anota en la auditoría a nombre de `usuario`
+    (o del planificador semanal si no hay usuario)."""
+    try:
+        resultado = tarea()
+        _estado.update(estado="done", resultado=resultado)
+        detalle = resumen_actualizacion(resultado)
+    except Exception as e:
+        _estado.update(estado="error", resultado={"message": str(e)})
+        detalle = f"Falló: {e}"
+    try:  # si la auditoría falla, la actualización igual quedó hecha: solo se deja en el log
+        auditoria.registrar("ACTUALIZAR", "Precios", detalle, usuario=usuario, nombre=None if usuario else "Planificador semanal")
+    except Exception:
+        logger.exception("No se pudo registrar la actualización de precios en la auditoría")
+
+
+def iniciar_actualizacion(tarea=actualizar_precios_mercado, usuario=None) -> bool:
     """Lanza la actualización en un hilo. False si ya hay una en curso."""
     with _lock:
         if _estado["estado"] == "running":
@@ -185,9 +210,7 @@ def iniciar_actualizacion(tarea=actualizar_precios_mercado) -> bool:
 
     def correr():
         try:
-            _estado.update(estado="done", resultado=tarea())
-        except Exception as e:
-            _estado.update(estado="error", resultado={"message": str(e)})
+            ejecutar_actualizacion(tarea, usuario)
         finally:
             connection.close()  # cierra la conexión a BD propia del hilo
 

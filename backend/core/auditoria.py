@@ -1,7 +1,8 @@
 """Auditoría automática: cada alta, cambio o baja de las entidades principales queda con el usuario que la hizo.
 
 El usuario de la petición se guarda en una variable de contexto (la fija AuthBearer y la limpia el middleware); los
-cambios que no vienen de una persona (planificador de precios, comandos) no se registran."""
+cambios de modelos que no vienen de una persona (planificador de precios, comandos) no se registran uno a uno.
+Los hechos que no son un cambio de modelo (inicios de sesión, sincronización de precios) se anotan con `registrar`."""
 from contextvars import ContextVar
 
 from django.db.models.signals import post_delete, post_save
@@ -31,6 +32,15 @@ class AuditoriaMiddleware:
             _usuario.set(None)
 
 
+def registrar(accion, entidad, detalle="", usuario=None, nombre=None, entidad_id=0):
+    """Anota un hecho que no es un alta, cambio o baja de un modelo. `nombre` identifica a quien lo hizo cuando no hay
+    usuario (un correo no autorizado, el planificador)."""
+    from .models import RegistroAuditoria
+    RegistroAuditoria.objects.create(
+        usuario=usuario, usuario_nombre=(nombre or getattr(usuario, "nombre_completo", "") or "Sistema")[:150],
+        accion=accion, entidad=entidad, entidad_id=entidad_id, detalle=detalle[:255])
+
+
 def _registrar(accion, instancia, update_fields=None):
     from .models import RegistroAuditoria
     usuario = _usuario.get()
@@ -38,7 +48,11 @@ def _registrar(accion, instancia, update_fields=None):
         return
     detalle = str(instancia)[:200]
     if update_fields:
-        detalle = f"{detalle} (campos: {', '.join(sorted(update_fields))})"[:255]
+        detalle = f"{detalle} (campos: {', '.join(sorted(update_fields))})"
+    extra = getattr(instancia, "_detalle_auditoria", "")  # lo que la vista quiere dejar explícito, p. ej. «Rol: A → B»
+    if extra:
+        detalle = f"{detalle}. {extra}"
+    detalle = detalle[:255]
     RegistroAuditoria.objects.create(usuario=usuario, usuario_nombre=usuario.nombre_completo, accion=accion,
                                      entidad=type(instancia).__name__, entidad_id=instancia.pk, detalle=detalle)
 

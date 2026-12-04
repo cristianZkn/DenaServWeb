@@ -2223,6 +2223,35 @@ class RolesYAuditoriaTests(TestCase):
         return getattr(self.c, metodo)(ruta, cuerpo, content_type="application/json", **(h or self.ho)) if cuerpo is not None \
             else getattr(self.c, metodo)(ruta, **(h or self.ho))
 
+    @override_settings(DEBUG=True, GOOGLE_CLIENT_ID="")
+    def test_ingresos_y_rechazos_quedan_en_la_auditoria(self):
+        self.assertEqual(self.c.post("/api/auth/google", {"email": "intruso@x.cl"}, content_type="application/json").status_code, 403)
+        self.assertEqual(self.c.post("/api/auth/google", {"email": "oper@d.cl"}, content_type="application/json").status_code, 200)
+        rechazo = RegistroAuditoria.objects.get(accion="RECHAZO")
+        self.assertEqual((rechazo.usuario, rechazo.usuario_nombre, rechazo.entidad), (None, "intruso@x.cl", "Sesion"))
+        self.assertIn("Correo no autorizado.", rechazo.detalle)
+        ingreso = RegistroAuditoria.objects.get(accion="INGRESO")
+        self.assertEqual((ingreso.usuario, ingreso.entidad_id), (self.oper, self.oper.id))
+
+    def test_cambio_de_rol_y_acceso_guarda_antes_y_despues(self):
+        datos = {"rut": self.oper.rut, "nombre_completo": self.oper.nombre_completo, "email": self.oper.email,
+                 "activo": False, "rol": "ADMIN"}
+        self.assertEqual(self.enviar("put", f"/api/usuarios/{self.oper.id}", datos, self.ha).status_code, 200)
+        reg = RegistroAuditoria.objects.get(entidad="Usuario", accion="MODIFICAR")
+        self.assertIn("Rol: OPERADOR → ADMIN", reg.detalle)
+        self.assertIn("Acceso: activo → inactivo", reg.detalle)
+        # guardar sin cambios no deja un registro vacío
+        self.assertEqual(self.enviar("put", f"/api/usuarios/{self.oper.id}", datos, self.ha).status_code, 200)
+        self.assertEqual(RegistroAuditoria.objects.filter(entidad="Usuario").count(), 1)
+
+    def test_sincronizacion_de_precios_queda_registrada(self):
+        from . import precios
+        resultado = {"revisados": 3, "actualizados": 1, "sin_cambio": 2, "errores": [], "a_revisar": []}
+        precios.ejecutar_actualizacion(tarea=lambda: resultado, usuario=self.oper)  # lo que corre el hilo
+        reg = RegistroAuditoria.objects.get(accion="ACTUALIZAR")
+        self.assertEqual((reg.usuario, reg.entidad), (self.oper, "Precios"))
+        self.assertIn("Revisados 3: 1 con precio nuevo", reg.detalle)
+
     def test_operador_no_gestiona_usuarios_ni_proveedores(self):
         datos = {"rut": "12345678-5", "nombre_completo": "Nuevo Usuario", "email": "n@d.cl"}
         for metodo, ruta, cuerpo in [("get", "/api/usuarios/", None), ("post", "/api/usuarios/", datos),

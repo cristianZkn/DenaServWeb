@@ -15,7 +15,7 @@ import { useParamsUrl } from "@/lib/useParamsUrl";
 interface Registro {
   id: number;
   usuario_nombre: string;
-  accion: "CREAR" | "MODIFICAR" | "ELIMINAR" | "EXPORTAR";
+  accion: "CREAR" | "MODIFICAR" | "ELIMINAR" | "EXPORTAR" | "INGRESO" | "RECHAZO" | "ACTUALIZAR";
   entidad: string;
   entidad_id: number;
   detalle: string;
@@ -29,6 +29,7 @@ const destino = (r: Registro): string | null => {
   const lista: Record<string, string> = {
     Proveedor: "/dashboard/proveedores", CatalogoTipo: "/dashboard/catalogos", Usuario: "/dashboard/usuarios",
     PortafolioProyecto: "/dashboard/portafolio", CasaCatalogo: "/dashboard/portafolio", Tarifa: "/dashboard/tarifas",
+    PermisoOperador: "/dashboard/permisos", Precios: "/dashboard/catalogos",
   };
   return r.accion === "EXPORTAR" ? "/dashboard/reportes" : lista[r.entidad] ?? null;
 };
@@ -38,14 +39,19 @@ const ENTIDADES: [string, string][] = [
   ["Cotizacion", "Cotizaciones"], ["HitoPago", "Hitos de pago"], ["DetalleRegistro", "Pagos registrados"], ["ObraEjecucion", "Obras"],
   ["BitacoraAvance", "Bitácora"], ["Proveedor", "Proveedores"], ["CatalogoTipo", "Materiales"], ["Usuario", "Usuarios"],
   ["PortafolioProyecto", "Portafolio"], ["CasaCatalogo", "Catálogo de casas"], ["Tarifa", "Tarifas"], ["ContratoNotarial", "Contratos"],
+  ["PermisoOperador", "Permisos del Operador"], ["Sesion", "Inicios de sesión"], ["Precios", "Sincronización de precios"],
 ];
 const ACCIONES: Record<Registro["accion"], { texto: string; tono: "verde" | "azul" | "rojo" | "ambar"; icono: NombreIcono }> = {
   CREAR: { texto: "Creó", tono: "verde", icono: "mas" }, MODIFICAR: { texto: "Modificó", tono: "azul", icono: "lapiz" },
   ELIMINAR: { texto: "Eliminó", tono: "rojo", icono: "cerrar" }, EXPORTAR: { texto: "Exportó", tono: "ambar", icono: "externo" },
+  INGRESO: { texto: "Inició sesión", tono: "verde", icono: "check" }, RECHAZO: { texto: "Ingreso rechazado", tono: "rojo", icono: "alerta" },
+  ACTUALIZAR: { texto: "Actualizó precios", tono: "azul", icono: "dolar" },
 };
+/** Registros que no apuntan a una fila concreta: no se muestra «n.º». */
+const sinNumero = (r: Registro) => r.accion === "EXPORTAR" || r.entidad === "Sesion" || r.entidad === "Precios";
 const nombreEntidad = (e: string) => ENTIDADES.find(([k]) => k === e)?.[1] ?? e;
 
-/** Historial de cambios del sistema (solo Admin): quién creó, modificó o eliminó qué, y cuándo. */
+/** Historial del sistema (solo Admin): quién creó, modificó o eliminó qué, inicios de sesión y sincronizaciones de precios. */
 export default function AuditoriaPage() {
   return <Suspense fallback={<FilasCargando />}><Auditoria /></Suspense>;
 }
@@ -90,7 +96,7 @@ function Auditoria() {
 
   return (
     <div className="space-y-5">
-      <EncabezadoPagina icono="documento" titulo="Auditoría" descripcion="Quién creó, modificó o eliminó información del sistema, y cuándo." />
+      <EncabezadoPagina icono="documento" titulo="Auditoría" descripcion="Quién creó, modificó o eliminó información del sistema y cuándo, además de los inicios de sesión (aceptados y rechazados) y las sincronizaciones de precios." />
 
       <div className="superficie space-y-4">
       <div className="flex flex-wrap items-end gap-3">
@@ -123,10 +129,10 @@ function Auditoria() {
                 <span className="font-normal">
                   {destino(r) && r.accion !== "ELIMINAR" ? (
                     <Link href={destino(r)!} className="font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-900">
-                      {nombreEntidad(r.entidad)}{r.accion === "EXPORTAR" ? "" : ` n.º ${r.entidad_id}`}: ver
+                      {nombreEntidad(r.entidad)}{sinNumero(r) ? "" : ` n.º ${r.entidad_id}`}: ver
                     </Link>
                   ) : (
-                    <span className="font-semibold text-slate-800">{nombreEntidad(r.entidad)}{r.accion === "EXPORTAR" ? "" : ` n.º ${r.entidad_id}`}</span>
+                    <span className="font-semibold text-slate-800">{nombreEntidad(r.entidad)}{sinNumero(r) ? "" : ` n.º ${r.entidad_id}`}</span>
                   )}
                   <span className="block break-words text-slate-600">{r.detalle}</span>
                 </span>
