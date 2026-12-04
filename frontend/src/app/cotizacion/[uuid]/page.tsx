@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FichaData } from "./FichaPdf";
 
-import { DESTINO_HITO, NOMBRE_HITO } from "./FichaPdf";
+import { DESTINO_HITO, NOMBRE_HITO, desgloseIva } from "./FichaPdf";
 import { bajarContrato, unirContrato } from "@/lib/contrato";
 import { claseEstado, etiquetaEstado } from "@/lib/estados";
 
@@ -89,7 +89,7 @@ export default function FichaCotizacion({ params }: { params: Promise<{ uuid: st
     );
   }
 
-  const neto = Math.round(Number(cotizacion.costo_total) / 1.19);
+  const { neto, iva, pct } = desgloseIva(cotizacion);
 
   return (
     <div className="min-h-screen bg-slate-100 py-10 px-4">
@@ -183,8 +183,8 @@ export default function FichaCotizacion({ params }: { params: Promise<{ uuid: st
                 <span>${neto.toLocaleString("es-CL")}</span>
               </div>
               <div className="flex justify-between py-1 border-b border-slate-200 text-slate-600">
-                <span>IVA 19 %:</span>
-                <span>${(Number(cotizacion.costo_total) - neto).toLocaleString("es-CL")}</span>
+                <span>IVA {pct} %:</span>
+                <span>${iva.toLocaleString("es-CL")}</span>
               </div>
               <div className="flex justify-between pt-3 text-lg font-black text-blue-900">
                 <span>TOTAL (IVA incluido):</span>

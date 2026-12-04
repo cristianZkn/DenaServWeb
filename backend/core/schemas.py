@@ -510,6 +510,7 @@ class CotizacionSchema(Schema):
     tarifas_personalizadas: Dict[str, float] = {}
     radier_m2: float = 0
     ajuste_monto: float = 0
+    iva_pct: float = 19  # IVA (%) con que se emitió: desglose neto / IVA del total
     modo_lista: bool = False
     modo_tarifas: bool = False
     n_trabajadores: int = 0
@@ -836,6 +837,7 @@ class CotizacionPublicaSchema(Schema):
     direccion_terreno: str
     superficie_m2: float
     costo_total: float
+    iva_pct: float = 19  # IVA (%) con que se emitió, para desglosar neto e IVA en la ficha
     estado: str
     tipo_proyecto: str = "CASA"
     nivelacion_modalidad: str = ""

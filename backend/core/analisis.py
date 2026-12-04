@@ -36,7 +36,7 @@ def analisis(desde=None, hasta=None, estado=None, buscar=None, pct_min=None, pct
         {"clave": "margen", "nombre": "Margen neto", "valor": _pct(ganancia, neto), "unidad": "%",
          "formula": "Ganancia neta ÷ venta neta de los proyectos concretados × 100 (sin IVA).", "pregunta": "¿Cuánto del precio de venta queda como ganancia?"},
         {"clave": "ganancia", "nombre": "Ganancia neta de proyectos concretados", "valor": int(ganancia), "unidad": "$",
-         "formula": "Σ (valor del proyecto − costos presupuestados) ÷ 1,19, sin IVA; puede ser negativa (pérdida). Solo proyectos en ejecución y terminados.",
+         "formula": "Σ (valor del proyecto − costos presupuestados) ÷ (1 + IVA de la cotización), sin IVA; puede ser negativa (pérdida). Solo proyectos en ejecución y terminados.",
          "pregunta": "¿Cuánto gana la empresa en el período?"},
         {"clave": "cobranza", "nombre": "Cobranza", "valor": _pct(cobrado, venta_conc), "unidad": "%",
          "formula": "Monto cobrado ÷ total de los proyectos concretados × 100.", "pregunta": "¿Cuánto de lo vendido ya se cobró?"},

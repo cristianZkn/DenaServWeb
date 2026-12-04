@@ -3,7 +3,6 @@ import math
 from decimal import Decimal as D, ROUND_HALF_UP
 
 K_COMPACTACION = D("1.20")
-IVA = D("0.19")
 # Valores de fábrica. Los vigentes son estos más lo que la empresa cambie desde la web (tabla `tarifa`, ver `vigentes()`).
 DEFAULTS = {
     # Tarifas indicadas por la empresa (casa semi terminada económica ≈ $195.000/m²).
@@ -25,6 +24,7 @@ DEFAULTS = {
     "flete_camion_dia": D("120000"),    # traslado en camión: CLP por cada día de traslado
     "cemento_camion_hasta_60km": D("120000"),  # camión de cemento (radieres): CLP por camión, obra hasta 60 km
     "cemento_camion_mas_60km": D("135000"),    # camión de cemento: CLP por camión, obra a más de 60 km
+    "iva_pct": D("19"),                 # IVA (%) con que se desglosa el total; los precios ya lo incluyen
 }
 
 
@@ -44,7 +44,10 @@ TARIFAS_META = [
     ("flete_camion_dia", "Flete", "Flete camión", "$/día", "Costo del camión por cada día de traslado (se multiplica por la cantidad de días)."),
     ("cemento_camion_hasta_60km", "Camión de cemento", "Camión de cemento: obra hasta 60 km", "$/camión", "Valor de cada camión de cemento si la distancia de la obra es de 60 km o menos."),
     ("cemento_camion_mas_60km", "Camión de cemento", "Camión de cemento: obra a más de 60 km", "$/camión", "Valor de cada camión de cemento si la distancia de la obra supera los 60 km."),
+    ("iva_pct", "Impuestos", "IVA", "%", "Los precios ya incluyen IVA: se usa para separar el valor neto del IVA. Rige para las cotizaciones nuevas."),
 ]
+
+IVA_MAXIMO = 100  # tope del porcentaje de IVA editable en Tarifas
 
 
 # Tarifas que una cotización puede cambiar solo para sí misma (el resto del cálculo no se toca): clave -> (mínimo, máximo, entero).
@@ -81,10 +84,16 @@ def _clp(x: D) -> D:
     return x.quantize(D("1"), rounding=ROUND_HALF_UP)
 
 
+def factor_iva(iva_pct) -> D:
+    """Divisor para quitar el IVA de un monto que ya lo incluye: 1 + IVA/100 (1,19 con IVA 19 %)."""
+    return 1 + D(str(iva_pct)) / 100
+
+
 def ganancia_neta(cot) -> int:
-    """Ganancia neta (sin IVA): (valor - costos presupuestados) / 1,19, un solo redondeo half-up. Puede ser negativa (pérdida)."""
+    """Ganancia neta (sin IVA): (valor - costos presupuestados) / (1 + IVA de la cotización), un solo redondeo half-up.
+    Puede ser negativa (pérdida)."""
     costos = cot.costo_materiales + cot.costo_mano_obra + cot.costo_flete + cot.costo_nivelacion
-    return int(_clp((cot.costo_total - costos) / (1 + IVA)))
+    return int(_clp((cot.costo_total - costos) / factor_iva(cot.iva_pct)))
 
 
 def costo_neto(precio_lista: D, descuento_pct: D) -> D:
@@ -114,11 +123,11 @@ def tabiqueria(m2: D, separacion_cm: int = 40, p=None) -> dict:
     return {"pies_derechos_2x3": pies, "soleras_2x3_ml": _clp(largo_ml * 2), "cerchas_1x4_ml": _clp(m2 * D("2.5"))}
 
 
-def precio_venta(total_bruto: D) -> dict:
+def precio_venta(total_bruto: D, iva_pct=DEFAULTS["iva_pct"]) -> dict:
     """Los precios de la empresa ($195.000/m²) y los del retail ya incluyen IVA: se desglosa, no se suma."""
-    total = _clp(total_bruto)
-    neto = _clp(total / (1 + IVA))
-    return {"neto": neto, "iva": total - neto, "total": total}
+    total = _clp(D(str(total_bruto)))
+    neto = _clp(total / factor_iva(iva_pct))
+    return {"neto": neto, "iva": total - neto, "total": total, "iva_pct": D(str(iva_pct))}
 
 
 def hitos(total: D) -> list:
@@ -240,7 +249,7 @@ def _por_tarifas(m2: D, km: D, p, adicionales, vigas_m2, tipo_proyecto, separaci
         traslado = traslado_combustible(km, dias_total, p["precio_litro"], p["km_por_litro"])
     ganancia = m2 * p["ganancia_m2"]
     directos = materiales + mano_obra + traslado["costo"]
-    pv = precio_venta(directos + ganancia)
+    pv = precio_venta(directos + ganancia, p["iva_pct"])
     return {
         "modo": "TARIFAS", "tipo_proyecto": tipo_proyecto,
         "costo_materiales": _clp(materiales), "sobre_economico": D(0), "costo_materiales_total": _clp(materiales),
@@ -267,7 +276,7 @@ def _por_lista(m2: D, km: D, p, adicionales, maestros, vigas_m2, tipo_proyecto, 
     vigas = D(str(vigas_m2)) * p["viga_vista_m2"] if tipo_proyecto == "CASA" else D(0)
     ganancia = m2 * p["ganancia_m2"]
     directos = materiales + mano_obra + flete + vigas
-    pv = precio_venta(directos + ganancia)
+    pv = precio_venta(directos + ganancia, p["iva_pct"])
     return {
         "modo": "LISTA", "tipo_proyecto": tipo_proyecto,
         "costo_materiales": _clp(materiales), "sobre_economico": D(0), "costo_materiales_total": _clp(materiales),
@@ -284,7 +293,7 @@ def _solo_radier(m2: D, km: D, p) -> dict:
     """Radier (modo antiguo): tarifa por m² que ya incluye material y mano de obra, más el traslado por tramo."""
     radier = m2 * p["radier_m2"]
     flete = costo_flete(m2, km, p)
-    pv = precio_venta(radier + flete)
+    pv = precio_venta(radier + flete, p["iva_pct"])
     return {
         "tipo_proyecto": "SOLO_RADIER", "costo_materiales": _clp(radier), "sobre_economico": D(0),
         "costo_materiales_total": _clp(radier), "costo_flete": _clp(flete),
@@ -337,7 +346,7 @@ def calcular(m2, km, precio_base_m2=0, precio_revest_m2=0, base_min_m2=None, rev
     vigas = D(str(m2_vigas_vista)) * p["viga_vista_m2"]
     directos = materiales_total + flete + mano_obra + vigas
     ganancia = m2 * p["ganancia_m2"]
-    pv = precio_venta(directos + ganancia)
+    pv = precio_venta(directos + ganancia, p["iva_pct"])
     return {
         "costo_materiales_total": _clp(materiales_total), "sobre_economico": _clp(sobre_economico),
         "costo_flete": _clp(flete), "costo_mano_obra": _clp(mano_obra),

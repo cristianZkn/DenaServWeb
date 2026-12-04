@@ -357,6 +357,8 @@ def cambiar_tarifa(request, clave: str, data: TarifaInSchema):
     """Nuevo valor de una tarifa: rige para las cotizaciones que se calculen desde ahora (las ya guardadas no cambian)."""
     if clave not in calculo.DEFAULTS:
         return 404, {"message": "Tarifa no encontrada"}
+    if clave == "iva_pct" and data.valor > calculo.IVA_MAXIMO:
+        return 400, {"message": f"El IVA debe estar entre 0 y {calculo.IVA_MAXIMO} %."}
     if clave in calculo.TARIFAS_POR_COTIZACION:  # mismos límites que una tarifa propia de la cotización (p. ej. km/L no puede ser 0: se divide por él)
         try:
             calculo.validar_tarifas_personalizadas({clave: data.valor})
@@ -681,6 +683,7 @@ def crear_cotizacion(request, data: CotizacionInSchema):
                 estado="BORRADOR",
                 tipo_proyecto=data.tipo_proyecto,
                 ganancia_m2=data.ganancia_m2 if data.ganancia_m2 is not None else calculo.vigentes()["ganancia_m2"],
+                iva_pct=calculo.vigentes()["iva_pct"],
                 m2_vigas_vista=data.m2_vigas_vista,
                 radier_m2=data.radier_m2 if data.radier_m2 is not None else calculo.vigentes()["radier_m2"],
                 modo_lista=data.modo_lista,
@@ -1219,8 +1222,9 @@ def resumen_ganancias(request, cotizacion_id: int):
     obra = ObraEjecucion.objects.filter(cotizacion_id=cotizacion_id).first()
     if not c or not obra:
         return 404, {"message": "Cotización u obra no encontrada"}
-    neto = (c.costo_total / Decimal("1.19")).quantize(Decimal("1"))
-    presupuestado = ((c.costo_materiales + c.costo_mano_obra + c.costo_flete + c.costo_nivelacion) / Decimal("1.19")).quantize(Decimal("1"))
+    divisor = calculo.factor_iva(c.iva_pct)  # IVA con que se emitió la cotización
+    neto = (c.costo_total / divisor).quantize(Decimal("1"))
+    presupuestado = ((c.costo_materiales + c.costo_mano_obra + c.costo_flete + c.costo_nivelacion) / divisor).quantize(Decimal("1"))
     minimo, maximo = dominio.limites_avance(list(c.hitos_pago.all()))
     return 200, {
         "neto_cobrado": neto, "costo_presupuestado": presupuestado,
@@ -1387,12 +1391,13 @@ def desglose_cotizacion(request, cotizacion_id: int):
         traslado = {"km": float(res["km"]), "costo": float(res["costo"]),
                     "lineas": [{k: (float(v) if isinstance(v, Decimal) else v) for k, v in l.items()} for l in res["lineas"]]}
     total = float(cot.costo_total)
-    neto = round(total / 1.19)
+    pv = calculo.precio_venta(cot.costo_total, cot.iva_pct)  # con el IVA con que se emitió la cotización
     return 200, {
         "materiales": materiales, "mano_obra": mano_obra, "traslado": traslado,
         "costo_materiales": float(cot.costo_materiales), "costo_mano_obra": float(cot.costo_mano_obra),
         "costo_flete": float(cot.costo_flete), "costo_nivelacion": float(cot.costo_nivelacion),
-        "ganancia": calculo.ganancia_neta(cot), "neto": neto, "iva": round(total) - neto, "total": total,
+        "ganancia": calculo.ganancia_neta(cot), "neto": float(pv["neto"]), "iva": float(pv["iva"]), "total": total,
+        "iva_pct": float(cot.iva_pct),
         "n_trabajadores": cot.n_trabajadores, "dias_obra": cot.dias_obra, "tipo_proyecto": cot.tipo_proyecto,
         "m2_vigas_vista": float(cot.m2_vigas_vista), "estado": cot.estado,
     }

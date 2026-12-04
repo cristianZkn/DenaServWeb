@@ -1279,6 +1279,22 @@ class TarifasEditablesTests(TestCase):
         self.assertEqual(self.client.put("/api/tarifas/ganancia_m2", {"valor": -1}, content_type="application/json", **self.h).status_code, 422)
         self.assertEqual(self.client.put("/api/tarifas/inventada", {"valor": 1}, content_type="application/json", **self.h).status_code, 404)
 
+    def test_iva_editable_desglosa_sin_cambiar_el_total_ni_las_cotizaciones_emitidas(self):
+        from . import calculo
+        crear = lambda: Cotizacion.objects.get(id=self.client.post("/api/cotizaciones/", {
+            "cliente_nombre": "Cliente IVA", "direccion_terreno": "Calle 1", "superficie_m2": 40},
+            content_type="application/json", **self.h).json()["id"])
+        antigua = crear()
+        put = lambda v: self.client.put("/api/tarifas/iva_pct", {"valor": v}, content_type="application/json", **self.h).status_code
+        self.assertEqual((put(101), put(10)), (400, 200))
+        nueva = crear()
+        # IVA incluido: el total es el mismo, solo cambia cuánto es neto y cuánto IVA.
+        self.assertEqual((antigua.iva_pct, nueva.iva_pct, nueva.costo_total), (19, 10, antigua.costo_total))
+        self.assertEqual(calculo.precio_venta(D(1100), 10)["neto"], D(1000))
+        publica = self.client.get(f"/api/cotizaciones/public/{antigua.token_publico}").json()
+        self.assertEqual(publica["iva_pct"], 19)
+        self.assertGreater(calculo.ganancia_neta(nueva), calculo.ganancia_neta(antigua))  # se divide por 1,10 en vez de 1,19
+
 
 class LibroDePagosTests(TestCase):
     def setUp(self):

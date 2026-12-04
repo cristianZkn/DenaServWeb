@@ -10,6 +10,7 @@ export interface FichaData {
   superficie_m2: number;
   tipo_proyecto?: string;
   costo_total: number;
+  iva_pct?: number; // IVA (%) con que se emitió (19 si falta)
   estado?: string;
   avance?: number;
   fecha_creacion: string;
@@ -47,12 +48,18 @@ export const Row = ({ a, b, strong }: { a: string; b: string; strong?: boolean }
   </View>
 );
 
+/** El total guardado ya incluye IVA: se separa con el porcentaje con que se emitió la cotización. */
+export function desgloseIva(c: Pick<FichaData, "costo_total" | "iva_pct">) {
+  const pct = Number(c.iva_pct ?? 19);
+  const total = Math.round(Number(c.costo_total));
+  const neto = Math.round(total / (1 + pct / 100));
+  return { neto, iva: total - neto, pct: pct.toLocaleString("es-CL") };
+}
+
 export default function FichaPdf({ c }: { c: FichaData }) {
   const emision = new Date(c.fecha_creacion);
   const vence = new Date(emision.getTime() + VIGENCIA_DIAS * 86400000);
-  // El total guardado ya incluye IVA 19 %.
-  const neto = Math.round(Number(c.costo_total) / 1.19);
-  const iva = Math.round(Number(c.costo_total)) - neto;
+  const { neto, iva, pct } = desgloseIva(c);
 
   return (
     <Document title={`Proyecto ${c.codigo_cotizacion}`}>
@@ -76,7 +83,7 @@ export default function FichaPdf({ c }: { c: FichaData }) {
 
         <Text style={s.h2}>Valor del proyecto</Text>
         <Row a="Valor neto" b={clp(neto)} />
-        <Row a="IVA 19 %" b={clp(iva)} />
+        <Row a={`IVA ${pct} %`} b={clp(iva)} />
         <Row a="TOTAL (IVA incluido)" b={clp(c.costo_total)} strong />
 
         <Text style={s.h2}>Cronograma de pagos</Text>

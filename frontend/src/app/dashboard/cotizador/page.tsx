@@ -49,6 +49,7 @@ interface Presupuesto {
   ganancia: number;
   neto: number;
   iva: number;
+  ivaPct: number; // IVA (%) vigente en Tarifas
   total: number;
   hitos: { fase: string; porcentaje: number; monto: number }[];
   materialesLinea: { id: number; nombre: string; unidad: string; cantidad: number; precioNeto: number; subtotal: number }[];
@@ -196,7 +197,7 @@ function Resumen({ presupuesto, calculando, errorCalculo, pendientes }: {
               <li className="border-t border-slate-200 pt-2.5">
                 <ul className="space-y-2.5">
                   <Linea concepto="Valor neto" monto={presupuesto.neto} />
-                  <Linea concepto="IVA (19 %)" monto={presupuesto.iva} />
+                  <Linea concepto={`IVA (${presupuesto.ivaPct.toLocaleString("es-CL")} %)`} monto={presupuesto.iva} />
                 </ul>
               </li>
             </ul>
@@ -457,6 +458,7 @@ export default function CotizadorPage() {
           ganancia: Number(r.ganancia || 0),
           neto: Number(r.neto),
           iva: Number(r.iva),
+          ivaPct: Number(r.iva_pct ?? 19),
           total: Number(r.total),
           hitos: (r.hitos || []).map((h: any) => ({ fase: h.fase, porcentaje: Number(h.porcentaje), monto: Number(h.monto) })),
           materialesLinea: (r.adicionales || []).map((a: any) => ({

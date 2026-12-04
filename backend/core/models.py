@@ -135,6 +135,8 @@ class Cotizacion(models.Model):
     m2_vigas_vista = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     radier_m2 = models.DecimalField(max_digits=12, decimal_places=2, default=37500)
     ajuste_monto = models.DecimalField(max_digits=18, decimal_places=2, default=0)  # ajuste manual al total (+/-)
+    # IVA (%) vigente al emitirla: desglosa neto e IVA del total; cambiar la tarifa no altera las ya emitidas.
+    iva_pct = models.DecimalField(max_digits=5, decimal_places=2, default=19)
     nivelacion_modalidad = models.CharField(max_length=10, blank=True, default='')  # 'CLIENTE' | 'EMPRESA'
     nivelacion_m3 = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     costo_nivelacion = models.DecimalField(max_digits=18, decimal_places=2, default=0)

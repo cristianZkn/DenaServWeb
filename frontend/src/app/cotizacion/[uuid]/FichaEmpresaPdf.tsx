@@ -29,7 +29,7 @@ export interface Desglose {
     dias?: number; litros?: number; precio_litro?: number;
   } | null;
   costo_materiales: number; costo_mano_obra: number; costo_flete: number; costo_nivelacion: number;
-  ganancia: number; neto: number; iva: number; total: number;
+  ganancia: number; neto: number; iva: number; total: number; iva_pct?: number;
   n_trabajadores: number; dias_obra: number; m2_vigas_vista: number;
 }
 
@@ -125,7 +125,7 @@ export default function FichaEmpresaPdf({ c, desglose: d, interno, bitacora }: {
         {d.costo_nivelacion > 0 ? <Row a="Relleno de estabilizado" b={clp(d.costo_nivelacion)} /> : null}
         <Row a={d.ganancia < 0 ? "Pérdida (neta, sin IVA)" : "Ganancia neta (sin IVA)"} b={clp(d.ganancia)} />
         <Row a="Valor neto" b={clp(d.neto)} />
-        <Row a="IVA 19 %" b={clp(d.iva)} />
+        <Row a={`IVA ${(d.iva_pct ?? 19).toLocaleString("es-CL")} %`} b={clp(d.iva)} />
         <Row a="TOTAL (IVA incluido)" b={clp(d.total)} strong />
 
         <Text style={s.h2}>Control interno</Text>
