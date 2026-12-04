@@ -1,35 +1,52 @@
 # Evita que el backend gratuito de Render se duerma (lo hace tras 15 min sin visitas y la primera carga tarda ~1 minuto).
-# Cada 13 minutos, solo en el horario en que hay visitas, llama al mantenimiento del backend (POST /api/mantenimiento/):
-# además de mantenerlo despierto, borra las cotizaciones vencidas y refresca el precio del combustible antes de que venza,
-# para que esas tareas no corran dentro de las consultas del panel.
-# 10:00-01:59 UTC = 07:00-22:59 en horario de verano de Chile (UTC-3), 06:00-21:59 en invierno (UTC-4).
-# Fuera de ese horario el backend se duerme solo y ahorra horas de la capa gratuita (el plan da 750 h al mes).
+#
+# Por qué un bucle y no un cron cada 13 min: GitHub no garantiza los horarios programados y en la práctica descartaba
+# casi todas las ejecuciones (corrían 1 a 3 veces al día en vez de ~70), así que el backend se dormía igual aunque
+# cada ejecución saliera en verde. Ahora cada ejecución que sí llega se queda despierta hasta ~5 h 50 min y llama
+# al mantenimiento cada 10 min; basta con que GitHub dispare algunos de los intentos horarios para cubrir el día.
+# El repositorio es público: los minutos de Actions no tienen costo.
+#
+# Cada llamada es POST /api/mantenimiento/: además de mantenerlo despierto, borra las cotizaciones vencidas y refresca el
+# precio del combustible antes de que venza, para que esas tareas no corran dentro de las consultas del panel.
+# Solo dentro del horario con visitas: 10:00-01:59 UTC = 07:00-22:59 en horario de verano de Chile (UTC-3),
+# 06:00-21:59 en invierno (UTC-4). Fuera de ese horario el bucle termina y el backend se duerme solo.
 # Secretos del repositorio: API_URL (https://<tu-api>.onrender.com) y CRON_TOKEN, los mismos que usa precios-semanales.yml.
 # Sin CRON_TOKEN el backend responde 401 pero igual despierta, y las consultas del panel hacen esas tareas como respaldo.
-# Límite conocido: GitHub puede retrasar las ejecuciones programadas unos minutos; si un retraso supera los 2 min de margen,
-# el backend se duerme una vez y despierta con la siguiente visita.
+# Límite conocido: GitHub desactiva los workflows programados de repositorios públicos tras 60 días sin commits;
+# si pasa, se reactiva en Actions > «Mantener activo el backend» > Enable workflow.
 name: Mantener activo el backend
 on:
   schedule:
-    # Minutos 3,16,29,42,55 (cada 13 min): se evitan el :00 y el :30, las horas en que GitHub más retrasa o descarta ejecuciones programadas.
-    - cron: "3,16,29,42,55 10-23,0-1 * * *"
+    # Un intento por hora en el horario con visitas (minuto 7: se evitan el :00 y el :30, cuando GitHub más descarta).
+    - cron: "7 10-23,0-1 * * *"
   workflow_dispatch: {}
 
+# Sin cancelar la que está corriendo: si llega otro intento, queda en espera y arranca cuando la actual termina,
+# así la cobertura sigue sin cortes. GitHub guarda solo un intento en espera por grupo.
 concurrency:
   group: mantener-activo
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   ping:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 355   # el límite de un trabajo es 360 min
     steps:
-      - name: Mantenimiento del backend
+      - name: Mantener despierto el backend
         env:
           API_URL: ${{ secrets.API_URL }}
           CRON_TOKEN: ${{ secrets.CRON_TOKEN }}
-        # Un ping fallido no es una falla del proyecto (el backend puede estar despertando): se registra y no envía correos.
+        # Un ping fallido no es una falla del proyecto (el backend puede estar despertando): se registra y se sigue.
         run: |
-          curl -sS --retry 2 --retry-delay 15 --retry-all-errors --max-time 90 \
-            -X POST "$API_URL/api/mantenimiento/" -H "X-Cron-Token: $CRON_TOKEN" \
-            -w "\nHTTP %{http_code} en %{time_total}s\n" || echo "Sin respuesta del backend"
+          inicio=$(date +%s)
+          while :; do
+            hora=$((10#$(date -u +%H)))
+            # 02:00-09:59 UTC: fuera del horario con visitas, se deja dormir
+            if [ "$hora" -ge 2 ] && [ "$hora" -lt 10 ]; then echo "Fuera de horario ($hora h UTC): fin."; break; fi
+            curl -sS --retry 2 --retry-delay 15 --retry-all-errors --max-time 90 -o /dev/null \
+              -X POST "$API_URL/api/mantenimiento/" -H "X-Cron-Token: $CRON_TOKEN" \
+              -w "$(date -u +%H:%M) UTC · HTTP %{http_code} en %{time_total}s\n" || echo "$(date -u +%H:%M) UTC · sin respuesta del backend"
+            # Se corta antes del límite del trabajo para terminar limpio (verde) y dejar paso al siguiente intento
+            [ $(( $(date +%s) - inicio )) -ge $((340 * 60)) ] && { echo "Fin del turno de esta ejecución."; break; }
+            sleep 600   # 10 min: Render duerme tras 15 min sin visitas
+          done
