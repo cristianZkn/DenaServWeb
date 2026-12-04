@@ -7,7 +7,7 @@ from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token as google_id_token
 import uuid
 from datetime import datetime, timedelta, timezone as tz, date
-from typing import List, Optional
+from typing import Dict, List, Optional
 from decimal import Decimal
 
 from django.conf import settings
@@ -15,7 +15,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.db.models import Prefetch, Q
 from django.http import HttpResponse
-from ninja import Query, Router
+from ninja import Body, Query, Router
 from ninja.security import APIKeyHeader, HttpBearer
 
 from .models import (
@@ -24,7 +24,7 @@ from .models import (
     BitacoraAvance, BitacoraFoto, ContratoNotarial, Tarifa, DetalleRegistro, METODOS_PAGO, TrasladoCotizacion, RegistroAuditoria
 )
 from .schemas import (
-    GoogleAuthInSchema, TokenSchema, MessageSchema, UsuarioSchema, UsuarioInSchema, ContratoInSchema, TarifaSchema, TarifaInSchema,
+    GoogleAuthInSchema, TokenSchema, MessageSchema, UsuarioSchema, SesionSchema, PermisoSchema, UsuarioInSchema, ContratoInSchema, TarifaSchema, TarifaInSchema,
     ProveedorSchema, ProveedorInSchema,
     CatalogoTipoSchema, CatalogoTipoInSchema, InsumoSchema,
     CotizacionSchema, CotizacionInSchema, CotizacionDetalladaSchema, CotizacionEstadoUpdateSchema,
@@ -35,7 +35,7 @@ from .schemas import (
     CotizacionPublicaSchema, CotizacionEditSchema, TrasladoInSchema, CambioCotizacionSchema,
     BitacoraInSchema, BitacoraFotosInSchema, BitacoraSchema, EstadisticasSchema
 )
-from . import analisis, auditoria, calculo, combustibles, dominio, precios, reportes, resumen, scraper, vigencia
+from . import analisis, auditoria, calculo, combustibles, dominio, permisos, precios, reportes, resumen, scraper, vigencia
 from .servicios import ConfirmacionRequerida, ErrorDeNegocio, ServicioObra, ServicioPagos
 from .limites import AuthRutaThrottle, IpRateThrottle
 
@@ -140,6 +140,22 @@ class AuthAdmin(AuthBearer):
         return user
 
 
+class AuthPermiso(AuthBearer):
+    """Igual que AuthBearer, pero el Operador solo pasa si el Admin le dio el permiso `clave` (ver core/permisos.py)."""
+
+    def __init__(self, clave):
+        super().__init__()
+        if clave not in permisos.PERMISOS:  # falla al arrancar, no en la primera petición
+            raise KeyError(f"Permiso desconocido: {clave}")
+        self.clave = clave
+
+    def authenticate(self, request, token):
+        user = super().authenticate(request, token)
+        if user and not permisos.permitido(user, self.clave):
+            raise PermisoDenegado("Su rol (Operador) no permite esta acción.")
+        return user
+
+
 class CronToken(APIKeyHeader):
     """Llave del planificador semanal (GitHub Actions): cabecera X-Cron-Token = variable de entorno CRON_TOKEN."""
     param_name = "X-Cron-Token"
@@ -199,11 +215,29 @@ def google_sso_login(request, data: GoogleAuthInSchema):
     return 200, {"token": token, "usuario": usuario}
 
 
-@router.get("/auth/me", response={200: UsuarioSchema, 401: MessageSchema}, auth=AuthBearer())
+@router.get("/auth/me", response={200: SesionSchema, 401: MessageSchema}, auth=AuthBearer())
 def current_user(request):
     if not request.auth:
         return 401, {"message": "No autenticado"}
     return 200, request.auth
+
+
+# ==============================================================================
+# 1a. PERMISOS DEL OPERADOR (solo el Admin los ve y los cambia)
+# ==============================================================================
+@router.get("/permisos/operador/", response=List[PermisoSchema], auth=AuthAdmin())
+def listar_permisos_operador(request):
+    return permisos.listado()
+
+
+@router.put("/permisos/operador/", response={200: List[PermisoSchema], 400: MessageSchema}, auth=AuthAdmin())
+def guardar_permisos_operador(request, data: Dict[str, bool] = Body(...)):
+    """Recibe {clave: bool} con los permisos que cambian; los demás quedan como estaban."""
+    try:
+        permisos.guardar(data, request.auth)
+    except ValueError as e:
+        return 400, {"message": str(e)}
+    return 200, permisos.listado()
 
 
 # ==============================================================================
@@ -301,7 +335,7 @@ def listar_tarifas(request):
     return _tarifas_listadas()
 
 
-@router.put("/tarifas/{clave}", response={200: TarifaSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthBearer())
+@router.put("/tarifas/{clave}", response={200: TarifaSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("editar_tarifas"))
 def cambiar_tarifa(request, clave: str, data: TarifaInSchema):
     """Nuevo valor de una tarifa: rige para las cotizaciones que se calculen desde ahora (las ya guardadas no cambian)."""
     if clave not in calculo.DEFAULTS:
@@ -315,7 +349,7 @@ def cambiar_tarifa(request, clave: str, data: TarifaInSchema):
     return 200, next(x for x in _tarifas_listadas() if x["clave"] == clave)
 
 
-@router.delete("/tarifas/{clave}", response={200: TarifaSchema, 404: MessageSchema}, auth=AuthBearer())
+@router.delete("/tarifas/{clave}", response={200: TarifaSchema, 404: MessageSchema}, auth=AuthPermiso("editar_tarifas"))
 def restablecer_tarifa(request, clave: str):
     """Vuelve al valor de fábrica."""
     if clave not in calculo.DEFAULTS:
@@ -342,7 +376,7 @@ def estado_combustibles(request):
     return combustibles.estado()
 
 
-@router.put("/combustibles/{tipo}", response={200: dict, 400: MessageSchema, 404: MessageSchema}, auth=AuthBearer())
+@router.put("/combustibles/{tipo}", response={200: dict, 400: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("editar_tarifas"))
 def fijar_precio_combustible(request, tipo: str, data: TarifaInSchema):
     """Fija a mano el precio por litro (por ejemplo, si la CNE no responde)."""
     if tipo not in combustibles.TIPOS:
@@ -353,7 +387,7 @@ def fijar_precio_combustible(request, tipo: str, data: TarifaInSchema):
     return 200, combustibles.estado()
 
 
-@router.delete("/combustibles/{tipo}", response={200: dict, 404: MessageSchema, 503: MessageSchema}, auth=AuthBearer(), throttle=[AuthRutaThrottle("12/m")])
+@router.delete("/combustibles/{tipo}", response={200: dict, 404: MessageSchema, 503: MessageSchema}, auth=AuthPermiso("editar_tarifas"), throttle=[AuthRutaThrottle("12/m")])
 def volver_precio_cne(request, tipo: str):
     """Deja de usar el precio manual y vuelve al de la CNE."""
     if tipo not in combustibles.TIPOS:
@@ -381,7 +415,7 @@ def listar_proveedores(request):
     return Proveedor.objects.all().order_by("razon_social")
 
 
-@router.post("/proveedores/", response={200: ProveedorSchema, 400: MessageSchema}, auth=AuthAdmin())
+@router.post("/proveedores/", response={200: ProveedorSchema, 400: MessageSchema}, auth=AuthPermiso("editar_proveedores"))
 def crear_proveedor(request, data: ProveedorInSchema):
     if Proveedor.objects.filter(rut_empresa=data.rut_empresa).exists():
         return 400, {"message": "Ya existe un proveedor con ese RUT."}
@@ -392,7 +426,7 @@ def crear_proveedor(request, data: ProveedorInSchema):
         return 400, {"message": _msj(e)}
 
 
-@router.put("/proveedores/{proveedor_id}", response={200: ProveedorSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthAdmin())
+@router.put("/proveedores/{proveedor_id}", response={200: ProveedorSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthPermiso("editar_proveedores"))
 def actualizar_proveedor(request, proveedor_id: int, data: ProveedorInSchema):
     if Proveedor.objects.filter(rut_empresa=data.rut_empresa).exclude(id=proveedor_id).exists():
         return 400, {"message": "Ya existe otro proveedor con ese RUT."}
@@ -408,7 +442,7 @@ def actualizar_proveedor(request, proveedor_id: int, data: ProveedorInSchema):
         return 400, {"message": _msj(e)}
 
 
-@router.delete("/proveedores/{proveedor_id}", response={200: MessageSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthAdmin())
+@router.delete("/proveedores/{proveedor_id}", response={200: MessageSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthPermiso("editar_proveedores"))
 def eliminar_proveedor(request, proveedor_id: int):
     try:
         proveedor = Proveedor.objects.get(id=proveedor_id)
@@ -482,7 +516,7 @@ def listar_categorias_disponibles(request):
     return list(categorias)
 
 
-@router.post("/catalogo-tipos/", response={200: CatalogoTipoSchema, 400: MessageSchema}, auth=AuthAdmin())
+@router.post("/catalogo-tipos/", response={200: CatalogoTipoSchema, 400: MessageSchema}, auth=AuthPermiso("editar_materiales"))
 def crear_catalogo_tipo(request, data: CatalogoTipoInSchema):
     try:
         item = CatalogoTipo(**data.dict())
@@ -496,7 +530,7 @@ def crear_catalogo_tipo(request, data: CatalogoTipoInSchema):
         return 400, {"message": _msj(e)}
 
 
-@router.put("/catalogo-tipos/{catalogo_id}", response={200: CatalogoTipoSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthAdmin())
+@router.put("/catalogo-tipos/{catalogo_id}", response={200: CatalogoTipoSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthPermiso("editar_materiales"))
 def actualizar_catalogo_tipo(request, catalogo_id: int, data: CatalogoTipoInSchema):
     try:
         item = CatalogoTipo.objects.get(id=catalogo_id)
@@ -517,7 +551,7 @@ def actualizar_catalogo_tipo(request, catalogo_id: int, data: CatalogoTipoInSche
         return 400, {"message": _msj(e)}
 
 
-@router.delete("/catalogo-tipos/{catalogo_id}", response={200: MessageSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthAdmin())
+@router.delete("/catalogo-tipos/{catalogo_id}", response={200: MessageSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthPermiso("editar_materiales"))
 def eliminar_catalogo_tipo(request, catalogo_id: int):
     try:
         catalogo = CatalogoTipo.objects.get(id=catalogo_id)
@@ -715,7 +749,7 @@ def reporte(request, tipo: str, formato: str = "json", desde: Optional[date] = N
     filtros. El gerencial muestra ganancias y es solo Admin. Cada descarga queda registrada en la auditoría con quién la pidió."""
     if tipo not in reportes.TIPOS:
         return 404, {"message": "Reporte no encontrado."}
-    if tipo in reportes.SOLO_ADMIN and request.auth.rol != "ADMIN":
+    if tipo in reportes.SOLO_ADMIN and not permisos.permitido(request.auth, "reporte_gerencial"):
         raise PermisoDenegado("Su rol (Operador) no puede ver este reporte.")
     if formato not in reportes.FORMATOS:
         return 400, {"message": "Formato no válido. Use json, csv, xlsx o pdf."}
@@ -776,15 +810,23 @@ def resumir_cotizacion(request, cotizacion_id: int, para: str = "interno"):
     return (200, resumen.resumir(cot, para)) if cot else (404, {"message": "Cotización no encontrada"})
 
 
-@router.delete("/cotizaciones/{cotizacion_id}/", response={200: MessageSchema, 403: MessageSchema, 404: MessageSchema, 409: MessageSchema}, auth=AuthAdmin())
+@router.delete("/cotizaciones/{cotizacion_id}/", response={200: MessageSchema, 404: MessageSchema, 409: MessageSchema}, auth=AuthPermiso("eliminar_proyectos"))
 def eliminar_cotizacion(request, cotizacion_id: int):
-    """Cancela la cotización u obra con todo lo asociado (avance, lista, historial). Solo Admin y nunca si tiene pagos registrados.
-    Los proyectos del portafolio se conservan."""
+    """Cancela la cotización u obra con todo lo asociado (avance, lista, historial).
+
+    El Admin puede eliminar cualquiera. El Operador necesita el permiso «eliminar_proyectos», y si hay pagos registrados
+    además «eliminar_proyectos_con_pagos»: un proyecto con abonos es respaldo contable. Los proyectos del portafolio se conservan.
+    """
     with transaction.atomic():
         if not Cotizacion.objects.select_for_update().filter(id=cotizacion_id).exists():
             return 404, {"message": "Cotización no encontrada"}
-        if DetalleRegistro.objects.filter(hito__cotizacion_id=cotizacion_id).exists() or HitoPago.objects.filter(cotizacion_id=cotizacion_id, monto_abonado__gt=0).exists():
-            return 409, {"message": "No se puede eliminar un proyecto con pagos registrados."}
+        if not permisos.permitido(request.auth, "eliminar_proyectos_con_pagos"):
+            con_pagos = (
+                DetalleRegistro.objects.filter(hito__cotizacion_id=cotizacion_id).exists()
+                or HitoPago.objects.filter(cotizacion_id=cotizacion_id, monto_abonado__gt=0).exists()
+            )
+            if con_pagos:
+                return 409, {"message": "Un proyecto con pagos registrados solo puede eliminarlo quien tenga ese permiso."}
         Cotizacion.objects.filter(id=cotizacion_id).delete()
     return 200, {"message": "Cotización eliminada"}
 
@@ -1006,7 +1048,7 @@ def registrar_pago(request, hito_id: int, data: RegistroPagoInSchema):
         return _responder_error(e)
 
 
-@router.delete("/registros-pago/{registro_id}/", response={200: HitoPagoSchema, 404: MessageSchema, 409: ConfirmarSchema}, auth=AuthBearer())
+@router.delete("/registros-pago/{registro_id}/", response={200: HitoPagoSchema, 404: MessageSchema, 409: ConfirmarSchema}, auth=AuthPermiso("anular_pagos"))
 def anular_registro_pago(request, registro_id: int, forzar: bool = False):
     """Corrige un abono mal ingresado: lo elimina del libro y el hito vuelve a calcularse. Si el pago respalda un avance ya
     registrado responde 409 con `confirmar`; repetido con `forzar=true` lo anula y baja el avance al que permiten los pagos."""
@@ -1155,7 +1197,7 @@ def agregar_fotos_bitacora(request, bitacora_id: int, data: BitacoraFotosInSchem
     return 200, b
 
 
-@router.delete("/bitacora/{bitacora_id}/", response={200: MessageSchema, 404: MessageSchema}, auth=AuthBearer())
+@router.delete("/bitacora/{bitacora_id}/", response={200: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("eliminar_bitacora"))
 def eliminar_bitacora(request, bitacora_id: int):
     """Elimina un registro mal ingresado; el avance de la obra vuelve al del último registro que queda."""
     b = BitacoraAvance.objects.select_related("cotizacion").filter(id=bitacora_id).first()
@@ -1185,7 +1227,7 @@ def _pdf_respuesta(c):
     return r
 
 
-@router.post("/cotizaciones/{cotizacion_id}/contrato/", response={200: MessageSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthBearer())
+@router.post("/cotizaciones/{cotizacion_id}/contrato/", response={200: MessageSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("gestionar_contrato"))
 def subir_contrato(request, cotizacion_id: int, data: ContratoInSchema):
     """Adjunta (o reemplaza) el PDF del contrato notarial del proyecto."""
     if not Cotizacion.objects.filter(id=cotizacion_id).exists():
@@ -1209,7 +1251,7 @@ def ver_contrato(request, cotizacion_id: int):
     return _pdf_respuesta(c) if c else HttpResponse(status=404)
 
 
-@router.delete("/cotizaciones/{cotizacion_id}/contrato/", response={200: MessageSchema, 404: MessageSchema}, auth=AuthBearer())
+@router.delete("/cotizaciones/{cotizacion_id}/contrato/", response={200: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("gestionar_contrato"))
 def quitar_contrato(request, cotizacion_id: int):
     borrados, _ = ContratoNotarial.objects.filter(cotizacion_id=cotizacion_id).delete()
     return (200, {"message": "Contrato eliminado"}) if borrados else (404, {"message": "El proyecto no tiene contrato"})
@@ -1325,7 +1367,7 @@ def servir_imagen_portafolio(request, imagen_id: int):
     return r
 
 
-@router.post("/portafolio/", response={200: PortafolioProyectoSchema, 400: MessageSchema}, auth=AuthAdmin())
+@router.post("/portafolio/", response={200: PortafolioProyectoSchema, 400: MessageSchema}, auth=AuthPermiso("editar_portafolio"))
 def crear_proyecto_portafolio(request, data: PortafolioProyectoInSchema):
     try:
         with transaction.atomic():
@@ -1343,7 +1385,8 @@ def editar_proyecto_portafolio(request, proyecto_id: int, data: PortafolioProyec
     proyecto = PortafolioProyecto.objects.filter(id=proyecto_id).first()
     if not proyecto:
         return 404, {"message": "Proyecto no encontrado"}
-    if request.auth.rol != "ADMIN" and (set(data.dict(exclude_unset=True)) != {"publicado"}):
+    # sin el permiso solo se puede ocultar o publicar
+    if set(data.dict(exclude_unset=True)) != {"publicado"} and not permisos.permitido(request.auth, "editar_portafolio"):
         raise PermisoDenegado("Su rol (Operador) solo puede ocultar o publicar proyectos del portafolio.")
     try:
         with transaction.atomic():
@@ -1395,7 +1438,7 @@ def servir_imagen_casa(request, imagen_id: int):
     return r
 
 
-@router.post("/catalogo-casas/", response={200: CasaCatalogoSchema, 400: MessageSchema}, auth=AuthAdmin())
+@router.post("/catalogo-casas/", response={200: CasaCatalogoSchema, 400: MessageSchema}, auth=AuthPermiso("editar_casas"))
 def crear_casa_catalogo(request, data: CasaCatalogoInSchema):
     try:
         with transaction.atomic():
@@ -1412,7 +1455,8 @@ def editar_casa_catalogo(request, casa_id: int, data: CasaCatalogoUpdateSchema):
     casa = CasaCatalogo.objects.filter(id=casa_id).first()
     if not casa:
         return 404, {"message": "Casa no encontrada"}
-    if request.auth.rol != "ADMIN" and set(data.dict(exclude_unset=True)) != {"publicado"}:
+    # sin el permiso solo se puede ocultar o publicar
+    if set(data.dict(exclude_unset=True)) != {"publicado"} and not permisos.permitido(request.auth, "editar_casas"):
         raise PermisoDenegado("Su rol (Operador) solo puede ocultar o publicar casas del catálogo.")
     try:
         with transaction.atomic():
@@ -1429,13 +1473,13 @@ def editar_casa_catalogo(request, casa_id: int, data: CasaCatalogoUpdateSchema):
         return 400, {"message": _msj(e)}
 
 
-@router.delete("/catalogo-casas/{casa_id}/", response={200: MessageSchema, 404: MessageSchema}, auth=AuthAdmin())
+@router.delete("/catalogo-casas/{casa_id}/", response={200: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("editar_casas"))
 def eliminar_casa_catalogo(request, casa_id: int):
     n, _ = CasaCatalogo.objects.filter(id=casa_id).delete()
     return (200, {"message": "Casa eliminada"}) if n else (404, {"message": "Casa no encontrada"})
 
 
-@router.delete("/portafolio/{proyecto_id}/", response={200: MessageSchema, 404: MessageSchema}, auth=AuthAdmin())
+@router.delete("/portafolio/{proyecto_id}/", response={200: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("editar_portafolio"))
 def eliminar_proyecto_portafolio(request, proyecto_id: int):
     n, _ = PortafolioProyecto.objects.filter(id=proyecto_id).delete()
     return (200, {"message": "Proyecto eliminado"}) if n else (404, {"message": "Proyecto no encontrado"})

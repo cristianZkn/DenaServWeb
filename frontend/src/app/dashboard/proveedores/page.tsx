@@ -13,7 +13,7 @@ import { FilasCargando } from "@/components/Cargando";
 import { BTN_PELIGRO, BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, FiltroSegmentado, ZonaLista } from "@/components/ControlesLista";
 import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
 import { useParamsUrl } from "@/lib/useParamsUrl";
-import { useEsAdmin } from "@/lib/rol";
+import { usePermiso } from "@/lib/rol";
 import { errorCorreo, errorRut, errorTelefono, formatearRut, formatearTelefono } from "@/lib/validar";
 
 interface Proveedor {
@@ -34,7 +34,7 @@ export default function ProveedoresPage() {
 }
 
 function Proveedores() {
-  const admin = useEsAdmin(); // el Operador solo consulta
+  const puedeEditar = usePermiso("editar_proveedores"); // sin el permiso el Operador solo consulta
   const { params, escribir } = useParamsUrl();
   const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl([10, 20, 50], 20);
   const busqueda = params.get("q") ?? "";
@@ -167,11 +167,11 @@ function Proveedores() {
       {dialogo}
       <EncabezadoPagina icono="edificio" titulo="Proveedores" descripcion="Empresas a las que se les compran los materiales. Cada material elige su proveedor y lleva su propio descuento."
         resumen={[{ texto: "Total", valor: proveedores.length }, { texto: "Activos", valor: nActivos }]}
-        acciones={admin ? <button type="button" onClick={() => { resetForm(); irAlFormulario(); }} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar proveedor</button> : undefined} />
+        acciones={puedeEditar ? <button type="button" onClick={() => { resetForm(); irAlFormulario(); }} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar proveedor</button> : undefined} />
       <Aviso texto={exito.texto} />
 
-      <div className={`grid grid-cols-1 ${admin ? "lg:grid-cols-[22rem_minmax(0,1fr)]" : ""} gap-x-6 gap-y-6 items-start`}>
-        {admin && <section aria-labelledby="pv-titulo" className="superficie lg:sticky lg:top-6">
+      <div className={`grid grid-cols-1 ${puedeEditar ? "lg:grid-cols-[22rem_minmax(0,1fr)]" : ""} gap-x-6 gap-y-6 items-start`}>
+        {puedeEditar && <section aria-labelledby="pv-titulo" className="superficie lg:sticky lg:top-6">
           <h2 id="pv-titulo" className="mb-4 flex items-center gap-2 border-b border-slate-300 pb-2 text-lg text-slate-900">
             <Icono nombre={isEditing ? "lapiz" : "mas"} className="h-5 w-5 text-blue-600" />
             {isEditing ? "Editar proveedor" : "Registrar proveedor"}
@@ -227,7 +227,7 @@ function Proveedores() {
           {!listo && !errorCarga ? <FilasCargando columnas={3} /> : listo && (
             <ZonaLista recargando={loading}>
               <TablaResponsiva<Proveedor> leyenda="Proveedores" filas={filas} claveFila={(p) => p.id}
-                vacio={<p className="py-8 text-center text-slate-600">{proveedores.length === 0 ? `Aún no hay proveedores.${admin ? " Agrega el primero con el formulario." : ""}` : "Ningún proveedor coincide con la búsqueda."}</p>}
+                vacio={<p className="py-8 text-center text-slate-600">{proveedores.length === 0 ? `Aún no hay proveedores.${puedeEditar ? " Agrega el primero con el formulario." : ""}` : "Ningún proveedor coincide con la búsqueda."}</p>}
                 columnas={[
                   { clave: "razon_social", titulo: "Razón social", principal: true, render: (p) => (
                     <span className="block"><span className="block">{p.razon_social}</span><span className="block font-mono text-sm font-normal text-slate-600">{p.rut_empresa}</span></span>
@@ -241,7 +241,7 @@ function Proveedores() {
                   ) },
                   { clave: "activo", titulo: "Estado", render: (p) => <Insignia tono={p.activo ? "verde" : "gris"}><Icono nombre={p.activo ? "check" : "cerrar"} className="h-3 w-3" />{p.activo ? "Activo" : "Inactivo"}</Insignia> },
                 ]}
-                accion={admin ? (p) => (
+                accion={puedeEditar ? (p) => (
                   <div className="flex flex-wrap justify-end gap-2">
                     <button type="button" onClick={() => handleEdit(p)} className={BTN_SECUNDARIO} aria-label={`Editar ${p.razon_social}`}>Editar</button>
                     <button type="button" onClick={() => handleDelete(p)} className={BTN_PELIGRO} aria-label={`Eliminar ${p.razon_social}`}>Eliminar</button>

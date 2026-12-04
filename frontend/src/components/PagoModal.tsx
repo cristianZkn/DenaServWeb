@@ -1,6 +1,7 @@
 "use client";
 
 import { useCierreConEsc } from "@/lib/useCierreConEsc";
+import { usePermiso } from "@/lib/rol";
 import ErrorCampo, { useErrores } from "./ErrorCampo";
 import { useDialogo } from "./ConfirmDialog";
 
@@ -81,6 +82,7 @@ export default function PagoModal({
   onSaved: (h: HitoPago) => void;
 }) {
   useCierreConEsc(onClose);
+  const puedeAnular = usePermiso("anular_pagos");
   const [actual, setActual] = useState<HitoPago>(hito);
   const [monto, setMonto] = useState("");
   const [metodo, setMetodo] = useState("");
@@ -213,7 +215,7 @@ export default function PagoModal({
                       {r.tiene_comprobante ? "Reemplazar comprobante" : "Adjuntar comprobante"}
                       <input type="file" accept="image/*,application/pdf" className="sr-only" onChange={(e) => { reemplazarComprobante(r, e.target.files?.[0]); e.target.value = ""; }} />
                     </label>
-                    <button type="button" onClick={() => anular(r)} className="btn btn-peligro">Anular</button>
+                    {puedeAnular && <button type="button" onClick={() => anular(r)} className="btn btn-peligro">Anular</button>}
                   </div>
                 </li>
               ))}

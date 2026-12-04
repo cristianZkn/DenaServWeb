@@ -10,7 +10,7 @@ _usuario = ContextVar("usuario_auditoria", default=None)
 
 # Entidades que se auditan (nombre del modelo en core.models).
 AUDITADAS = ("Usuario", "Proveedor", "CatalogoTipo", "Cotizacion", "HitoPago", "DetalleRegistro", "ObraEjecucion", "BitacoraAvance",
-             "PortafolioProyecto", "CasaCatalogo", "Tarifa", "ContratoNotarial")
+             "PortafolioProyecto", "CasaCatalogo", "Tarifa", "ContratoNotarial", "PermisoOperador")
 
 
 def fijar_usuario(usuario):

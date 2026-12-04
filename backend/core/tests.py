@@ -799,15 +799,66 @@ class PagosEstadosPortafolioTests(TestCase):
         self.assertFalse(HitoPago.objects.filter(cotizacion_id=cid).exists())
         self.assertEqual(self.c.delete(f"/api/cotizaciones/{cid}/", **self.h).status_code, 404)
 
-    def test_eliminar_cotizacion_solo_admin_y_nunca_con_pagos(self):
+    def test_cotizacion_con_pagos_solo_la_elimina_el_admin(self):
+        """Con un abono registrado el Operador recibe 409; el Admin sí puede eliminarla."""
         from .api import create_jwt_token
         url = f"/api/cotizaciones/{self.cot['id']}/"
         oper = Usuario.objects.create(rut="8-8", nombre_completo="Op", email="op@d.cl", rol="OPERADOR")
-        self.assertEqual(self.c.delete(url, HTTP_AUTHORIZATION=f"Bearer {create_jwt_token(oper)}").status_code, 403)
         self.pagar(self.hitos[0], pago_completo=False, monto_abonado=1000)
-        r = self.c.delete(url, **self.h)
-        self.assertEqual((r.status_code, r.json()["message"]), (409, "No se puede eliminar un proyecto con pagos registrados."))
+        r = self.c.delete(url, HTTP_AUTHORIZATION=f"Bearer {create_jwt_token(oper)}")
+        self.assertEqual((r.status_code, r.json()["message"]),
+                         (409, "Un proyecto con pagos registrados solo puede eliminarlo quien tenga ese permiso."))
         self.assertTrue(Cotizacion.objects.filter(id=self.cot["id"]).exists())
+        self.assertEqual(self.c.delete(url, **self.h).status_code, 200)
+        self.assertFalse(Cotizacion.objects.filter(id=self.cot["id"]).exists())
+
+    def test_permisos_del_operador_los_cambia_el_admin(self):
+        """El Admin quita o da permisos al Operador desde la API y rigen en la siguiente petición."""
+        from .api import create_jwt_token
+        oper = Usuario.objects.create(rut="8-8", nombre_completo="Op", email="op@d.cl", rol="OPERADOR")
+        h_oper = {"HTTP_AUTHORIZATION": f"Bearer {create_jwt_token(oper)}"}
+        url = f"/api/cotizaciones/{self.cot['id']}/"
+
+        # el Operador no ve ni cambia los permisos
+        self.assertEqual(self.c.get("/api/permisos/operador/", **h_oper).status_code, 403)
+        self.assertEqual(self.c.put("/api/permisos/operador/", {"eliminar_proyectos": True},
+                                    content_type="application/json", **h_oper).status_code, 403)
+
+        # la sesión informa sus permisos: el Admin todos, el Operador los de fábrica
+        self.assertTrue(all(self.c.get("/api/auth/me", **self.h).json()["permisos"].values()))
+        me = self.c.get("/api/auth/me", **h_oper).json()["permisos"]
+        self.assertEqual((me["eliminar_proyectos"], me["reporte_gerencial"]), (True, False))
+
+        # sin el permiso, 403; con él, puede
+        r = self.c.put("/api/permisos/operador/", {"eliminar_proyectos": False}, content_type="application/json", **self.h)
+        self.assertFalse(next(p for p in r.json() if p["clave"] == "eliminar_proyectos")["permitido"])
+        self.assertEqual(self.c.delete(url, **h_oper).status_code, 403)
+        self.c.put("/api/permisos/operador/", {"eliminar_proyectos": True, "eliminar_proyectos_con_pagos": True},
+                   content_type="application/json", **self.h)
+        self.pagar(self.hitos[0], pago_completo=False, monto_abonado=1000)
+        self.assertEqual(self.c.delete(url, **h_oper).status_code, 200)
+
+        # una clave inventada no guarda nada
+        r = self.c.put("/api/permisos/operador/", {"editar_proveedores": True, "ser_admin": True},
+                       content_type="application/json", **self.h)
+        self.assertEqual(r.status_code, 400)
+        self.assertFalse(self.c.get("/api/auth/me", **h_oper).json()["permisos"]["editar_proveedores"])
+
+    def test_operador_con_permiso_edita_proveedores(self):
+        from .api import create_jwt_token
+        oper = Usuario.objects.create(rut="8-8", nombre_completo="Op", email="op@d.cl", rol="OPERADOR")
+        h_oper = {"HTTP_AUTHORIZATION": f"Bearer {create_jwt_token(oper)}"}
+        datos = {"nombre": "Ferretería Sur", "rut": "76.086.428-5"}
+        self.assertEqual(self.c.post("/api/proveedores/", datos, content_type="application/json", **h_oper).status_code, 403)
+        self.c.put("/api/permisos/operador/", {"editar_proveedores": True}, content_type="application/json", **self.h)
+        self.assertNotEqual(self.c.post("/api/proveedores/", datos, content_type="application/json", **h_oper).status_code, 403)
+
+    def test_operador_elimina_cotizacion_sin_pagos(self):
+        from .api import create_jwt_token
+        oper = Usuario.objects.create(rut="8-8", nombre_completo="Op", email="op@d.cl", rol="OPERADOR")
+        r = self.c.delete(f"/api/cotizaciones/{self.cot['id']}/", HTTP_AUTHORIZATION=f"Bearer {create_jwt_token(oper)}")
+        self.assertEqual(r.status_code, 200)
+        self.assertFalse(Cotizacion.objects.filter(id=self.cot["id"]).exists())
 
     def test_agregar_foto_conserva_la_foto_externa(self):
         """Obras antiguas con imagen_url: al subir una foto nueva la anterior no desaparece, y puede quitarse."""

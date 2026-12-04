@@ -3,7 +3,7 @@
 import { useDialogo } from "@/components/ConfirmDialog";
 import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import { urlSegura } from "@/lib/url";
-import { useEsAdmin } from "@/lib/rol";
+import { usePermiso } from "@/lib/rol";
 import { CATEGORIAS } from "@/lib/categorias";
 import Paginador from "@/components/Paginador";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
@@ -83,7 +83,7 @@ export default function CatalogosPage() {
 }
 
 function Catalogos() {
-  const admin = useEsAdmin(); // el Operador consulta y sincroniza precios, pero no edita materiales
+  const puedeEditar = usePermiso("editar_materiales"); // sin el permiso el Operador consulta y sincroniza precios, pero no edita materiales
   const { params, escribir } = useParamsUrl();
   const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl([20, 50, 100], 20);
   const busqueda = params.get("q") ?? "";
@@ -188,7 +188,7 @@ function Catalogos() {
             className={BTN_SECUNDARIO}>
             {sincronizando ? "Leyendo precios…" : "Sincronizar precios ahora"}
           </button>
-          {admin && <button type="button" onClick={() => setModal("nuevo")} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar material</button>}
+          {puedeEditar && <button type="button" onClick={() => setModal("nuevo")} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar material</button>}
         </>} />
 
       {error && <ErrorLista texto={error} onReintentar={cargar} />}
@@ -237,7 +237,7 @@ function Catalogos() {
         <ZonaLista recargando={cargando}>
           <TablaResponsiva<Insumo> leyenda="Materiales y precios" filas={visibles} claveFila={(i) => i.id}
             vacio={<p className="py-8 text-center text-slate-600">{items.length === 0
-              ? `Aún no hay materiales.${admin ? " Agrega el primero con «Agregar material»." : ""}`
+              ? `Aún no hay materiales.${puedeEditar ? " Agrega el primero con «Agregar material»." : ""}`
               : "No hay materiales con estos filtros."}</p>}
             columnas={[
               { clave: "nombre", titulo: "Material", principal: true, render: (i) => (
@@ -271,7 +271,7 @@ function Catalogos() {
                 );
               } },
             ]}
-            accion={admin ? (i) => <button type="button" onClick={() => setModal(i)} className={BTN_SECUNDARIO} aria-label={`Editar ${i.nombre}`}>Editar</button> : undefined} />
+            accion={puedeEditar ? (i) => <button type="button" onClick={() => setModal(i)} className={BTN_SECUNDARIO} aria-label={`Editar ${i.nombre}`}>Editar</button> : undefined} />
           {filtrados.length > 0 && <Paginador total={filtrados.length} pagina={pag} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={[20, 50, 100]} />}
         </ZonaLista>
       )}

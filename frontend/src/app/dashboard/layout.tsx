@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Archivo } from "next/font/google";
-import { RolContext, type Rol } from "@/lib/rol";
+import { PermisosContext, RolContext, type Permiso, type Rol } from "@/lib/rol";
 import { useCierreConEsc } from "@/lib/useCierreConEsc";
 import Migas from "@/components/Migas";
 
@@ -27,6 +27,7 @@ const NAV = [
   { href: "/dashboard/reportes", label: "Reportes", icono: ico("M7 3h8l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 12h6M9 16h6M9 8h3") },
   { href: "/dashboard/tarifas", label: "Tarifas", icono: ico("M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6") },
   { href: "/dashboard/usuarios", label: "Usuarios", soloAdmin: true, icono: ico("M17 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M10 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM21 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8") },
+  { href: "/dashboard/permisos", label: "Permisos", soloAdmin: true, icono: ico("M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3zM9 12l2 2 4-4") },
   { href: "/dashboard/auditoria", label: "Auditoría", soloAdmin: true, icono: ico("M7 3h8l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM9 12h6M9 16h6") },
 ];
 
@@ -52,6 +53,7 @@ export default function DashboardLayout({
   const [userNombre, setUserNombre] = useState<string>("");
   const [autorizado, setAutorizado] = useState(false);
   const [rol, setRol] = useState<Rol>("OPERADOR");
+  const [permisos, setPermisos] = useState<Partial<Record<Permiso, boolean>>>({});
   const [abierto, setAbierto] = useState(false); // hoja «Más» en pantallas angostas
 
   useEffect(() => {
@@ -65,6 +67,7 @@ export default function DashboardLayout({
         setUserEmail(u.email || "");
         setUserNombre(u.nombre_completo || u.email || "");
         setRol(u.rol === "ADMIN" ? "ADMIN" : "OPERADOR");
+        setPermisos(u.permisos ?? {});
         setAutorizado(true);
       })
       .catch(() => router.replace("/login"));
@@ -215,7 +218,9 @@ export default function DashboardLayout({
         <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <Migas pathname={pathname} titulos={titulos} />
           <div key={pathname} className="panel-anim">
-            <RolContext.Provider value={rol}>{children}</RolContext.Provider>
+            <RolContext.Provider value={rol}>
+              <PermisosContext.Provider value={permisos}>{children}</PermisosContext.Provider>
+            </RolContext.Provider>
           </div>
         </div>
       </main>

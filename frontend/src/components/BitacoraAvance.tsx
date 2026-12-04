@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useDialogo } from "@/components/ConfirmDialog";
 import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import { fotoPrivadaADataUrl, reducirImagen } from "@/lib/imagenes";
+import { usePermiso } from "@/lib/rol";
 
 const JSON_HDR = { "Content-Type": "application/json" };
 
@@ -42,6 +43,7 @@ export default function BitacoraAvance({
   cotizacionId: number; avanceActual: number; minimo: number; maximo: number;
   onCambio: () => void; onRegistros?: (r: RegistroBitacora[]) => void;
 }) {
+  const puedeEliminar = usePermiso("eliminar_bitacora");
   const { preguntar, dialogo } = useDialogo();
   const [registros, setRegistros] = useState<RegistroBitacora[]>([]);
   const [porcentaje, setPorcentaje] = useState(String(Math.max(avanceActual, minimo)));
@@ -189,7 +191,7 @@ export default function BitacoraAvance({
                       {new Date(r.fecha).toLocaleDateString("es-CL")}{r.usuario ? ` · ${r.usuario}` : ""}
                     </div>
                   </div>
-                  <button type="button" onClick={() => eliminar(r)} className="btn btn-peligro">Eliminar</button>
+                  {puedeEliminar && <button type="button" onClick={() => eliminar(r)} className="btn btn-peligro">Eliminar</button>}
                 </div>
                 <p className="mt-2 text-base text-slate-800 whitespace-pre-line">{r.comentario}</p>
                 {r.fotos.length > 0 && (

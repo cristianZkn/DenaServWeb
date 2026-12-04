@@ -447,6 +447,20 @@ class Tarifa(models.Model):
         constraints = [models.CheckConstraint(condition=models.Q(valor__gte=0), name='ck_tarifa_valor_no_negativo')]
 
 
+# Permisos del rol Operador que el Admin activa o desactiva (catálogo y valores por defecto en core/permisos.py)
+class PermisoOperador(models.Model):
+    clave = models.CharField(max_length=50, unique=True)
+    permitido = models.BooleanField()
+    actualizado_en = models.DateTimeField(default=timezone.now)
+    usuario = models.ForeignKey(Usuario, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
+    class Meta:
+        db_table = 'permiso_operador'
+
+    def __str__(self):
+        return f"{self.clave}: {'sí' if self.permitido else 'no'}"
+
+
 # Contrato notarial oficial (PDF opcional) del proyecto
 class ContratoNotarial(models.Model):
     cotizacion = models.OneToOneField(Cotizacion, on_delete=models.CASCADE, related_name='contrato_notarial')

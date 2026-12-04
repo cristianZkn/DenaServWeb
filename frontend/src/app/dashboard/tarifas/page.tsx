@@ -7,6 +7,7 @@ import Icono from "@/components/Icono";
 import Insignia from "@/components/Insignia";
 import { FilasCargando, ReglaNivel } from "@/components/Cargando";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePermiso } from "@/lib/rol";
 
 const JSON_HDR = { "Content-Type": "application/json" };
 
@@ -36,6 +37,7 @@ const btn = "btn btn-secundario";
 const btnPrimario = "btn btn-primario";
 
 export default function TarifasPage() {
+  const puedeEditar = usePermiso("editar_tarifas"); // sin el permiso los valores se ven, pero no se cambian
   const [tarifas, setTarifas] = useState<Tarifa[]>([]);
   const [editando, setEditando] = useState<Record<string, string>>({}); // clave -> texto que se está escribiendo
   const [guardando, setGuardando] = useState("");
@@ -170,7 +172,7 @@ export default function TarifasPage() {
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
                           <div className="relative">
-                            <input {...ep(id)} required type="number" inputMode="decimal" min="0" step="any"
+                            <input {...ep(id)} required readOnly={!puedeEditar} type="number" inputMode="decimal" min="0" step="any"
                               value={texto ?? String(t.valor)}
                               onFocus={(e) => e.target.select()}
                               onWheel={(e) => (e.target as HTMLInputElement).blur()}
@@ -178,8 +180,12 @@ export default function TarifasPage() {
                               className="!w-44 pr-14 text-right tabular-nums" />
                             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">{t.unidad}</span>
                           </div>
-                          <button type="button" onClick={() => guardar(t)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
-                          {t.modificada && <button type="button" onClick={() => restablecer(t)} className={btn}>Restablecer</button>}
+                          {puedeEditar && (
+                            <>
+                              <button type="button" onClick={() => guardar(t)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
+                              {t.modificada && <button type="button" onClick={() => restablecer(t)} className={btn}>Restablecer</button>}
+                            </>
+                          )}
                         </div>
                         {sinGuardar && <p className="text-sm text-slate-600 tabular-nums">Antes: {fmt(t.valor)} {t.unidad}</p>}
                         <ErrorCampo id={id} texto={errores[id]} />
@@ -233,15 +239,19 @@ export default function TarifasPage() {
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     <div className="relative">
-                      <input {...ep(id)} required type="number" inputMode="numeric" min="1" step="1" placeholder="Ej.: 1500"
+                      <input {...ep(id)} required readOnly={!puedeEditar} type="number" inputMode="numeric" min="1" step="1" placeholder="Ej.: 1500"
                         value={texto ?? (c.precio === null ? "" : String(c.precio))}
                         onFocus={(e) => e.target.select()} onWheel={(e) => (e.target as HTMLInputElement).blur()}
                         onChange={(e) => { setEditandoComb({ ...editandoComb, [c.tipo]: e.target.value }); limpiar(id); }}
                         className="!w-44 pr-12 text-right tabular-nums" />
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">$/L</span>
                     </div>
-                    <button type="button" onClick={() => fijarComb(c)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
-                    {c.manual && <button type="button" onClick={() => volverACne(c)} className={btn}>Usar el de la CNE</button>}
+                    {puedeEditar && (
+                      <>
+                        <button type="button" onClick={() => fijarComb(c)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
+                        {c.manual && <button type="button" onClick={() => volverACne(c)} className={btn}>Usar el de la CNE</button>}
+                      </>
+                    )}
                   </div>
                   {sinGuardar && c.precio !== null && <p className="text-sm text-slate-600 tabular-nums">Antes: $ {fmt(c.precio)} por litro</p>}
                   <ErrorCampo id={id} texto={errores[id]} />

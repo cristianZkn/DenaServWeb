@@ -3,7 +3,7 @@
 import Icono from "@/components/Icono";
 import { useDialogo } from "@/components/ConfirmDialog";
 import { urlSegura } from "@/lib/url";
-import { useEsAdmin } from "@/lib/rol";
+import { usePermiso } from "@/lib/rol";
 
 import { Suspense, use, useCallback, useEffect, useRef, useState } from "react";
 import Paginador from "@/components/Paginador";
@@ -271,7 +271,6 @@ export default function ProyectoInternoPage({ params }: { params: Promise<{ id: 
 
 function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
-  const admin = useEsAdmin();
   const [cot, setCot] = useState<Detalle | null>(null);
   const [gan, setGan] = useState<Ganancias | null>(null);
   const [cambios, setCambios] = useState<Cambio[]>([]);
@@ -452,6 +451,8 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
     router.push("/dashboard/proyectos");
   };
   const { preguntar, dialogo } = useDialogo();
+  const puedeEliminar = usePermiso("eliminar_proyectos");
+  const puedeEliminarConPagos = usePermiso("eliminar_proyectos_con_pagos");
 
   // La ficha de la empresa es el documento detallado: todos los materiales, la mano de obra, el traslado y la bitácora con fotos.
   const descargarPdf = async () => {
@@ -518,7 +519,10 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
             {cot.token_publico && <Link href={`/cotizacion/${cot.token_publico}`} className={btn}>Ficha del cliente</Link>}
             <button type="button" onClick={() => resumir("interno")} disabled={resumiendo} className={btn}>{resumiendo ? "Resumiendo…" : "Resumir proyecto"}</button>
             <button type="button" onClick={() => resumir("cliente")} disabled={resumiendo} className={btn}>Mensaje para el cliente</button>
-            {admin && <button type="button" onClick={cancelarCotizacion} className="btn btn-peligro">Eliminar proyecto</button>}
+            {/* con abonos registrados se necesita además el permiso de eliminar con pagos (el servidor lo exige igual) */}
+            {puedeEliminar && (puedeEliminarConPagos || !cot.hitos_pago.some((h) => Number(h.monto_abonado) > 0)) && (
+              <button type="button" onClick={cancelarCotizacion} className="btn btn-peligro">Eliminar proyecto</button>
+            )}
           </>
         } />
 

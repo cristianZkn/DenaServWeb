@@ -67,6 +67,24 @@ class UsuarioSchema(Schema):
     rol: str = "ADMIN"
 
 
+class SesionSchema(UsuarioSchema):
+    """El usuario con sesión abierta y lo que puede hacer, para que el panel oculte lo que daría 403."""
+    permisos: Dict[str, bool]
+
+    @staticmethod
+    def resolve_permisos(obj):
+        from .permisos import de_usuario
+        return de_usuario(obj)
+
+
+class PermisoSchema(Schema):
+    clave: str
+    grupo: str
+    texto: str
+    ayuda: str
+    permitido: bool
+
+
 class AuditoriaSchema(Schema):
     id: int
     usuario_nombre: str

@@ -5,7 +5,7 @@ import { useDialogo } from "@/components/ConfirmDialog";
 import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import SelectorFotos from "@/components/SelectorFotos";
 import { MODELOS } from "@/lib/catalogo";
-import { useEsAdmin } from "@/lib/rol";
+import { usePermiso } from "@/lib/rol";
 import { useCierreConEsc } from "@/lib/useCierreConEsc";
 
 const JSON_HDR = { "Content-Type": "application/json" };
@@ -30,7 +30,7 @@ export interface CasaAdmin {
 
 /** Catálogo de casas prediseñadas de la página pública: lista, alta, edición, ocultar y eliminar. */
 export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCantidad: (n: number) => void; onAviso: (m: string) => void; onError: (m: string) => void }) {
-  const admin = useEsAdmin();
+  const puedeEditar = usePermiso("editar_casas"); // sin el permiso el Operador solo oculta o publica
   const [casas, setCasas] = useState<CasaAdmin[]>([]);
   const [cargando, setCargando] = useState(true);
   const [editando, setEditando] = useState<CasaAdmin | "nueva" | null>(null);
@@ -76,7 +76,7 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
             ? "Mientras no agregue casas aquí, la página pública muestra modelos de ejemplo. Agregue las casas prediseñadas reales de la empresa para reemplazarlos."
             : "Estas casas son las que se muestran en la sección «Catálogo» de la página pública, en el orden indicado."}
         </p>
-        {admin && <button onClick={() => setEditando("nueva")} className="btn btn-primario">
+        {puedeEditar && <button onClick={() => setEditando("nueva")} className="btn btn-primario">
           + Agregar casa al catálogo
         </button>}
       </div>
@@ -116,9 +116,9 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
                   {c.publicado ? "Visible en la web" : "Oculta"}
                 </span>
                 <div className="mt-auto pt-3 flex flex-wrap gap-2">
-                  {admin && <button onClick={() => setEditando(c)} className="btn btn-secundario">Editar</button>}
+                  {puedeEditar && <button onClick={() => setEditando(c)} className="btn btn-secundario">Editar</button>}
                   <button onClick={() => alternar(c)} className="btn btn-secundario">{c.publicado ? "Ocultar" : "Publicar"}</button>
-                  {admin && <button onClick={() => eliminar(c)} className="btn btn-peligro">Eliminar</button>}
+                  {puedeEditar && <button onClick={() => eliminar(c)} className="btn btn-peligro">Eliminar</button>}
                 </div>
               </div>
             </article>

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useDialogo } from "@/components/ConfirmDialog";
+import { usePermiso } from "@/lib/rol";
 
 const JSON_HDR = { "Content-Type": "application/json" };
 
@@ -10,6 +11,7 @@ const MAX_MB = 3;
 /** Contrato notarial oficial del proyecto (PDF opcional). Se anexa al final de las fichas descargables. */
 export default function ContratoNotarial({ cotizacionId, adjunto, onCambio }: { cotizacionId: number; adjunto: boolean; onCambio: () => void }) {
   const { preguntar, dialogo } = useDialogo();
+  const puedeGestionar = usePermiso("gestionar_contrato"); // sin el permiso solo se ve el PDF
   const input = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const aviso = (mensaje: string) => void preguntar({ titulo: "Contrato notarial", mensaje, soloAviso: true });
@@ -57,13 +59,19 @@ export default function ContratoNotarial({ cotizacionId, adjunto, onCambio }: { 
           <>
             <span className="px-3 py-1 rounded-md bg-green-100 text-green-800 font-bold text-sm">Contrato adjunto</span>
             <button type="button" onClick={ver} className={neutro}>Ver PDF</button>
-            <button type="button" onClick={() => input.current?.click()} disabled={subiendo} className={neutro}>Reemplazar</button>
-            <button type="button" onClick={quitar} className="btn btn-peligro">Quitar</button>
+            {puedeGestionar && (
+              <>
+                <button type="button" onClick={() => input.current?.click()} disabled={subiendo} className={neutro}>Reemplazar</button>
+                <button type="button" onClick={quitar} className="btn btn-peligro">Quitar</button>
+              </>
+            )}
           </>
-        ) : (
+        ) : puedeGestionar ? (
           <button type="button" onClick={() => input.current?.click()} disabled={subiendo} className="btn btn-primario">
             {subiendo ? "Subiendo..." : "Adjuntar contrato (PDF)"}
           </button>
+        ) : (
+          <p className="text-slate-600">Aún no hay contrato adjunto.</p>
         )}
       </div>
     </section>

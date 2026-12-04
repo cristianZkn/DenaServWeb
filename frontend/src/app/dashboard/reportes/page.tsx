@@ -11,7 +11,7 @@ import { BTN_PRIMARIO, BTN_SECUNDARIO, ErrorLista } from "@/components/Controles
 import { useCarga } from "@/components/inicio/datos";
 import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
 import { parsePeriodo, toRango } from "@/lib/periodo";
-import { useEsAdmin } from "@/lib/rol";
+import { usePermiso } from "@/lib/rol";
 
 type Tipo = "operativo" | "gerencial" | "periodo";
 type Formato = "xlsx" | "pdf" | "csv";
@@ -84,7 +84,7 @@ function Tabla({ url, tipo, pagina, porPagina, onPagina, onPorPagina }: { url: s
 
 /** Reportes con periodo global, resumen visual, tabla paginada, exportación a Excel, PDF y CSV, e impresión limpia (ver @media print en globals.css). */
 function Reportes() {
-  const admin = useEsAdmin();
+  const verGerencial = usePermiso("reporte_gerencial");
   const { desde, hasta } = toRango(parsePeriodo(useSearchParams()));
   const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl(OPCIONES, 20);
   const [tipo, setTipo] = useState<Tipo>("operativo");
@@ -132,7 +132,7 @@ function Reportes() {
     }
   };
 
-  const tipos = TIPOS.filter((t) => !t.soloAdmin || admin);
+  const tipos = TIPOS.filter((t) => !t.soloAdmin || verGerencial);
   const actual = TIPOS.find((t) => t.clave === tipo)!;
   const campo = "block text-sm font-semibold text-slate-700 mb-1";
   return (

@@ -6,7 +6,7 @@ import Insignia from "@/components/Insignia";
 import { useDialogo } from "@/components/ConfirmDialog";
 import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import CatalogoAdmin from "@/components/CatalogoAdmin";
-import { useEsAdmin } from "@/lib/rol";
+import { usePermiso } from "@/lib/rol";
 import { useCierreConEsc } from "@/lib/useCierreConEsc";
 import SelectorFotos from "@/components/SelectorFotos";
 import { ETIQUETAS } from "@/lib/empresa";
@@ -30,7 +30,7 @@ type Pestana = "obras" | "catalogo";
 
 export default function PortafolioAdminPage() {
   const [pestana, setPestana] = useState<Pestana>("obras");
-  const admin = useEsAdmin(); // el Operador solo oculta o publica
+  const puedeEditar = usePermiso("editar_portafolio"); // sin el permiso el Operador solo oculta o publica
   const [proyectos, setProyectos] = useState<Proyecto[]>([]);
   const [nCasas, setNCasas] = useState(0);
   const [cargando, setCargando] = useState(true);
@@ -125,7 +125,7 @@ export default function PortafolioAdminPage() {
         <div className="space-y-5 animate-entrar">
           <div className="flex flex-wrap items-center gap-3">
             <p className="mr-auto max-w-2xl text-slate-700">Obras finalizadas que se exhiben en la sección «Obras» de la página pública.</p>
-            {admin && proyectos.length > 0 && (
+            {puedeEditar && proyectos.length > 0 && (
               <button type="button" onClick={() => { setAviso(""); setError(""); setEditando("nuevo"); }} className="btn btn-primario">
                 <Icono nombre="mas" className="h-4 w-4" />Agregar obra terminada
               </button>
@@ -151,7 +151,7 @@ export default function PortafolioAdminPage() {
               <Icono nombre="obra" className="h-10 w-10 text-slate-500" />
               <h2 className="text-lg text-slate-900">Aún no hay obras en el portafolio</h2>
               <p className="max-w-md text-slate-700">Muestre a sus clientes lo que ya construyó: agregue la primera obra terminada con sus fotos y aparecerá en la página pública.</p>
-              {admin ? (
+              {puedeEditar ? (
                 <button type="button" onClick={() => { setAviso(""); setError(""); setEditando("nuevo"); }} className="btn btn-primario">
                   <Icono nombre="mas" className="h-4 w-4" />Agregar la primera obra
                 </button>
@@ -190,7 +190,7 @@ export default function PortafolioAdminPage() {
                         <Insignia tono={p.publicado ? "verde" : "gris"}>
                           <Icono nombre={p.publicado ? "check" : "cerrar"} className="h-3.5 w-3.5" />{p.publicado ? "Publicada" : "Oculta"}
                         </Insignia>
-                        {admin && (
+                        {puedeEditar && (
                           <span className="ml-auto flex gap-1">
                             <button type="button" onClick={() => { setAviso(""); setError(""); setEditando(p); }} aria-label={`Editar ${p.titulo}`}
                               className="btn btn-secundario">Editar</button>
