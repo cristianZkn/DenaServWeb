@@ -128,7 +128,7 @@ function Auditoria() {
               { clave: "detalle", titulo: "Detalle", render: (r) => (
                 <span className="font-normal">
                   {destino(r) && r.accion !== "ELIMINAR" ? (
-                    <Link href={destino(r)!} className="font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-900">
+                    <Link href={destino(r)!} className="inline-flex min-h-11 items-center font-semibold text-blue-800 underline underline-offset-2 hover:text-blue-900 md:min-h-0">
                       {nombreEntidad(r.entidad)}{sinNumero(r) ? "" : ` n.º ${r.entidad_id}`}: ver
                     </Link>
                   ) : (

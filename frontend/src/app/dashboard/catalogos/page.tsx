@@ -60,11 +60,11 @@ type OpcionCategoria = { k: string; t: string; n: number; falta: boolean };
 function Etiqueta({ o, on, onClick }: { o: OpcionCategoria; on: boolean; onClick: () => void }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick}
-      className={`inline-flex min-h-11 w-full items-center gap-1.5 rounded-full border px-3 text-left text-sm font-semibold md:min-h-9 ${on
+      className={`inline-flex min-h-11 shrink-0 snap-start items-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-left text-sm sm:w-full sm:whitespace-normal font-semibold md:min-h-9 ${on
         ? "border-blue-900 bg-blue-900 text-white shadow-sm"
         : o.falta ? "border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100" : "border-borde-fuerte bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-900"}`}>
       {o.falta && <Icono nombre="alerta" className="h-3.5 w-3.5" />}
-      <span className="min-w-0 flex-1 py-1.5 leading-tight">{o.t}</span>
+      <span className="min-w-0 py-1.5 leading-tight sm:flex-1">{o.t}</span>
       <span className={`rounded-full px-1.5 py-0.5 text-xs leading-none tabular-nums ${on ? "bg-white/20" : "bg-tabla-cabecera text-slate-700"}`}>{o.n}</span>
       {o.falta && <span className="sr-only">(falta producto verificado)</span>}
     </button>
@@ -232,7 +232,7 @@ function Catalogos() {
       <div className="space-y-3">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <CampoBusqueda etiqueta="Buscar material" placeholder="Material o proveedor" id="mt-buscar" />
-          <div>
+          <div className="w-full sm:w-auto">
             <label htmlFor="mt-prov" className="mb-1 block text-sm font-semibold text-slate-700">Proveedor</label>
             <select id="mt-prov" value={filtroProveedor} onChange={(e) => cambiar({ proveedor: e.target.value || null })} className="sm:!w-56">
               <option value="">Todos los proveedores</option>
@@ -243,10 +243,11 @@ function Catalogos() {
         <FiltroSegmentado<FiltroEstado> etiqueta="Estado" valor={filtroEstado} onChange={(k) => cambiar({ estado: k === "ACTIVOS" ? null : k })}
           opciones={ESTADOS.map((e) => ({ k: e.k, t: e.t, n: items.filter((i) => cumple(i, e.k)).length }))
             .filter((o) => o.n > 0 || o.k === "ACTIVOS" || o.k === "TODOS" || o.k === filtroEstado)} />
-        {/* Categorías: todas, en orden alfabético y en una rejilla de columnas iguales */}
+        {/* Categorías en orden alfabético: en móvil, una fila que se desliza con el dedo (no alarga la página);
+            desde tablet, una rejilla de columnas iguales */}
         <div role="group" aria-label="Categoría" className="space-y-2 rounded-md border border-tabla-linea bg-tabla-hover/60 p-3">
           <span className="block text-sm font-semibold text-slate-700">Categoría</span>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="-mx-3 flex snap-x gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
             {[{ k: "TODOS", t: "Todas", n: porEstado.length, falta: false }, ...GRUPOS_ALFA.map((g) => ({
               k: g.key, t: g.label, n: porEstado.filter((i) => i.categoria === g.key).length,
               falta: g.obligatorio && sinCobertura.some((s) => s.codigo === g.key),

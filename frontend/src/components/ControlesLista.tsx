@@ -16,7 +16,7 @@ export function CampoBusqueda({ etiqueta, placeholder, id = "buscar" }: { etique
     return () => clearTimeout(t);
   }, [texto, q, escribir]);
   return (
-    <div className="min-w-0 flex-1 sm:max-w-sm">
+    <div className="w-full min-w-0 sm:w-auto sm:flex-1 sm:max-w-sm">
       <label htmlFor={id} className="mb-1 block text-sm font-semibold text-slate-700">{etiqueta}</label>
       <div className="relative">
         <Icono nombre="buscar" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
@@ -31,13 +31,14 @@ export function FiltroSegmentado<T extends string>({ etiqueta, opciones, valor, 
   etiqueta: string; opciones: { k: T; t: string; n?: number }[]; valor: T; onChange: (k: T) => void;
 }) {
   return (
-    <div role="group" aria-label={etiqueta} className="flex flex-wrap items-center gap-x-1 gap-y-1">
-      <span className="mr-1 text-sm font-semibold text-slate-700">{etiqueta}</span>
+    // En móvil las opciones van en una sola fila que se desliza de lado (no ocupan varias líneas); desde sm envuelven.
+    <div role="group" aria-label={etiqueta} className="-mx-1 flex items-center gap-x-1 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:gap-y-1 sm:overflow-visible sm:px-0 sm:pb-0">
+      <span className="mr-1 shrink-0 text-sm font-semibold text-slate-700">{etiqueta}</span>
       {opciones.map((o) => {
         const on = o.k === valor;
         return (
           <button key={o.k} type="button" aria-pressed={on} onClick={() => onChange(o.k)}
-            className={`segmento ${on ? "segmento-on" : ""}`}>
+            className={`segmento shrink-0 ${on ? "segmento-on" : ""}`}>
             {o.t}{o.n !== undefined && <span className="ml-1 font-normal tabular-nums">({o.n})</span>}
           </button>
         );

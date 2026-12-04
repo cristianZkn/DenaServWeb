@@ -74,7 +74,7 @@ function Inicio() {
 
       {/* Dona: cada método es una parte del total recibido, y son pocos métodos */}
       <Grafico titulo="Pagos recibidos en el período" descripcion="Cuánto del total llegó por cada método de pago."
-        estado={estadoGrafico(kpi.estado, kpi.datos !== null && metodos.length === 0)} onReintentar={kpi.recargar} alto={movil ? 232 + metodos.length * 64 : Math.max(232, metodos.length * 64)}
+        estado={estadoGrafico(kpi.estado, kpi.datos !== null && metodos.length === 0)} onReintentar={kpi.recargar} alto={movil ? 240 + metodos.length * 72 : Math.max(232, metodos.length * 64)}
         tabla={{ columnas: ["Método", "Pagos", "Monto"], filas: metodos.map((m) => [m.etiqueta, m.pagos, pesos(m.monto)]) }}>
         <Dona datos={metodos} claveNombre="etiqueta" claveValor="monto" formato={pesos} etiquetaTotal="Total recibido" />
       </Grafico>

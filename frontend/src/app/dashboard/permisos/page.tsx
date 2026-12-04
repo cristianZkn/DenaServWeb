@@ -146,10 +146,11 @@ export default function PermisosPage() {
             })}
           </div>
 
-          {/* Barra fija abajo mientras haya cambios: guardar queda a la vista sin bajar hasta el final */}
+          {/* Barra fija abajo mientras haya cambios: guardar queda a la vista sin bajar hasta el final.
+              En móvil queda sobre la barra de navegación inferior (fija, 5rem); en escritorio, a 1rem del borde. */}
           {hayCambios && (
-            <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-3 rounded-lg bg-blue-950 px-4 py-3 text-white shadow-lg">
-              <p className="flex-1 text-sm font-semibold">{nCambios} {nCambios === 1 ? "cambio sin guardar" : "cambios sin guardar"}</p>
+            <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 lg:bottom-4 flex flex-wrap items-center gap-3 [&>button]:flex-1 sm:[&>button]:flex-none rounded-lg bg-blue-950 px-4 py-3 text-white shadow-lg">
+              <p className="basis-full text-sm font-semibold sm:basis-auto sm:flex-1">{nCambios} {nCambios === 1 ? "cambio sin guardar" : "cambios sin guardar"}</p>
               <button type="button" onClick={() => setBorrador({})} className="btn border-white/30 bg-transparent text-white hover:bg-white/10">Descartar</button>
               <button type="button" onClick={guardar} disabled={guardando} className="btn bg-white text-blue-950 hover:bg-blue-50">
                 {guardando ? "Guardando…" : "Guardar cambios"}

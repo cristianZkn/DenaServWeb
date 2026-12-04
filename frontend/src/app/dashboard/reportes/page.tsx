@@ -150,10 +150,11 @@ function Reportes() {
         <FiltroPeriodo />
       </div>
 
-      <div role="tablist" aria-label="Tipo de reporte" className="no-imprimir flex flex-wrap gap-2 border-b border-borde-fuerte">
+      {/* Pestañas en una sola línea; en pantallas angostas se deslizan de lado en vez de saltar de línea */}
+      <div role="tablist" aria-label="Tipo de reporte" className="no-imprimir flex gap-2 overflow-x-auto border-b border-borde-fuerte">
         {tipos.map((t) => (
           <button key={t.clave} type="button" role="tab" aria-selected={tipo === t.clave} onClick={() => { setTipo(t.clave); setPagina(1); }}
-            className={`!min-h-0 px-4 py-3 text-base font-bold border-b-2 -mb-px cursor-pointer ${tipo === t.clave ? "border-amber-500 text-blue-900" : "border-transparent text-slate-600 hover:text-blue-800"}`}>
+            className={`!min-h-0 shrink-0 whitespace-nowrap px-4 py-3 text-base font-bold border-b-2 -mb-px cursor-pointer ${tipo === t.clave ? "border-amber-500 text-blue-900" : "border-transparent text-slate-600 hover:text-blue-800"}`}>
             {t.texto}
           </button>
         ))}
@@ -164,7 +165,7 @@ function Reportes() {
       <form onSubmit={(e) => e.preventDefault()} className="no-imprimir flex flex-wrap items-end gap-3" aria-label="Filtros del reporte">
         {tipo === "operativo" && (
           <>
-            <div>
+            <div className="w-full sm:w-auto">
               <label htmlFor="rp-estado" className={campo}>Estado</label>
               <select id="rp-estado" value={estado} onChange={(e) => { setEstado(e.target.value); setPagina(1); }}>
                 {ESTADOS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
@@ -177,7 +178,8 @@ function Reportes() {
             {(estado || texto) && <button type="button" onClick={() => { setEstado(""); setTexto(""); setPagina(1); }} className="btn btn-fantasma">Limpiar ×</button>}
           </>
         )}
-        <div className="ml-auto flex flex-wrap gap-2" role="group" aria-label="Exportar e imprimir">
+        {/* En móvil, rejilla de 2 columnas con botones del mismo ancho; desde sm, fila a la derecha */}
+        <div className="grid w-full grid-cols-2 gap-2 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap" role="group" aria-label="Exportar e imprimir">
           {FORMATOS.map(([f, t]) => (
             <button key={f} type="button" disabled={exportando !== null} onClick={() => exportar(f)} className={BTN_PRIMARIO}>
               {exportando === f ? "Generando…" : `Descargar ${t}`}

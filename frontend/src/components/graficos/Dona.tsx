@@ -37,7 +37,7 @@ export function Dona({ datos, claveNombre, claveValor, formato, formatoCentro = 
   const sel = activo != null ? partes[activo] : null;
 
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-6 sm:flex-row sm:gap-10">
+    <div className="flex h-full flex-col items-center justify-start gap-6 sm:flex-row sm:justify-center sm:gap-10">
       <div className="relative h-52 w-52 shrink-0">
         {montado && (
           <ResponsiveContainer width="100%" height="100%">

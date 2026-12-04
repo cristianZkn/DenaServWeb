@@ -58,7 +58,7 @@ export default function Avance() {
             <TablaResponsiva<Obra>
               leyenda="Avance de obras en ejecución"
               columnas={[
-                { clave: "cliente_nombre", titulo: "Cliente", principal: true, render: (o) => <Link href={`/dashboard/proyecto/${o.id}`} className="text-blue-900 underline-offset-2 hover:underline">{o.cliente_nombre}</Link> },
+                { clave: "cliente_nombre", titulo: "Cliente", principal: true, render: (o) => <Link href={`/dashboard/proyecto/${o.id}`} className="inline-flex min-h-11 items-center text-blue-900 underline-offset-2 hover:underline md:min-h-0">{o.cliente_nombre}</Link> },
                 { clave: "codigo_cotizacion", titulo: "Código" },
                 { clave: "avance", titulo: "Avance", render: (o) => <div className="min-w-40"><BarraAvance valor={Number(o.avance)} etiqueta="Avance" /></div> },
               ]}
