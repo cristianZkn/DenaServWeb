@@ -1,25 +1,34 @@
 import Icono, { type NombreIcono } from "@/components/Icono";
 
-/** Encabezado común de las pantallas del panel: título con línea fina, descripción, resumen en texto y acciones a la derecha. */
+/**
+ * Encabezado común de las pantallas del panel: tarjeta verde (como el menú lateral) con título, descripción,
+ * resumen en cifras y acciones a la derecha. Los botones dentro toman colores claros vía .encabezado-verde (globals.css).
+ */
 export default function EncabezadoPagina({ icono, titulo, descripcion, acciones, resumen }: {
   icono: NombreIcono; titulo: string; descripcion: React.ReactNode; acciones?: React.ReactNode; resumen?: { texto: string; valor: string | number }[];
 }) {
   return (
-    <header className="border-b-2 border-blue-900 pb-4">
+    <header className="encabezado-verde rounded-lg bg-gradient-to-br from-blue-800 to-blue-950 px-5 py-5 text-white shadow-sm md:px-6">
       {/* En escritorio las acciones quedan siempre a la derecha del título, aunque la descripción sea larga */}
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:gap-6">
-        <div className="min-w-0 md:flex-1">
-          <h1 className="flex items-center gap-2.5 text-2xl leading-tight text-slate-900">
-            <Icono nombre={icono} className="h-6 w-6 shrink-0 text-blue-600" />{titulo}
-          </h1>
-          <p className="mt-1 max-w-3xl text-slate-600">{descripcion}</p>
+      <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-6">
+        <div className="flex min-w-0 items-start gap-3 md:flex-1">
+          <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10 text-ambar">
+            <Icono nombre={icono} className="h-6 w-6" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="text-2xl leading-tight text-white">{titulo}</h1>
+            <div className="mt-1 max-w-3xl text-blue-100">{descripcion}</div>
+          </div>
         </div>
         {acciones && <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">{acciones}</div>}
       </div>
       {resumen && resumen.length > 0 && (
-        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
+        <ul className="mt-4 flex flex-wrap gap-2 border-t border-white/15 pt-4">
           {resumen.map((r) => (
-            <li key={r.texto}>{r.texto}: <strong className="font-semibold text-slate-900 tabular-nums">{r.valor}</strong></li>
+            <li key={r.texto} className="rounded-md bg-white/10 px-3 py-2">
+              <span className="block text-xs text-blue-100">{r.texto}</span>
+              <strong className="block text-lg font-extrabold leading-6 text-white tabular-nums">{r.valor}</strong>
+            </li>
           ))}
         </ul>
       )}

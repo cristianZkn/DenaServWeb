@@ -142,20 +142,11 @@ function Usuarios() {
     <div className="space-y-5">
       {dialogo}
       <EncabezadoPagina icono="usuarios" titulo="Usuarios" descripcion="Correos de Google autorizados para ingresar al panel interno."
+        resumen={listo ? [{ texto: "Total", valor: usuarios.length }, { texto: "Con acceso", valor: usuarios.filter((u) => u.activo).length },
+          { texto: "Admin", valor: usuarios.filter((u) => u.rol === "ADMIN").length }, { texto: "Operadores", valor: usuarios.filter((u) => u.rol === "OPERADOR").length }] : undefined}
         acciones={<button type="button" onClick={nuevo} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Autorizar usuario</button>} />
       <Aviso texto={exito.texto} />
 
-      {/* Resumen en verde, como en Permisos */}
-      {listo && (
-        <section aria-label="Resumen de usuarios" className="grid grid-cols-2 gap-4 rounded-lg bg-gradient-to-br from-blue-800 to-blue-950 px-5 py-4 text-white shadow-sm sm:grid-cols-4">
-          {([["Total", usuarios.length], ["Con acceso", usuarios.filter((u) => u.activo).length], ["Admin", usuarios.filter((u) => u.rol === "ADMIN").length], ["Operadores", usuarios.filter((u) => u.rol === "OPERADOR").length]] as const).map(([t, v]) => (
-            <div key={t}>
-              <p className="text-sm text-blue-100">{t}</p>
-              <p className="text-2xl font-extrabold leading-8" style={{ fontVariantNumeric: "tabular-nums" }}>{v}</p>
-            </div>
-          ))}
-        </section>
-      )}
 
       <div className="space-y-6">
         {formAbierto && <section aria-labelledby="us-titulo" className="superficie">
