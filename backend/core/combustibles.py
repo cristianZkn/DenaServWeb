@@ -257,11 +257,14 @@ def actualizar() -> list:
     return listar(refrescar=False)
 
 
-def listar(refrescar: bool = True) -> list:
-    """Precios vigentes. Si los de la CNE guardados tienen más de 6 horas (o falta alguno) se consultan de nuevo; si la CNE
-    no responde se usan los guardados (o los fijados a mano), y si falta alguno se lanza ValueError."""
+def listar(refrescar: bool = True, vigencia: timedelta = VIGENCIA) -> list:
+    """Precios vigentes. Si los de la CNE guardados tienen más de `vigencia` (o falta alguno) se consultan de nuevo; si la CNE
+    no responde se usan los guardados (o los fijados a mano), y si falta alguno se lanza ValueError.
+
+    El mantenimiento programado los refresca antes de que venzan (ver api.mantenimiento), así que una petición del panel
+    casi nunca espera a la CNE; esta consulta queda como respaldo."""
     filas = {p.tipo: p for p in PrecioCombustible.objects.all()}
-    vencidos = len(filas) < len(TIPOS) or any(timezone.now() - p.actualizado_en > VIGENCIA for p in filas.values() if not p.manual)
+    vencidos = len(filas) < len(TIPOS) or any(timezone.now() - p.actualizado_en > vigencia for p in filas.values() if not p.manual)
     if refrescar and vencidos:
         try:
             return actualizar()

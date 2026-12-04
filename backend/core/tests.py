@@ -1925,11 +1925,43 @@ class RendimientoTests(TestCase):
         from django.test.utils import CaptureQueriesContext
         self._cotizaciones(1)
         with CaptureQueriesContext(connection) as pocas:
-            self.assertEqual(len(self.client.get("/api/cotizaciones/", **self.h).json()), 1)
+            self.assertEqual(self.client.get("/api/cotizaciones/", **self.h).json()["total"], 1)
         self._cotizaciones(6)
         with CaptureQueriesContext(connection) as muchas:
-            self.assertEqual(len(self.client.get("/api/cotizaciones/", **self.h).json()), 7)
+            self.assertEqual(self.client.get("/api/cotizaciones/", **self.h).json()["total"], 7)
         self.assertEqual(len(muchas), len(pocas))
+
+    def test_listado_paginado_con_filtros_en_el_servidor(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from .models import Cotizacion
+        self._cotizaciones(7)
+        url = "/api/cotizaciones/"
+        r = self.client.get(url, {"por_pagina": 3, "pagina": 3}, **self.h).json()
+        self.assertEqual((r["total"], r["pagina"], len(r["items"])), (7, 3, 1))
+        self.assertEqual(self.client.get(url, {"por_pagina": 3, "pagina": 99}, **self.h).json()["pagina"], 3)  # fuera de rango: la última
+        # estado y búsqueda
+        primera = Cotizacion.objects.order_by("id").first()
+        Cotizacion.objects.filter(pk=primera.pk).update(estado="ACEPTADA", cliente_nombre="Rosa Unica")
+        r = self.client.get(url, {"estado": "ACEPTADA"}, **self.h).json()
+        self.assertEqual([c["id"] for c in r["items"]], [primera.pk])
+        self.assertEqual((r["conteos"]["ACEPTADA"], r["conteos"]["TODOS"], r["resumen"]["TODOS"]), (1, 7, 7))
+        self.assertEqual(self.client.get(url, {"buscar": "unica"}, **self.h).json()["total"], 1)
+        self.assertEqual(self.client.get(url, {"estado": "OTRO"}, **self.h).status_code, 400)
+        # periodo: `hasta` no se incluye; el resumen del encabezado no se filtra
+        Cotizacion.objects.filter(pk=primera.pk).update(fecha_creacion=timezone.now() - timedelta(days=40))
+        desde = (timezone.now() - timedelta(days=10)).isoformat()
+        r = self.client.get(url, {"desde": desde}, **self.h).json()
+        self.assertEqual((r["total"], r["conteos"]["TODOS"], r["resumen"]["TODOS"]), (6, 6, 7))
+        self.assertEqual(self.client.get(url, {"hasta": desde}, **self.h).json()["total"], 1)
+
+    def test_mantenimiento_solo_con_la_llave_del_planificador(self):
+        from unittest import mock
+        with override_settings(CRON_TOKEN="secreto"),                 mock.patch("core.api.vigencia.purgar_si_toca") as purga,                 mock.patch("core.api.combustibles.listar", side_effect=ValueError("CNE caída")):
+            self.assertEqual(self.client.post("/api/mantenimiento/", HTTP_X_CRON_TOKEN="otro").status_code, 401)
+            r = self.client.post("/api/mantenimiento/", HTTP_X_CRON_TOKEN="secreto")
+        self.assertEqual((r.status_code, r.json()), (200, {"purga": "ok", "combustibles": "CNE caída"}))  # un fallo no frena lo demás
+        purga.assert_called_once()
 
     def test_los_listados_publicos_no_leen_los_bytes_de_las_fotos(self):
         import base64

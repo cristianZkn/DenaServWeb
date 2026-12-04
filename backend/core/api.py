@@ -13,7 +13,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
-from django.db.models import Prefetch, Q
+from django.db.models import Count, Max, Prefetch, Q
 from django.http import HttpResponse
 from ninja import Body, Query, Router
 from ninja.security import APIKeyHeader, HttpBearer
@@ -24,7 +24,7 @@ from .models import (
     BitacoraAvance, BitacoraFoto, ContratoNotarial, Tarifa, DetalleRegistro, METODOS_PAGO, TrasladoCotizacion, RegistroAuditoria
 )
 from .schemas import (
-    GoogleAuthInSchema, TokenSchema, MessageSchema, UsuarioSchema, SesionSchema, PermisoSchema, UsuarioInSchema, ContratoInSchema, TarifaSchema, TarifaInSchema,
+    GoogleAuthInSchema, TokenSchema, MessageSchema, UsuarioSchema, SesionSchema, CotizacionesPaginaSchema, PermisoSchema, UsuarioInSchema, ContratoInSchema, TarifaSchema, TarifaInSchema,
     ProveedorSchema, ProveedorInSchema,
     CatalogoTipoSchema, CatalogoTipoInSchema, InsumoSchema,
     CotizacionSchema, CotizacionInSchema, CotizacionDetalladaSchema, CotizacionEstadoUpdateSchema,
@@ -511,6 +511,22 @@ def actualizar_precios_insumos(request):
     return 202, {"message": "Actualización iniciada."}
 
 
+@router.post("/mantenimiento/", response=dict, auth=CronToken(), throttle=[IpRateThrottle("10/m")])
+def mantenimiento(request):
+    """Tareas de fondo que antes corrían dentro de las consultas del panel. La llama el planificador (mantener-activo.yml)
+    cada 13 minutos en horario de uso, con X-Cron-Token:
+    - borra las cotizaciones «Cotizado» vencidas (como mucho una pasada por hora);
+    - refresca el precio del combustible si el guardado tiene más de 5 horas (vence a las 6: así nadie espera a la CNE).
+    Un fallo en una tarea no impide la otra; el resultado se devuelve para el registro del planificador."""
+    vigencia.purgar_si_toca()
+    try:
+        combustibles.listar(vigencia=timedelta(hours=5))
+        cne = "ok"
+    except ValueError as e:
+        cne = str(e)
+    return {"purga": "ok", "combustibles": cne}
+
+
 @router.get("/insumos/actualizar-precios/estado", response=dict, auth=[AuthBearer(), CronToken()])
 def estado_actualizacion_precios(request):
     return {**precios.estado_actualizacion(),
@@ -584,10 +600,50 @@ def eliminar_catalogo_tipo(request, catalogo_id: int):
 # ==============================================================================
 # 4. COTIZACIONES
 # ==============================================================================
-@router.get("/cotizaciones/", response=List[CotizacionSchema], auth=AuthBearer())
-def listar_cotizaciones(request):
-    vigencia.purgar_si_toca()
-    return Cotizacion.objects.select_related("base_terreno__proveedor", "revestimiento__proveedor", "usuario").order_by("-fecha_creacion")
+ESTADOS_LISTADO = ("BORRADOR", "ACEPTADA", "FINALIZADA")
+
+
+def _contar_por_estado(qs) -> dict:
+    """{estado: cantidad} en una sola consulta, con 0 para los estados sin proyectos y TODOS como total."""
+    conteo = dict.fromkeys(ESTADOS_LISTADO, 0)
+    conteo.update(dict(qs.order_by().values_list("estado").annotate(n=Count("id"))))
+    conteo["TODOS"] = sum(conteo[e] for e in ESTADOS_LISTADO)
+    return conteo
+
+
+@router.get("/cotizaciones/", response={200: CotizacionesPaginaSchema, 400: MessageSchema}, auth=AuthBearer())
+def listar_cotizaciones(request, buscar: Optional[str] = Query(None, max_length=60), estado: Optional[str] = None,
+                        desde: Optional[datetime] = None, hasta: Optional[datetime] = None,
+                        pagina: int = Query(1, ge=1, le=100_000), por_pagina: int = Query(10, ge=1, le=100)):
+    """Listado de proyectos, del más nuevo al más antiguo, paginado en el servidor.
+
+    - `desde` / `hasta`: instantes con zona horaria (el navegador manda el inicio de su día local); `hasta` no se incluye.
+    - `buscar`: cliente, código, dirección, teléfono o RUN.
+    - `estado`: BORRADOR, ACEPTADA o FINALIZADA (sin él, todos).
+    """
+    if estado and estado not in ESTADOS_LISTADO:
+        return 400, {"message": "Estado no válido. Use BORRADOR, ACEPTADA o FINALIZADA."}
+    vigencia.purgar_si_toca()  # respaldo: normalmente ya lo hizo el mantenimiento programado
+    todas = Cotizacion.objects.all()
+    periodo = todas
+    if desde:
+        periodo = periodo.filter(fecha_creacion__gte=desde)
+    if hasta:
+        periodo = periodo.filter(fecha_creacion__lt=hasta)
+    filtradas = periodo
+    if buscar and buscar.strip():
+        b = buscar.strip()
+        filtradas = filtradas.filter(Q(cliente_nombre__icontains=b) | Q(codigo_cotizacion__icontains=b) | Q(direccion_terreno__icontains=b)
+                                     | Q(cliente_telefono__icontains=b) | Q(cliente_rut__icontains=b))
+    if estado:
+        filtradas = filtradas.filter(estado=estado)
+    total = filtradas.count()
+    pagina = min(pagina, max(1, -(-total // por_pagina)))  # una página fuera de rango muestra la última
+    inicio = (pagina - 1) * por_pagina
+    items = (filtradas.select_related("base_terreno__proveedor", "revestimiento__proveedor", "usuario")
+             .order_by("-fecha_creacion", "-id")[inicio:inicio + por_pagina])
+    return 200, {"items": list(items), "total": total, "pagina": pagina, "por_pagina": por_pagina,
+                 "conteos": _contar_por_estado(periodo), "resumen": _contar_por_estado(todas)}
 
 
 @router.post("/cotizaciones/", response={200: CotizacionSchema, 400: MessageSchema}, auth=AuthBearer())
@@ -730,24 +786,34 @@ def estadisticas_panel(request, anio: Optional[int] = None, buscar: Optional[str
     filas = {t: {"clave": f"{t[0]}-T{t[1]}", "etiqueta": f"T{t[1]} {t[0]}", "creados": 0, "terminados": 0,
                  "ganancia_cotizadas": 0, "ganancia_ejecucion": 0, "ganancia_terminadas": 0} for t in ventana}
     clave_ganancia = {"BORRADOR": "ganancia_cotizadas", "ACEPTADA": "ganancia_ejecucion", "FINALIZADA": "ganancia_terminadas"}
-    conteo = {"BORRADOR": 0, "ACEPTADA": 0, "FINALIZADA": 0}
-    pagos_ = Prefetch("hitos_pago", queryset=HitoPago.objects.only("cotizacion_id", "fecha_pago"))
-    campos = ("estado", "fecha_creacion", "costo_total", "costo_materiales", "costo_mano_obra", "costo_flete", "costo_nivelacion")
-    cotizaciones = Cotizacion.objects.only(*campos).prefetch_related(pagos_)
+    cotizaciones = Cotizacion.objects.all()
     if buscar and buscar.strip():
         cotizaciones = cotizaciones.filter(Q(cliente_nombre__icontains=buscar.strip()) | Q(codigo_cotizacion__icontains=buscar.strip()))
-    for c in cotizaciones:
-        conteo[c.estado] = conteo.get(c.estado, 0) + 1
+    conteo = _contar_por_estado(cotizaciones)  # una consulta, sin traer filas
+
+    # Solo se leen las cotizaciones de la ventana: [primer día del trimestre más antiguo, primer día del siguiente al último).
+    (a0, t0), (a1, t1) = ventana[0], ventana[-1]
+    inicio = timezone.make_aware(datetime(a0, 3 * t0 - 2, 1))
+    fin = timezone.make_aware(datetime(a1 + 1, 1, 1) if t1 == 4 else datetime(a1, 3 * t1 + 1, 1))
+
+    # Ganancia por trimestre de creación. Se calcula en Python con calculo.ganancia_neta (la misma cuenta que la ficha y los
+    # reportes: sin IVA, una pérdida resta) para no duplicar la fórmula en SQL; son solo las filas de 4 trimestres.
+    campos = ("estado", "fecha_creacion", "costo_total", "costo_materiales", "costo_mano_obra", "costo_flete", "costo_nivelacion")
+    for c in cotizaciones.filter(fecha_creacion__gte=inicio, fecha_creacion__lt=fin).only(*campos):
         creada = _trimestre(timezone.localtime(c.fecha_creacion).date())
         if creada in filas:
             filas[creada]["creados"] += 1
-            # Misma cuenta que la ficha y los reportes (calculo.ganancia_neta): sin IVA; una pérdida resta.
             filas[creada][clave_ganancia[c.estado]] += calculo.ganancia_neta(c)
-        if c.estado == "FINALIZADA":
-            pagos = [h.fecha_pago for h in c.hitos_pago.all() if h.fecha_pago]
-            cierre = _trimestre(max(pagos) if pagos else timezone.localtime(c.fecha_creacion).date())
-            if cierre in filas:
-                filas[cierre]["terminados"] += 1
+
+    # Terminadas por trimestre de cierre (fecha del último pago; sin pagos con fecha, la de creación). La fecha sale de SQL.
+    terminadas = (cotizaciones.filter(estado="FINALIZADA").annotate(cierre=Max("hitos_pago__fecha_pago"))
+                  .filter(Q(cierre__gte=inicio.date(), cierre__lt=fin.date())
+                          | Q(cierre__isnull=True, fecha_creacion__gte=inicio, fecha_creacion__lt=fin))
+                  .values_list("cierre", "fecha_creacion"))
+    for cierre, creada in terminadas:
+        t = _trimestre(cierre or timezone.localtime(creada).date())
+        if t in filas:
+            filas[t]["terminados"] += 1
     return {"cotizados": conteo["BORRADOR"], "en_ejecucion": conteo["ACEPTADA"], "terminados": conteo["FINALIZADA"],
             "trimestres": [filas[t] for t in ventana]}
 

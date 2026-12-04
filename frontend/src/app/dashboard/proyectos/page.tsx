@@ -50,7 +50,25 @@ interface Cotizacion {
   hitos_pago?: HitoPago[];
 }
 
-const ICONO_ESTADO = { BORRADOR: "borrador", ACEPTADA: "obra", FINALIZADA: "check-circulo" } as const;
+/** Respuesta de GET /api/cotizaciones/: `conteos` respeta el periodo (para los filtros) y `resumen` cuenta todo (encabezado). */
+interface PaginaProyectos {
+  items: Cotizacion[];
+  total: number;
+  pagina: number;
+  conteos: Record<string, number>;
+  resumen: Record<string, number>;
+}
+
+const PAGINA_VACIA: PaginaProyectos = { items: [], total: 0, pagina: 1, conteos: {}, resumen: {} };
+
+/** Medianoche LOCAL de un día YYYY-MM-DD en ISO (con zona), para que el periodo siga el calendario de Chile y no el UTC. */
+const inicioDelDia = (dia: string, sumarDias = 0) => {
+  const f = new Date(`${dia}T00:00:00`);
+  f.setDate(f.getDate() + sumarDias);
+  return f.toISOString();
+};
+
+const ICONO_ESTADO ={ BORRADOR: "borrador", ACEPTADA: "obra", FINALIZADA: "check-circulo" } as const;
 const TONO_ESTADO = { BORRADOR: "ambar", ACEPTADA: "verde", FINALIZADA: "azul" } as const;
 
 export default function ProyectosPage() {
@@ -60,14 +78,15 @@ export default function ProyectosPage() {
 function Proyectos() {
   const { params, escribir } = useParamsUrl();
   const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl([10, 20, 50], 10);
-  const q = (params.get("q") ?? "").trim().toLowerCase();
+  const q = (params.get("q") ?? "").trim();
   // Las tarjetas del panel principal llegan con ?estado=BORRADOR | ACEPTADA | FINALIZADA.
   const e = params.get("estado");
   const filtro = e && ESTADOS_PROYECTO.some((x) => x.key === e) ? e : "TODOS";
   // El periodo solo filtra si la dirección lo trae; sin él se ven todos los proyectos.
   const conPeriodo = params.has("periodo");
   const rango = toRango(parsePeriodo(params));
-  const [cotizaciones, setCotizaciones] = useState<Cotizacion[]>([]);
+  // Una página del listado: el servidor filtra, cuenta y pagina (ya no se descargan todos los proyectos).
+  const [listado, setListado] = useState<PaginaProyectos>(PAGINA_VACIA);
   const [loading, setLoading] = useState(true);
   const [listo, setListo] = useState(false);
   const [error, setError] = useState("");
@@ -139,12 +158,19 @@ function Proyectos() {
   const fetchCotizaciones = useCallback(async () => {
     setLoading(true);
     setError("");
+    const consulta = new URLSearchParams({ pagina: String(pagina), por_pagina: String(porPagina) });
+    if (q) consulta.set("buscar", q.slice(0, 60)); // el servidor acepta hasta 60 caracteres
+    if (filtro !== "TODOS") consulta.set("estado", filtro);
+    if (conPeriodo) {
+      // `hasta` es exclusivo en el servidor: se manda la medianoche del día siguiente al último del periodo.
+      consulta.set("desde", inicioDelDia(rango.desde));
+      consulta.set("hasta", inicioDelDia(rango.hasta, 1));
+    }
     try {
-      const res = await fetch("/api/cotizaciones");
+      const res = await fetch(`/api/cotizaciones/?${consulta}`);
 
       if (res.ok) {
-        const data = await res.json();
-        setCotizaciones(data);
+        setListado(await res.json());
         setListo(true);
       } else if (res.status === 401) {
         router.push("/login");
@@ -156,7 +182,7 @@ function Proyectos() {
     } finally {
       setLoading(false);
     }
-  }, [router]);
+  }, [router, pagina, porPagina, q, filtro, conPeriodo, rango.desde, rango.hasta]);
 
   useEffect(() => {
     void Promise.resolve().then(fetchCotizaciones);
@@ -180,27 +206,13 @@ function Proyectos() {
     }
   };
 
-  // La API no filtra por fecha: el periodo se aplica aquí sobre la fecha LOCAL de fecha_creacion (no la UTC, que cambia el día/trimestre cerca del corte).
-  const enPeriodo = (c: Cotizacion) => {
-    const f = new Date(c.fecha_creacion).toLocaleDateString("sv-SE"); // YYYY-MM-DD
-    return !conPeriodo || (f >= rango.desde && f <= rango.hasta);
-  };
-  const base = cotizaciones.filter(enPeriodo);
-  const porEstado = filtro === "TODOS" ? base : base.filter((c) => c.estado === filtro);
-  const visibles = q
-    ? porEstado.filter((c) =>
-        `${c.codigo_cotizacion} ${c.cliente_nombre} ${c.direccion_terreno} ${c.cliente_telefono || ""} ${c.cliente_rut || ""}`.toLowerCase().includes(q)
-      )
-    : porEstado;
-  const pag = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / porPagina)));
-  const filas = visibles.slice((pag - 1) * porPagina, pag * porPagina);
-  const cuenta = (estado: string) => (estado === "TODOS" ? base.length : base.filter((c) => c.estado === estado).length);
+  const cuenta = (estado: string) => listado.conteos[estado] ?? 0;
 
   return (
     <div className="space-y-5">
       {dialogo}
       <EncabezadoPagina icono="carpeta" titulo="Proyectos" descripcion="Cotizaciones y obras: valor, pagos, estado y ficha del cliente."
-        resumen={ESTADOS_PROYECTO.map((x) => ({ texto: x.plural, valor: cotizaciones.filter((c) => c.estado === x.key).length }))}
+        resumen={ESTADOS_PROYECTO.map((x) => ({ texto: x.plural, valor: listado.resumen[x.key] ?? 0 }))}
         acciones={<Link href="/dashboard/cotizador" className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Nuevo proyecto</Link>} />
 
       <div className="superficie space-y-4">
@@ -227,8 +239,8 @@ function Proyectos() {
 
       {!listo && !error ? <FilasCargando columnas={5} /> : listo && (
         <ZonaLista recargando={loading}>
-          <TablaResponsiva<Cotizacion> leyenda="Proyectos" filas={filas} claveFila={(c) => c.id}
-            vacio={<p className="py-8 text-center text-slate-600">{cotizaciones.length === 0
+          <TablaResponsiva<Cotizacion> leyenda="Proyectos" filas={listado.items} claveFila={(c) => c.id}
+            vacio={<p className="py-8 text-center text-slate-600">{!listado.resumen.TODOS
               ? "Aún no hay proyectos. Crea el primero con «Nuevo proyecto»."
               : "Ningún proyecto coincide con los filtros o la búsqueda."}</p>}
             columnas={[
@@ -274,7 +286,7 @@ function Proyectos() {
                 <Link href={`/dashboard/proyecto/${c.id}`} className={BTN_PRIMARIO}>Administrar</Link>
               </div>
             )} />
-          {visibles.length > 0 && <Paginador total={visibles.length} pagina={pag} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={[10, 20, 50]} />}
+          {listado.total > 0 && <Paginador total={listado.total} pagina={listado.pagina} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={[10, 20, 50]} />}
         </ZonaLista>
       )}
       </div>

@@ -82,7 +82,7 @@ class VigenciaTests(TestCase):
         from .api import create_jwt_token
         self.cot("LISTADO")
         r = Client().get("/api/cotizaciones/", HTTP_AUTHORIZATION=f"Bearer {create_jwt_token(self.u)}")
-        self.assertEqual((r.status_code, r.json()), (200, []))
+        self.assertEqual((r.status_code, r.json()["items"]), (200, []))
         self.cot("COMANDO")
         salida = StringIO()
         call_command("purgar_cotizaciones", stdout=salida)

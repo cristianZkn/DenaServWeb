@@ -757,6 +757,17 @@ class TrimestreSchema(Schema):
     ganancia_terminadas: int = 0
 
 
+class CotizacionesPaginaSchema(Schema):
+    """Una página del listado de proyectos. `conteos` cuenta por estado con el periodo aplicado (para los filtros) y
+    `resumen` cuenta todos los proyectos (para el encabezado)."""
+    items: List[CotizacionSchema]
+    total: int
+    pagina: int
+    por_pagina: int
+    conteos: Dict[str, int]
+    resumen: Dict[str, int]
+
+
 class EstadisticasSchema(Schema):
     cotizados: int
     en_ejecucion: int
