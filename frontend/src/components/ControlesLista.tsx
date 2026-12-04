@@ -38,7 +38,7 @@ export function FiltroSegmentado<T extends string>({ etiqueta, opciones, valor, 
         return (
           <button key={o.k} type="button" aria-pressed={on} onClick={() => onChange(o.k)}
             className={`segmento ${on ? "segmento-on" : ""}`}>
-            {o.t}{o.n !== undefined && <span className="ml-1 tabular-nums text-slate-600">({o.n})</span>}
+            {o.t}{o.n !== undefined && <span className="ml-1 font-normal tabular-nums">({o.n})</span>}
           </button>
         );
       })}

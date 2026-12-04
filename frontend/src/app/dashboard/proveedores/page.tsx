@@ -46,6 +46,8 @@ function Proveedores() {
   const [errorCarga, setErrorCarga] = useState("");
   const [formData, setFormData] = useState(VACIO);
   const [isEditing, setIsEditing] = useState(false);
+  // El formulario se abre solo al agregar o editar: así la lista usa todo el ancho.
+  const [formAbierto, setFormAbierto] = useState(false);
   const { preguntar, dialogo } = useDialogo();
   const avisar = (mensaje: string) => void preguntar({ titulo: "No se pudo completar la acción", mensaje, soloAviso: true });
   const exito = useAviso();
@@ -115,18 +117,20 @@ function Proveedores() {
     }
   };
 
-  const irAlFormulario = () => {
+  // Al abrir el formulario (o pasar a editar otro proveedor) se lleva el foco al primer campo, ya montado.
+  useEffect(() => {
+    if (!formAbierto) return;
     const c = document.getElementById("pv-rut");
     c?.scrollIntoView({ behavior: "smooth", block: "center" });
     c?.focus({ preventScroll: true });
-  };
+  }, [formAbierto, formData.id]);
 
   const handleEdit = (p: Proveedor) => {
     setFormData({ id: p.id, rut_empresa: p.rut_empresa, razon_social: p.razon_social, contacto_nombre: p.contacto_nombre || "",
       telefono: p.telefono || "", email: p.email || "", activo: p.activo });
     fallar({});
     setIsEditing(true);
-    irAlFormulario();
+    setFormAbierto(true);
   };
 
   const handleDelete = async (p: Proveedor) => {
@@ -147,6 +151,7 @@ function Proveedores() {
   const resetForm = () => {
     setFormData(VACIO);
     setIsEditing(false);
+    setFormAbierto(false);
     fallar({});
   };
 
@@ -167,16 +172,16 @@ function Proveedores() {
       {dialogo}
       <EncabezadoPagina icono="edificio" titulo="Proveedores" descripcion="Empresas a las que se les compran los materiales. Cada material elige su proveedor y lleva su propio descuento."
         resumen={[{ texto: "Total", valor: proveedores.length }, { texto: "Activos", valor: nActivos }]}
-        acciones={puedeEditar ? <button type="button" onClick={() => { resetForm(); irAlFormulario(); }} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar proveedor</button> : undefined} />
+        acciones={puedeEditar ? <button type="button" onClick={() => { resetForm(); setFormAbierto(true); }} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar proveedor</button> : undefined} />
       <Aviso texto={exito.texto} />
 
-      <div className={`grid grid-cols-1 ${puedeEditar ? "lg:grid-cols-[22rem_minmax(0,1fr)]" : ""} gap-x-6 gap-y-6 items-start`}>
-        {puedeEditar && <section aria-labelledby="pv-titulo" className="superficie lg:sticky lg:top-6">
+      <div className="space-y-6">
+        {puedeEditar && formAbierto && <section aria-labelledby="pv-titulo" className="superficie">
           <h2 id="pv-titulo" className="mb-4 flex items-center gap-2 border-b border-slate-300 pb-2 text-lg text-slate-900">
             <Icono nombre={isEditing ? "lapiz" : "mas"} className="h-5 w-5 text-blue-600" />
             {isEditing ? "Editar proveedor" : "Registrar proveedor"}
           </h2>
-          <form onSubmit={handleSubmit} noValidate className="space-y-4 text-sm">
+          <form onSubmit={handleSubmit} noValidate className="grid gap-x-5 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className={lbl} htmlFor="pv-rut">RUT de la empresa *</label>
               <input {...props("pv-rut")} required value={formData.rut_empresa} onChange={(e) => set("rut_empresa", "pv-rut", formatearRut(e.target.value))}
@@ -206,13 +211,13 @@ function Proveedores() {
                 onChange={(e) => set("email", "pv-email", e.target.value)} placeholder="contacto@proveedor.cl" maxLength={254} />
               <ErrorCampo id="pv-email" texto={errores["pv-email"]} />
             </div>
-            <label className="flex min-h-11 items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+            <label className="flex min-h-11 items-center gap-2 self-end font-semibold text-slate-700 cursor-pointer">
               <input type="checkbox" className="!w-4 !min-h-0" checked={formData.activo} onChange={(e) => set("activo", "pv-activo", e.target.checked)} />
               Proveedor activo
             </label>
-            <div className="flex gap-2 pt-1">
-              <button type="submit" className={`${BTN_PRIMARIO} flex-1`}>{isEditing ? "Actualizar" : "Crear proveedor"}</button>
-              {isEditing && <button type="button" onClick={resetForm} className={BTN_SECUNDARIO}>Cancelar</button>}
+            <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 sm:col-span-2 lg:col-span-3">
+              <button type="button" onClick={resetForm} className={BTN_SECUNDARIO}>Cancelar</button>
+              <button type="submit" className={BTN_PRIMARIO}>{isEditing ? "Guardar cambios" : "Crear proveedor"}</button>
             </div>
           </form>
         </section>}
@@ -227,7 +232,7 @@ function Proveedores() {
           {!listo && !errorCarga ? <FilasCargando columnas={3} /> : listo && (
             <ZonaLista recargando={loading}>
               <TablaResponsiva<Proveedor> leyenda="Proveedores" filas={filas} claveFila={(p) => p.id}
-                vacio={<p className="py-8 text-center text-slate-600">{proveedores.length === 0 ? `Aún no hay proveedores.${puedeEditar ? " Agrega el primero con el formulario." : ""}` : "Ningún proveedor coincide con la búsqueda."}</p>}
+                vacio={<p className="py-8 text-center text-slate-600">{proveedores.length === 0 ? `Aún no hay proveedores.${puedeEditar ? " Agrégalo con «Agregar proveedor»." : ""}` : "Ningún proveedor coincide con la búsqueda."}</p>}
                 columnas={[
                   { clave: "razon_social", titulo: "Razón social", principal: true, render: (p) => (
                     <span className="block"><span className="block">{p.razon_social}</span><span className="block font-mono text-sm font-normal text-slate-600">{p.rut_empresa}</span></span>
@@ -242,7 +247,7 @@ function Proveedores() {
                   { clave: "activo", titulo: "Estado", render: (p) => <Insignia tono={p.activo ? "verde" : "gris"}><Icono nombre={p.activo ? "check" : "cerrar"} className="h-3 w-3" />{p.activo ? "Activo" : "Inactivo"}</Insignia> },
                 ]}
                 accion={puedeEditar ? (p) => (
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <div className="flex justify-end gap-2">
                     <button type="button" onClick={() => handleEdit(p)} className={BTN_SECUNDARIO} aria-label={`Editar ${p.razon_social}`}>Editar</button>
                     <button type="button" onClick={() => handleDelete(p)} className={BTN_PELIGRO} aria-label={`Eliminar ${p.razon_social}`}>Eliminar</button>
                   </div>

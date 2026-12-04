@@ -41,6 +41,8 @@ function Usuarios() {
   const [errorCarga, setErrorCarga] = useState("");
   const [form, setForm] = useState(VACIO);
   const [editando, setEditando] = useState(false);
+  // El formulario se abre solo al autorizar o editar: así la lista usa todo el ancho.
+  const [formAbierto, setFormAbierto] = useState(false);
   const { preguntar, dialogo } = useDialogo();
   const avisar = (mensaje: string) => void preguntar({ titulo: "No se pudo completar la acción", mensaje, soloAviso: true });
   const exito = useAviso();
@@ -67,8 +69,17 @@ function Usuarios() {
   const reset = () => {
     setForm(VACIO);
     setEditando(false);
+    setFormAbierto(false);
     fallar({});
   };
+
+  // Al abrir el formulario (o pasar a editar a otra persona) se lleva el foco al primer campo, ya montado.
+  useEffect(() => {
+    if (!formAbierto) return;
+    const c = document.getElementById("us-nombre");
+    c?.scrollIntoView({ behavior: "smooth", block: "center" });
+    c?.focus({ preventScroll: true });
+  }, [formAbierto, form.id]);
 
   const set = (campo: keyof typeof VACIO, id: string, valor: string | boolean) => {
     setForm((f) => ({ ...f, [campo]: valor }));
@@ -118,13 +129,8 @@ function Usuarios() {
   const visibles = usuarios.filter((u) => !q || `${u.nombre_completo} ${u.email} ${u.rut}`.toLowerCase().includes(q));
   const pag = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / porPagina)));
   const filas = visibles.slice((pag - 1) * porPagina, pag * porPagina);
-  const irAlFormulario = () => {
-    const c = document.getElementById("us-nombre");
-    c?.scrollIntoView({ behavior: "smooth", block: "center" });
-    c?.focus({ preventScroll: true });
-  };
-  const nuevo = () => { reset(); irAlFormulario(); };
-  const editar = (u: Usuario) => { setForm(u); setEditando(true); fallar({}); irAlFormulario(); };
+  const nuevo = () => { reset(); setFormAbierto(true); };
+  const editar = (u: Usuario) => { setForm(u); setEditando(true); fallar({}); setFormAbierto(true); };
 
   return (
     <div className="space-y-5">
@@ -134,13 +140,13 @@ function Usuarios() {
         acciones={<button type="button" onClick={nuevo} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Autorizar usuario</button>} />
       <Aviso texto={exito.texto} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-[22rem_minmax(0,1fr)] gap-x-6 gap-y-6 items-start">
-        <section aria-labelledby="us-titulo" className="superficie lg:sticky lg:top-6">
+      <div className="space-y-6">
+        {formAbierto && <section aria-labelledby="us-titulo" className="superficie">
           <h2 id="us-titulo" className="mb-4 flex items-center gap-2 border-b border-slate-300 pb-2 text-lg text-slate-900">
             <Icono nombre={editando ? "lapiz" : "mas"} className="h-5 w-5 text-blue-600" />
             {editando ? "Editar usuario" : "Autorizar usuario"}
           </h2>
-          <form onSubmit={guardar} noValidate className="space-y-4 text-sm">
+          <form onSubmit={guardar} noValidate className="grid gap-x-5 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <label className={lbl} htmlFor="us-nombre">Nombre completo *</label>
               <input {...props("us-nombre")} required value={form.nombre_completo} maxLength={150} onChange={(e) => set("nombre_completo", "us-nombre", e.target.value)} />
@@ -158,7 +164,7 @@ function Usuarios() {
                 onChange={(e) => set("email", "us-email", e.target.value)} />
               <ErrorCampo id="us-email" texto={errores["us-email"]} />
             </div>
-            <fieldset>
+            <fieldset className="sm:col-span-2">
               <legend className={lbl}>Rol *</legend>
               <div className="divide-y divide-slate-200 border-y border-slate-200">
                 {([["OPERADOR", "Operador", "Cotiza y registra pagos. No gestiona usuarios ni proveedores, ni edita materiales."], ["ADMIN", "Admin", "Acceso completo, incluida la gestión de usuarios."]] as const).map(([valor, titulo, texto]) => (
@@ -169,16 +175,16 @@ function Usuarios() {
                 ))}
               </div>
             </fieldset>
-            <label className="flex min-h-11 items-center gap-2 font-semibold text-slate-700 cursor-pointer">
+            <label className="flex min-h-11 items-center gap-2 self-end font-semibold text-slate-700 cursor-pointer">
               <input type="checkbox" className="!w-4 !min-h-0" checked={form.activo} onChange={(e) => set("activo", "us-activo", e.target.checked)} />
               Acceso activo
             </label>
-            <div className="flex gap-2 pt-1">
-              <button type="submit" className={`${BTN_PRIMARIO} flex-1`}>{editando ? "Actualizar" : "Autorizar"}</button>
-              {editando && <button type="button" onClick={reset} className={BTN_SECUNDARIO}>Cancelar</button>}
+            <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 sm:col-span-2 lg:col-span-3">
+              <button type="button" onClick={reset} className={BTN_SECUNDARIO}>Cancelar</button>
+              <button type="submit" className={BTN_PRIMARIO}>{editando ? "Guardar cambios" : "Autorizar"}</button>
             </div>
           </form>
-        </section>
+        </section>}
 
         <section aria-label="Lista de usuarios" className="superficie min-w-0 space-y-3">
           <div className="flex flex-wrap items-end gap-3"><CampoBusqueda etiqueta="Buscar usuario" placeholder="Nombre, correo o RUN" id="us-buscar" /></div>
@@ -186,7 +192,7 @@ function Usuarios() {
           {!listo && !errorCarga ? <FilasCargando columnas={4} /> : listo && (
             <ZonaLista recargando={loading}>
               <TablaResponsiva<Usuario> leyenda="Usuarios autorizados" filas={filas} claveFila={(u) => u.id}
-                vacio={<p className="py-8 text-center text-slate-600">{usuarios.length === 0 ? "Aún no hay usuarios. Autoriza el primero con el formulario." : "Ningún usuario coincide con la búsqueda."}</p>}
+                vacio={<p className="py-8 text-center text-slate-600">{usuarios.length === 0 ? "Aún no hay usuarios. Autorízalo con «Autorizar usuario»." : "Ningún usuario coincide con la búsqueda."}</p>}
                 columnas={[
                   { clave: "nombre_completo", titulo: "Usuario", principal: true, render: (u) => (
                     <span className="block"><span className="block">{u.nombre_completo}</span>
@@ -197,7 +203,7 @@ function Usuarios() {
                   { clave: "activo", titulo: "Estado", render: (u) => <Insignia tono={u.activo ? "verde" : "gris"}><Icono nombre={u.activo ? "check" : "cerrar"} className="h-3 w-3" />{u.activo ? "Con acceso" : "Sin acceso"}</Insignia> },
                 ]}
                 accion={(u) => (
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <div className="flex justify-end gap-2">
                     <button type="button" onClick={() => editar(u)} className={BTN_SECUNDARIO} aria-label={`Editar a ${u.nombre_completo}`}>Editar</button>
                     <button type="button" onClick={() => eliminar(u)} className={BTN_PELIGRO} aria-label={`Eliminar a ${u.nombre_completo}`}>Eliminar</button>
                   </div>

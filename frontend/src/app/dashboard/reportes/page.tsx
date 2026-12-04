@@ -145,7 +145,7 @@ function Reportes() {
       <div role="tablist" aria-label="Tipo de reporte" className="no-imprimir flex flex-wrap gap-2 border-b border-borde-fuerte">
         {tipos.map((t) => (
           <button key={t.clave} type="button" role="tab" aria-selected={tipo === t.clave} onClick={() => { setTipo(t.clave); setPagina(1); }}
-            className={`!min-h-0 px-4 py-3 text-base font-bold border-b-2 -mb-px cursor-pointer ${tipo === t.clave ? "border-amber-500 text-blue-900" : "border-transparent text-slate-500 hover:text-blue-800"}`}>
+            className={`!min-h-0 px-4 py-3 text-base font-bold border-b-2 -mb-px cursor-pointer ${tipo === t.clave ? "border-amber-500 text-blue-900" : "border-transparent text-slate-600 hover:text-blue-800"}`}>
             {t.texto}
           </button>
         ))}

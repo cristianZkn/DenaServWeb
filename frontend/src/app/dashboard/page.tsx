@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import FiltroPeriodo from "@/components/FiltroPeriodo";
-import { BTN_PRIMARIO, BTN_SECUNDARIO, ErrorLista } from "@/components/ControlesLista";
+import { BTN_PRIMARIO, ErrorLista } from "@/components/ControlesLista";
+import Icono from "@/components/Icono";
 import { Barras, Grafico, entero, mesCorto, pesos, useMovil } from "@/components/graficos";
 import Avance from "@/components/inicio/Avance";
 import Cifras from "@/components/inicio/Cifras";
@@ -42,14 +43,14 @@ function Inicio() {
   return (
     <div className="space-y-8">
       <EncabezadoPagina icono="casa" titulo="Inicio" descripcion="Cómo va el negocio en el período elegido."
-        acciones={<><Link href="/dashboard/proyectos" className={BTN_SECUNDARIO}>Ver proyectos</Link><Link href="/dashboard/cotizador" className={BTN_PRIMARIO}>+ Nuevo proyecto</Link></>} />
+        acciones={<Link href="/dashboard/cotizador" className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Nuevo proyecto</Link>} />
       <FiltroPeriodo />
 
       {kpi.estado === "error" && <ErrorLista texto={kpi.error || "No se pudieron cargar las cifras."} onReintentar={kpi.recargar} />}
       {conteo.datos && <Conteos datos={conteo.datos} animar={conteo.cargas <= 1} />}
       {kpi.datos && <Cifras indicadores={kpi.datos.indicadores} animar={kpi.cargas <= 1} />}
 
-      <Grafico titulo="Venta neta y cobro por mes" descripcion="Por mes de creación de la cotización; cada mes muestra dos barras."
+      <Grafico titulo="Venta neta y cobro por mes" descripcion="Según el mes en que se creó cada cotización."
         estado={estadoGrafico(mes.estado, mes.datos !== null && meses.length === 0)} onReintentar={mes.recargar} alto={movil ? Math.max(320, meses.length * 52 + 60) : 320} tipo="barras"
         filtros={<FiltrosGrafico f={fMes} />}
         tabla={{ columnas: ["Mes", "Cotizaciones", "Venta neta", "Cobrado"], filas: meses.map((m) => [mesCorto(m.mes), m.cotizaciones, pesos(m.neto), pesos(m.cobrado)]) }}>
@@ -71,7 +72,7 @@ function Inicio() {
         </Grafico>
       </div>
 
-      <Grafico titulo="Pagos recibidos en el período" descripcion="Por método de pago. Solo sigue el filtro de fechas, no los demás filtros."
+      <Grafico titulo="Pagos recibidos en el período" descripcion="Por método de pago, dentro del período elegido."
         estado={estadoGrafico(kpi.estado, kpi.datos !== null && metodos.length === 0)} onReintentar={kpi.recargar} alto={Math.max(160, metodos.length * 44 + 40)}
         tabla={{ columnas: ["Método", "Pagos", "Monto"], filas: metodos.map((m) => [m.etiqueta, m.pagos, pesos(m.monto)]) }}>
         <Barras datos={metodos} claveX="etiqueta" series={[{ clave: "monto", nombre: "Monto recibido" }]} formato={pesos} orientacion="horizontal" />

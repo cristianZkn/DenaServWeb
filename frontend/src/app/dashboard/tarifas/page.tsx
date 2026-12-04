@@ -6,8 +6,10 @@ import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import Icono from "@/components/Icono";
 import Insignia from "@/components/Insignia";
 import { FilasCargando, ReglaNivel } from "@/components/Cargando";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePermiso } from "@/lib/rol";
+import { FiltroSegmentado } from "@/components/ControlesLista";
+import { useParamsUrl } from "@/lib/useParamsUrl";
 
 const JSON_HDR = { "Content-Type": "application/json" };
 
@@ -37,6 +39,11 @@ const btn = "btn btn-secundario";
 const btnPrimario = "btn btn-primario";
 
 export default function TarifasPage() {
+  return <Suspense fallback={<FilasCargando filas={5} columnas={2} />}><Tarifas /></Suspense>;
+}
+
+function Tarifas() {
+  const { params, escribir } = useParamsUrl();
   const puedeEditar = usePermiso("editar_tarifas"); // sin el permiso los valores se ven, pero no se cambian
   const [tarifas, setTarifas] = useState<Tarifa[]>([]);
   const [editando, setEditando] = useState<Record<string, string>>({}); // clave -> texto que se está escribiendo
@@ -133,17 +140,20 @@ export default function TarifasPage() {
 
   const textoGuardar = (id: string) => (guardando === id ? "Guardando…" : guardado === id ? "Guardado" : "Guardar");
   const grupos = Array.from(new Set(tarifas.map((t) => t.grupo)));
+  // Un grupo a la vez (pestañas guardadas en la URL): evita una página larguísima de tarifas.
+  const pedido = params.get("grupo");
+  const grupo = pedido && grupos.includes(pedido) ? pedido : grupos[0];
 
   return (
     <div className="space-y-6">
       {dialogo}
-      <EncabezadoPagina icono="dolar" titulo="Tarifas del cálculo"
-        descripcion="Valores fijos con los que el cotizador calcula el precio de cada obra. Un cambio rige para los proyectos que se cotizan desde ese momento; los ya guardados mantienen su valor, salvo que se les modifique el monto. Cada cotización también puede ajustar algunas de estas tarifas solo para sí misma, desde «Tarifas de esta cotización»." />
+      <EncabezadoPagina icono="dolar" titulo="Tarifas"
+        descripcion="Valores con que el cotizador calcula cada obra. Un cambio rige para los proyectos que se coticen desde ahora; los ya guardados conservan su valor." />
 
-      <div className="grid gap-x-6 gap-y-6 lg:grid-cols-2 lg:items-start">
+      <div className="grid gap-x-6 gap-y-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         {/* Tarifas */}
-        <section aria-labelledby="tar-titulo" className="superficie space-y-6">
-          <h2 id="tar-titulo" className="border-b border-borde pb-2 text-xl text-slate-900">Tarifas</h2>
+        <section aria-labelledby="tar-titulo" className="superficie space-y-5">
+          <h2 id="tar-titulo" className="sr-only">Tarifas del cálculo</h2>
           {loading ? (
             <FilasCargando filas={5} columnas={2} />
           ) : falloTarifas ? (
@@ -152,16 +162,17 @@ export default function TarifasPage() {
               <button type="button" onClick={() => { setLoading(true); setFalloTarifas(false); cargarTarifas(); }} className={btnPrimario}>Reintentar</button>
             </div>
           ) : (
-            grupos.map((g) => (
-              <div key={g}>
-                <h3 className="mb-1 text-base text-slate-700">{g}</h3>
-                <ul className="divide-y divide-slate-200 border-y border-slate-200">
-                  {tarifas.filter((t) => t.grupo === g).map((t) => {
+            <>
+              <FiltroSegmentado etiqueta="Grupo" valor={grupo} onChange={(g) => escribir({ grupo: g === grupos[0] ? null : g })}
+                opciones={grupos.map((g) => ({ k: g, t: g, n: tarifas.filter((t) => t.grupo === g).length }))} />
+              <div>
+                <ul className="grid gap-4 md:grid-cols-2">
+                  {tarifas.filter((t) => t.grupo === grupo).map((t) => {
                     const id = `t-${t.clave}`;
                     const texto = editando[t.clave];
                     const sinGuardar = texto !== undefined && Number(texto) !== t.valor;
                     return (
-                      <li key={t.clave} className="space-y-2 py-4">
+                      <li key={t.clave} className="flex flex-col gap-2 rounded-md border border-slate-200 bg-white p-4">
                         <div>
                           <label htmlFor={id} className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
                             {t.nombre}
@@ -170,19 +181,21 @@ export default function TarifasPage() {
                           <p className="text-sm text-slate-600">{t.descripcion}</p>
                           {t.modificada && <p className="mt-0.5 text-xs text-slate-600 tabular-nums">Valor original: {fmt(t.valor_de_fabrica)} {t.unidad}</p>}
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="mt-auto flex flex-wrap items-center gap-2">
                           <div className="relative">
                             <input {...ep(id)} required readOnly={!puedeEditar} type="number" inputMode="decimal" min="0" step="any"
                               value={texto ?? String(t.valor)}
                               onFocus={(e) => e.target.select()}
                               onWheel={(e) => (e.target as HTMLInputElement).blur()}
                               onChange={(e) => { setEditando({ ...editando, [t.clave]: e.target.value }); limpiar(id); }}
-                              className="!w-44 pr-14 text-right tabular-nums" />
+                              className="!w-40 pr-14 text-right tabular-nums" />
                             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">{t.unidad}</span>
                           </div>
                           {puedeEditar && (
                             <>
-                              <button type="button" onClick={() => guardar(t)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
+                              {(sinGuardar || guardando === id || guardado === id) && (
+                                <button type="button" onClick={() => guardar(t)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
+                              )}
                               {t.modificada && <button type="button" onClick={() => restablecer(t)} className={btn}>Restablecer</button>}
                             </>
                           )}
@@ -194,7 +207,7 @@ export default function TarifasPage() {
                   })}
                 </ul>
               </div>
-            ))
+            </>
           )}
         </section>
 
@@ -243,12 +256,14 @@ export default function TarifasPage() {
                         value={texto ?? (c.precio === null ? "" : String(c.precio))}
                         onFocus={(e) => e.target.select()} onWheel={(e) => (e.target as HTMLInputElement).blur()}
                         onChange={(e) => { setEditandoComb({ ...editandoComb, [c.tipo]: e.target.value }); limpiar(id); }}
-                        className="!w-44 pr-12 text-right tabular-nums" />
+                        className="!w-40 pr-12 text-right tabular-nums" />
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">$/L</span>
                     </div>
                     {puedeEditar && (
                       <>
-                        <button type="button" onClick={() => fijarComb(c)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
+                        {(sinGuardar || guardando === id || guardado === id) && (
+                          <button type="button" onClick={() => fijarComb(c)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
+                        )}
                         {c.manual && <button type="button" onClick={() => volverACne(c)} className={btn}>Usar el de la CNE</button>}
                       </>
                     )}

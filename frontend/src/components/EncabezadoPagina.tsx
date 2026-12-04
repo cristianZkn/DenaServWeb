@@ -6,14 +6,15 @@ export default function EncabezadoPagina({ icono, titulo, descripcion, acciones,
 }) {
   return (
     <header className="border-b-2 border-blue-900 pb-4">
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
-        <div className="mr-auto min-w-0">
+      {/* En escritorio las acciones quedan siempre a la derecha del título, aunque la descripción sea larga */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:gap-6">
+        <div className="min-w-0 md:flex-1">
           <h1 className="flex items-center gap-2.5 text-2xl leading-tight text-slate-900">
             <Icono nombre={icono} className="h-6 w-6 shrink-0 text-blue-600" />{titulo}
           </h1>
           <p className="mt-1 max-w-3xl text-slate-600">{descripcion}</p>
         </div>
-        {acciones && <div className="flex flex-wrap items-center gap-2">{acciones}</div>}
+        {acciones && <div className="flex shrink-0 flex-wrap items-center gap-2 md:justify-end">{acciones}</div>}
       </div>
       {resumen && resumen.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">

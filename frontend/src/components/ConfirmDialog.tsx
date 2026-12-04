@@ -78,7 +78,7 @@ function Dialogo({ titulo, mensaje, textoConfirmar, peligro, soloAviso, onCerrar
             ref={botonOk}
             type="button"
             onClick={() => onCerrar(true)}
-            className={`btn ${peligro ? "btn-peligro" : "btn-primario"}`}
+            className={`btn ${peligro ? "btn-peligro-solido" : "btn-primario"}`}
           >
             {textoConfirmar || (soloAviso ? "Entendido" : peligro ? "Eliminar" : "Confirmar")}
           </button>

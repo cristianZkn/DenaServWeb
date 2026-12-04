@@ -277,8 +277,11 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px rgb(31 97 89 /
   .btn-primario:hover:not(:disabled) { background-color: var(--color-blue-900); }
   .btn-secundario { background-color: #fff; border-color: var(--color-borde-fuerte); color: var(--color-slate-900); }
   .btn-secundario:hover:not(:disabled) { background-color: var(--color-tabla-hover); }
-  .btn-peligro { background-color: #b91c1c; color: #fff; }
-  .btn-peligro:hover:not(:disabled) { background-color: #991b1b; }
+  /* Peligro: el botón que inicia la acción va delineado (no grita en cada fila); el relleno rojo queda para la confirmación final */
+  .btn-peligro { background-color: #fff; border-color: #fca5a5; color: #b91c1c; }
+  .btn-peligro:hover:not(:disabled) { background-color: #fef2f2; border-color: #b91c1c; }
+  .btn-peligro-solido { background-color: #b91c1c; color: #fff; }
+  .btn-peligro-solido:hover:not(:disabled) { background-color: #991b1b; }
   .btn-fantasma { background-color: transparent; color: var(--color-text-muted); }
   .btn-fantasma:hover:not(:disabled) { background-color: var(--color-tabla-cabecera); }
   .btn-icono { width: 2.75rem; padding: 0; }

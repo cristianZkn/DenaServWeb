@@ -17,6 +17,8 @@ export default function Migas({ pathname, titulos }: { pathname: string; titulos
       ? [{ href: `/dashboard/${primero}`, label: nombre(primero) }, { label: "Detalle" }]
       : [{ label: nombre(primero) }];
 
+  if (items.length < 2) return null; // en una sección del menú la miga repetiría el título de la página
+
   return (
     <nav aria-label="Ruta" className="mb-3 text-sm text-slate-600">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">

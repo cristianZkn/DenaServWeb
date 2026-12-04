@@ -235,7 +235,7 @@ def leer_estaciones(marca=None, comuna=None, region=None) -> dict:
 def leer_precios() -> dict:
     """{tipo: (precio, lugar, fuente)}: Copec de Los Ángeles y, si no se puede, el promedio de las zonas de la CNE."""
     try:
-        return {t: (p, lugar, f"Bencina en Línea (CNE) · {MARCA}") for t, (p, lugar) in leer_estaciones().items()}
+        return {t: (p, lugar, "Bencina en Línea (CNE)") for t, (p, lugar) in leer_estaciones().items()}
     except ValueError as e:
         logger.warning("Precio por estación no disponible, se usa el promedio zonal: %s", e)
     return {t: (p, nombre_zona(), "Bencina en Línea (CNE)") for t, p in leer_cne().items()}

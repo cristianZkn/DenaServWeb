@@ -179,7 +179,7 @@ function Catalogos() {
     <div className="space-y-5">
       <EncabezadoPagina icono="ladrillo" titulo="Materiales y precios"
         descripcion={<>Precios obtenidos de la ficha de cada producto. Última actualización:{" "}
-          <strong className={ultima.dias > 8 ? "text-amber-700" : "text-slate-800"}>
+          <strong className={ultima.dias > 8 ? "text-amber-800" : "text-slate-800"}>
             {estado?.ultima_actualizacion ? `${new Date(estado.ultima_actualizacion).toLocaleDateString("es-CL")} · ${ultima.texto.toLowerCase()}` : "nunca"}
           </strong>. Se actualizan solos cada lunes.</>}
         resumen={[{ texto: "Activos", valor: items.filter((i) => i.activo).length }, { texto: "Desactivados", valor: items.filter((i) => !i.activo).length }, { texto: "Total", valor: items.length }]}

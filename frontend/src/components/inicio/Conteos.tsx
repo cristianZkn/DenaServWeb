@@ -10,7 +10,7 @@ export interface ConteoEstados { cotizados: number; en_ejecucion: number; termin
 const ITEMS = [
   { campo: "cotizados", estado: "BORRADOR", titulo: "Cotizados", sing: "cotizado", plural: "cotizados", icono: "borrador", linea: "bg-amber-500" },
   { campo: "en_ejecucion", estado: "ACEPTADA", titulo: "En ejecución", sing: "en ejecución", plural: "en ejecución", icono: "obra", linea: "bg-green-600" },
-  { campo: "terminados", estado: "FINALIZADA", titulo: "Obras terminadas", sing: "terminado", plural: "terminados", icono: "check-circulo", linea: "bg-blue-700" },
+  { campo: "terminados", estado: "FINALIZADA", titulo: "Terminados", sing: "terminado", plural: "terminados", icono: "check-circulo", linea: "bg-blue-700" },
 ] as const;
 
 function Numero({ n, animar }: { n: number; animar: boolean }) {

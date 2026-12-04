@@ -76,7 +76,7 @@ export default function PermisosPage() {
   return (
     <div className="space-y-6">
       <EncabezadoPagina icono="escudo" titulo="Permisos del Operador"
-        descripcion="Elija qué puede hacer el rol Operador. El Administrador siempre puede todo, y la gestión de usuarios, la auditoría y esta página son solo suyas." />
+        descripcion="Qué puede hacer el rol Operador. El Admin siempre tiene acceso completo; Usuarios, Auditoría y Permisos son solo suyos." />
 
       {cargando ? (
         <FilasCargando filas={6} columnas={2} />
