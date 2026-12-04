@@ -6,6 +6,7 @@ import EncabezadoPagina from "@/components/EncabezadoPagina";
 import { FilasCargando } from "@/components/Cargando";
 import { BTN_PRIMARIO } from "@/components/ControlesLista";
 import Icono, { type NombreIcono } from "@/components/Icono";
+import Interruptor from "@/components/Interruptor";
 
 /** Un permiso del Operador tal como lo entrega GET /api/permisos/operador/. */
 interface Permiso {
@@ -133,12 +134,8 @@ export default function PermisosPage() {
                               <span id={`${id}-ayuda`} className="block text-sm text-slate-600">{p.ayuda}</span>
                               {cambiado && <span className="mt-1.5 inline-block rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">Sin guardar</span>}
                             </div>
-                            <input id={id} type="checkbox" role="switch" aria-labelledby={`${id}-texto`} aria-describedby={`${id}-ayuda`} checked={valor}
-                              onChange={(e) => setBorrador((b) => ({ ...b, [p.clave]: e.target.checked }))} className="peer sr-only" />
-                            {/* Interruptor visual; el foco del teclado lo marca con el anillo ámbar */}
-                            <span aria-hidden className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-ambar peer-focus-visible:ring-offset-2 ${valor ? "bg-blue-600" : "bg-slate-500 group-hover:bg-slate-600"}`}>
-                              <span className={`inline-block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${valor ? "translate-x-[1.375rem]" : "translate-x-0.5"}`} />
-                            </span>
+                            <span className="mt-0.5 flex"><Interruptor id={id} activo={valor} onChange={(v) => setBorrador((b) => ({ ...b, [p.clave]: v }))}
+                              etiquetadoPor={`${id}-texto`} descritoPor={`${id}-ayuda`} /></span>
                           </label>
                         </li>
                       );

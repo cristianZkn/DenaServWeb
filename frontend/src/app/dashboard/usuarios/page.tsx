@@ -7,8 +7,8 @@ import { useDialogo } from "@/components/ConfirmDialog";
 import EncabezadoPagina from "@/components/EncabezadoPagina";
 import ErrorCampo, { useErrores } from "@/components/ErrorCampo";
 import Insignia from "@/components/Insignia";
+import Interruptor from "@/components/Interruptor";
 import Paginador from "@/components/Paginador";
-import TablaResponsiva from "@/components/TablaResponsiva";
 import { FilasCargando } from "@/components/Cargando";
 import { BTN_PELIGRO, BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, ZonaLista } from "@/components/ControlesLista";
 import { usePaginacionUrl } from "@/lib/usePaginacionUrl";
@@ -25,6 +25,12 @@ interface Usuario {
 }
 
 const JSON_HDR = { "Content-Type": "application/json" };
+// Iniciales para el avatar: primera letra del primer y del último nombre.
+const iniciales = (n: string) => { const p = n.trim().split(/\s+/); return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase(); };
+const ROLES = [
+  { valor: "OPERADOR", titulo: "Operador", texto: "Cotiza y registra pagos. Lo demás depende de la página Permisos.", icono: "usuarios" },
+  { valor: "ADMIN", titulo: "Admin", texto: "Acceso completo, incluida la gestión de usuarios y permisos.", icono: "escudo" },
+] as const;
 const VACIO = { id: 0, rut: "", nombre_completo: "", email: "", activo: true, rol: "OPERADOR" as Usuario["rol"] };
 
 export default function UsuariosPage() {
@@ -136,9 +142,20 @@ function Usuarios() {
     <div className="space-y-5">
       {dialogo}
       <EncabezadoPagina icono="usuarios" titulo="Usuarios" descripcion="Correos de Google autorizados para ingresar al panel interno."
-        resumen={[{ texto: "Total", valor: usuarios.length }, { texto: "Con acceso", valor: usuarios.filter((u) => u.activo).length }]}
         acciones={<button type="button" onClick={nuevo} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Autorizar usuario</button>} />
       <Aviso texto={exito.texto} />
+
+      {/* Resumen en verde, como en Permisos */}
+      {listo && (
+        <section aria-label="Resumen de usuarios" className="grid grid-cols-2 gap-4 rounded-lg bg-gradient-to-br from-blue-800 to-blue-950 px-5 py-4 text-white shadow-sm sm:grid-cols-4">
+          {([["Total", usuarios.length], ["Con acceso", usuarios.filter((u) => u.activo).length], ["Admin", usuarios.filter((u) => u.rol === "ADMIN").length], ["Operadores", usuarios.filter((u) => u.rol === "OPERADOR").length]] as const).map(([t, v]) => (
+            <div key={t}>
+              <p className="text-sm text-blue-100">{t}</p>
+              <p className="text-2xl font-extrabold leading-8" style={{ fontVariantNumeric: "tabular-nums" }}>{v}</p>
+            </div>
+          ))}
+        </section>
+      )}
 
       <div className="space-y-6">
         {formAbierto && <section aria-labelledby="us-titulo" className="superficie">
@@ -164,20 +181,29 @@ function Usuarios() {
                 onChange={(e) => set("email", "us-email", e.target.value)} />
               <ErrorCampo id="us-email" texto={errores["us-email"]} />
             </div>
-            <fieldset className="sm:col-span-2">
+            <fieldset className="sm:col-span-2 lg:col-span-3">
               <legend className={lbl}>Rol *</legend>
-              <div className="divide-y divide-slate-200 border-y border-slate-200">
-                {([["OPERADOR", "Operador", "Cotiza y registra pagos. No gestiona usuarios ni proveedores, ni edita materiales."], ["ADMIN", "Admin", "Acceso completo, incluida la gestión de usuarios."]] as const).map(([valor, titulo, texto]) => (
-                  <label key={valor} className={`flex min-h-11 items-start gap-3 py-2.5 pr-2 cursor-pointer ${form.rol === valor ? "bg-blue-50" : "hover:bg-slate-50"}`}>
-                    <input type="radio" name="us-rol" className="!w-4 !min-h-0 mt-1 ml-2" checked={form.rol === valor} onChange={() => set("rol", "us-rol", valor)} />
-                    <span><span className="block font-bold text-slate-900">{titulo}</span><span className="block text-slate-600">{texto}</span></span>
-                  </label>
-                ))}
+              <div className="grid gap-3 sm:grid-cols-2">
+                {ROLES.map((r) => {
+                  const on = form.rol === r.valor;
+                  return (
+                    <label key={r.valor} className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ambar ${on ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}>
+                      <input type="radio" name="us-rol" className="sr-only" checked={on} onChange={() => set("rol", "us-rol", r.valor)} />
+                      <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${on ? "bg-blue-900 text-white" : "bg-tabla-cabecera text-slate-700"}`}><Icono nombre={r.icono} className="h-5 w-5" /></span>
+                      <span className="flex-1"><span className="block font-bold text-slate-900">{r.titulo}</span><span className="block text-slate-600">{r.texto}</span></span>
+                      {on && <Icono nombre="check" className="h-5 w-5 shrink-0 text-blue-600" />}
+                    </label>
+                  );
+                })}
               </div>
             </fieldset>
-            <label className="flex min-h-11 items-center gap-2 self-end font-semibold text-slate-700 cursor-pointer">
-              <input type="checkbox" className="!w-4 !min-h-0" checked={form.activo} onChange={(e) => set("activo", "us-activo", e.target.checked)} />
-              Acceso activo
+            {/* Acceso con interruptor, igual que Permisos */}
+            <label htmlFor="us-activo" className={`group flex cursor-pointer items-center gap-3 rounded-md border px-3 py-3 sm:col-span-2 lg:col-span-3 ${form.activo ? "border-blue-200 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
+              <span className="flex-1">
+                <span id="us-activo-texto" className="block font-semibold text-slate-900">Acceso activo</span>
+                <span id="us-activo-ayuda" className="block text-slate-600">Sin acceso, la persona no puede ingresar, pero se conserva su registro.</span>
+              </span>
+              <Interruptor id="us-activo" activo={form.activo} onChange={(v) => set("activo", "us-activo", v)} etiquetadoPor="us-activo-texto" descritoPor="us-activo-ayuda" />
             </label>
             <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 sm:col-span-2 lg:col-span-3">
               <button type="button" onClick={reset} className={BTN_SECUNDARIO}>Cancelar</button>
@@ -191,23 +217,35 @@ function Usuarios() {
           {errorCarga && <ErrorLista texto={errorCarga} onReintentar={cargar} />}
           {!listo && !errorCarga ? <FilasCargando columnas={4} /> : listo && (
             <ZonaLista recargando={loading}>
-              <TablaResponsiva<Usuario> leyenda="Usuarios autorizados" filas={filas} claveFila={(u) => u.id}
-                vacio={<p className="py-8 text-center text-slate-600">{usuarios.length === 0 ? "Aún no hay usuarios. Autorízalo con «Autorizar usuario»." : "Ningún usuario coincide con la búsqueda."}</p>}
-                columnas={[
-                  { clave: "nombre_completo", titulo: "Usuario", principal: true, render: (u) => (
-                    <span className="block"><span className="block">{u.nombre_completo}</span>
-                      <span className="block break-all text-sm font-normal text-slate-600">{u.email}</span>
-                      <span className="block font-mono text-sm font-normal text-slate-600">{u.rut}</span></span>
-                  ) },
-                  { clave: "rol", titulo: "Rol", render: (u) => <Insignia tono={u.rol === "ADMIN" ? "azul" : "gris"}><Icono nombre={u.rol === "ADMIN" ? "escudo" : "usuarios"} className="h-3 w-3" />{u.rol === "ADMIN" ? "Admin" : "Operador"}</Insignia> },
-                  { clave: "activo", titulo: "Estado", render: (u) => <Insignia tono={u.activo ? "verde" : "gris"}><Icono nombre={u.activo ? "check" : "cerrar"} className="h-3 w-3" />{u.activo ? "Con acceso" : "Sin acceso"}</Insignia> },
-                ]}
-                accion={(u) => (
-                  <div className="flex justify-end gap-2">
-                    <button type="button" onClick={() => editar(u)} className={BTN_SECUNDARIO} aria-label={`Editar a ${u.nombre_completo}`}>Editar</button>
-                    <button type="button" onClick={() => eliminar(u)} className={BTN_PELIGRO} aria-label={`Eliminar a ${u.nombre_completo}`}>Eliminar</button>
-                  </div>
-                )} />
+              {filas.length === 0 ? (
+                <p className="py-8 text-center text-slate-600">{usuarios.length === 0 ? "Aún no hay usuarios. Autorízalo con «Autorizar usuario»." : "Ningún usuario coincide con la búsqueda."}</p>
+              ) : (
+                <ul aria-label="Usuarios autorizados" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                  {filas.map((u) => (
+                    <li key={u.id} className={`flex flex-col rounded-md border bg-white p-4 transition-shadow hover:shadow-md ${u.activo ? "border-slate-200" : "border-dashed border-slate-300 bg-slate-50"}`}>
+                      <div className="flex items-start gap-3">
+                        <span aria-hidden className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${u.activo ? "bg-blue-900 text-white" : "bg-slate-300 text-slate-700"}`}>{iniciales(u.nombre_completo)}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-slate-900">{u.nombre_completo}</p>
+                          <p className="break-all text-sm text-slate-600">{u.email}</p>
+                          <p className="font-mono text-sm text-slate-600">{u.rut}</p>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-1.5">
+                        <Insignia tono={u.rol === "ADMIN" ? "azul" : "gris"}><Icono nombre={u.rol === "ADMIN" ? "escudo" : "usuarios"} className="h-3 w-3" />{u.rol === "ADMIN" ? "Admin" : "Operador"}</Insignia>
+                        <Insignia tono={u.activo ? "verde" : "gris"}><Icono nombre={u.activo ? "check" : "cerrar"} className="h-3 w-3" />{u.activo ? "Con acceso" : "Sin acceso"}</Insignia>
+                      </div>
+                      {/* mt-auto: las acciones quedan al pie aunque las tarjetas de la fila tengan alturas distintas */}
+                      <div className="mt-auto pt-3">
+                        <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
+                          <button type="button" onClick={() => editar(u)} className={BTN_SECUNDARIO} aria-label={`Editar a ${u.nombre_completo}`}>Editar</button>
+                          <button type="button" onClick={() => eliminar(u)} className={BTN_PELIGRO} aria-label={`Eliminar a ${u.nombre_completo}`}>Eliminar</button>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {visibles.length > 0 && <Paginador total={visibles.length} pagina={pag} porPagina={porPagina} onPagina={setPagina} onPorPagina={setPorPagina} opciones={[10, 20, 50]} />}
             </ZonaLista>
           )}

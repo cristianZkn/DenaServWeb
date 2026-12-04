@@ -51,6 +51,25 @@ interface Estado {
 // Las cuatro primeras son obligatorias: siempre debe haber al menos un producto verificado en cada una.
 const OBLIGATORIOS = ["TECHUMBRE", "REVESTIMIENTO", "TABIQUERIA", "BASE_RADIER"]; // deben tener un precio leído de su ficha
 const GRUPOS = CATEGORIAS.map((c) => ({ ...c, obligatorio: OBLIGATORIOS.includes(c.key) }));
+// En lib/categorias las partidas del presupuesto de referencia empiezan en RADIER_CASA: el filtro las muestra en su propia fila.
+const INICIO_PARTIDAS = GRUPOS.findIndex((g) => g.key === "RADIER_CASA");
+
+type OpcionCategoria = { k: string; t: string; n: number; falta: boolean };
+
+/** Etiqueta de categoría seleccionable: píldora con su cantidad; en ámbar si a la categoría le falta un producto verificado. */
+function Etiqueta({ o, on, onClick }: { o: OpcionCategoria; on: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onClick}
+      className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold md:min-h-9 ${on
+        ? "border-blue-900 bg-blue-900 text-white shadow-sm"
+        : o.falta ? "border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100" : "border-borde-fuerte bg-white text-slate-700 hover:border-blue-400 hover:bg-blue-50 hover:text-blue-900"}`}>
+      {o.falta && <Icono nombre="alerta" className="h-3.5 w-3.5" />}
+      {o.t}
+      <span className={`rounded-full px-1.5 py-0.5 text-xs leading-none tabular-nums ${on ? "bg-white/20" : "bg-tabla-cabecera text-slate-700"}`}>{o.n}</span>
+      {o.falta && <span className="sr-only">(falta producto verificado)</span>}
+    </button>
+  );
+}
 
 // Unidades en que se vende un material (las mismas que acepta el servidor).
 const UNIDADES = [
@@ -224,12 +243,35 @@ function Catalogos() {
         <FiltroSegmentado<FiltroEstado> etiqueta="Estado" valor={filtroEstado} onChange={(k) => cambiar({ estado: k === "ACTIVOS" ? null : k })}
           opciones={ESTADOS.map((e) => ({ k: e.k, t: e.t, n: items.filter((i) => cumple(i, e.k)).length }))
             .filter((o) => o.n > 0 || o.k === "ACTIVOS" || o.k === "TODOS" || o.k === filtroEstado)} />
-        <FiltroSegmentado<string> etiqueta="Categoría" valor={categoria} onChange={(k) => cambiar({ categoria: k === "TODOS" ? null : k })}
-          opciones={[{ k: "TODOS", t: "Todas", n: porEstado.length }, ...GRUPOS.map((g) => ({
-            k: g.key as string,
-            t: sinCobertura.some((s) => s.codigo === g.key) && g.obligatorio ? `${g.label} (falta producto)` : g.label,
-            n: porEstado.filter((i) => i.categoria === g.key).length,
-          })).filter((o) => o.n > 0 || o.k === categoria || o.t.includes("falta"))]} />
+        {/* Categorías ordenadas en dos filas: materiales del cotizador y partidas del presupuesto de referencia */}
+        {(() => {
+          const opciones: OpcionCategoria[] = GRUPOS.map((g) => ({
+            k: g.key, t: g.label, n: porEstado.filter((i) => i.categoria === g.key).length,
+            falta: g.obligatorio && sinCobertura.some((s) => s.codigo === g.key),
+          }));
+          const visible = (o: OpcionCategoria) => o.n > 0 || o.k === categoria || o.falta;
+          const filas = [
+            { titulo: "Materiales", items: opciones.slice(0, INICIO_PARTIDAS).filter(visible) },
+            { titulo: "Presupuesto de referencia", items: opciones.slice(INICIO_PARTIDAS).filter(visible) },
+          ].filter((f) => f.items.length > 0);
+          const elegir = (k: string) => cambiar({ categoria: k === "TODOS" ? null : k });
+          return (
+            <div role="group" aria-label="Categoría" className="space-y-2 rounded-md border border-tabla-linea bg-tabla-hover/60 p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm font-semibold text-slate-700">Categoría</span>
+                <Etiqueta o={{ k: "TODOS", t: "Todas", n: porEstado.length, falta: false }} on={categoria === "TODOS"} onClick={() => elegir("TODOS")} />
+              </div>
+              {filas.map((f) => (
+                <div key={f.titulo} className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3">
+                  <span className="shrink-0 pt-0 text-xs font-semibold uppercase tracking-wide text-slate-600 sm:w-44 sm:pt-2.5">{f.titulo}</span>
+                  <div className="flex flex-wrap gap-2">
+                    {f.items.map((o) => <Etiqueta key={o.k} o={o} on={o.k === categoria} onClick={() => elegir(o.k)} />)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          );
+        })()}
         <p className="text-sm text-slate-600" aria-live="polite">{filtrados.length} {filtrados.length === 1 ? "material" : "materiales"}</p>
       </div>
 
@@ -246,7 +288,8 @@ function Catalogos() {
                     {i.url ? <a href={urlSegura(i.url)} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">{i.nombre}<Icono nombre="externo" className="ml-1 -mt-0.5 inline h-3.5 w-3.5" /></a> : i.nombre}
                   </span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                    <span className="text-xs text-slate-600">{categoria === "TODOS" ? `${nombreCategoria(i.categoria)} · ` : ""}Se vende por {etiquetaUnidad(i.unidad_medida).toLowerCase()}</span>
+                    {categoria === "TODOS" && <span className="rounded-full bg-tabla-cabecera px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-tabla-linea">{nombreCategoria(i.categoria)}</span>}
+                    <span className="text-xs text-slate-600">Se vende por {etiquetaUnidad(i.unidad_medida).toLowerCase()}</span>
                     {!i.activo && <Insignia tono="gris"><Icono nombre="cerrar" className="h-3 w-3" />{i.verificado ? "Desactivado" : "Por confirmar"}</Insignia>}
                     {i.activo && !i.verificado && <Insignia tono="ambar"><Icono nombre="alerta" className="h-3 w-3" />Sin verificar</Insignia>}
                   </span>
