@@ -178,7 +178,7 @@ function Usuarios() {
                 {ROLES.map((r) => {
                   const on = form.rol === r.valor;
                   return (
-                    <label key={r.valor} className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-3 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ambar ${on ? "border-blue-600 bg-blue-50" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"}`}>
+                    <label key={r.valor} className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-3 tarjeta-blanca has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ambar ${on ? "border-blue-600 bg-blue-50" : ""}`}>
                       <input type="radio" name="us-rol" className="sr-only" checked={on} onChange={() => set("rol", "us-rol", r.valor)} />
                       <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${on ? "bg-blue-900 text-white" : "bg-tabla-cabecera text-slate-700"}`}><Icono nombre={r.icono} className="h-5 w-5" /></span>
                       <span className="flex-1"><span className="block font-bold text-slate-900">{r.titulo}</span><span className="block text-slate-600">{r.texto}</span></span>
@@ -189,7 +189,7 @@ function Usuarios() {
               </div>
             </fieldset>
             {/* Acceso con interruptor, igual que Permisos */}
-            <label htmlFor="us-activo" className={`group flex cursor-pointer items-center gap-3 rounded-md border px-3 py-3 sm:col-span-2 lg:col-span-3 ${form.activo ? "border-blue-200 bg-blue-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}>
+            <label htmlFor="us-activo" className={`tarjeta-blanca group flex cursor-pointer items-center gap-3 rounded-md px-3 py-3 sm:col-span-2 lg:col-span-3 ${form.activo ? "bg-blue-50" : ""}`}>
               <span className="flex-1">
                 <span id="us-activo-texto" className="block font-semibold text-slate-900">Acceso activo</span>
                 <span id="us-activo-ayuda" className="block text-slate-600">Sin acceso, la persona no puede ingresar, pero se conserva su registro.</span>
@@ -213,7 +213,7 @@ function Usuarios() {
               ) : (
                 <ul aria-label="Usuarios autorizados" className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
                   {filas.map((u) => (
-                    <li key={u.id} className={`flex flex-col rounded-md border bg-white p-4 transition-shadow hover:shadow-md ${u.activo ? "border-slate-200" : "border-dashed border-slate-300 bg-slate-50"}`}>
+                    <li key={u.id} className={`tarjeta-blanca flex flex-col rounded-md p-4 ${u.activo ? "" : "border-dashed bg-slate-50"}`}>
                       <div className="flex items-start gap-3">
                         <span aria-hidden className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${u.activo ? "bg-blue-900 text-white" : "bg-slate-300 text-slate-700"}`}>{iniciales(u.nombre_completo)}</span>
                         <div className="min-w-0 flex-1">

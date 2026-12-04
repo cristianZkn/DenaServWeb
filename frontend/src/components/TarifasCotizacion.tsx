@@ -28,7 +28,7 @@ export default function TarifasCotizacion({ ajustes, vigentes, valores, onCambia
           const propia = personalizada(a);
           const id = `ajuste-${a.clave}`;
           return (
-            <div key={a.clave} className={`rounded-md border p-3 ${propia ? "border-[#c27c1e] bg-[#c27c1e]/10" : "border-slate-200 bg-white"}`}>
+            <div key={a.clave} className={`tarjeta-blanca rounded-md p-3 ${propia ? "border-[#c27c1e] bg-[#c27c1e]/10" : ""}`}>
               <label htmlFor={id} className="block text-sm font-bold text-slate-800">{a.etiqueta}</label>
               <p className="text-xs text-slate-500 mb-2">{a.ayuda}</p>
               <div className="flex items-center gap-2">

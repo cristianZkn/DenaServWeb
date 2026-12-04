@@ -128,7 +128,7 @@ export default function PermisosPage() {
                         <li key={p.clave}>
                           {/* Toda la fila es el label: un clic en cualquier parte cambia el interruptor */}
                           <label htmlFor={id}
-                            className={`group flex cursor-pointer items-start gap-3 rounded-md border px-3 py-3 transition-colors ${valor ? "border-blue-200 bg-blue-50 hover:border-blue-300" : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"} ${cambiado ? "!border-ambar" : ""}`}>
+                            className={`group flex cursor-pointer items-start gap-3 tarjeta-blanca rounded-md px-3 py-3 ${valor ? "bg-blue-50" : ""} ${cambiado ? "!border-ambar" : ""}`}>
                             <div className="min-w-0 flex-1">
                               <span id={`${id}-texto`} className="font-semibold text-slate-900">{p.texto}</span>
                               <span id={`${id}-ayuda`} className="block text-sm text-slate-600">{p.ayuda}</span>

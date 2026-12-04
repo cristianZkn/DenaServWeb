@@ -136,7 +136,7 @@ export default function PortafolioAdminPage() {
             <div role="status" aria-busy="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <span className="sr-only">Cargando portafolio…</span>
               {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} aria-hidden className="overflow-hidden rounded-[10px] border border-borde bg-white">
+                <div key={i} aria-hidden className="tarjeta-blanca overflow-hidden rounded-[10px]">
                   <span className="esqueleto block aspect-[4/3] w-full !rounded-none" style={{ animationDelay: `${i * 0.08}s` }} />
                   <div className="space-y-2 p-4">
                     <span className="esqueleto block h-5 w-3/4" />
@@ -163,7 +163,7 @@ export default function PortafolioAdminPage() {
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {proyectos.map((p) => (
                 <li key={p.id}>
-                  <article className="flex h-full flex-col overflow-hidden rounded-[10px] border border-borde bg-white">
+                  <article className="tarjeta-blanca flex h-full flex-col overflow-hidden rounded-[10px]">
                     <div className="relative aspect-[4/3] overflow-hidden bg-slate-200">
                       {p.imagenes[0] ? (
                         // eslint-disable-next-line @next/next/no-img-element

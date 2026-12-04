@@ -98,7 +98,7 @@ export default function CatalogoAdmin({ onCantidad, onAviso, onError }: { onCant
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {casas.map((c) => (
-            <article key={c.id} className="group bg-white rounded-md border border-borde overflow-hidden flex flex-col transition-colors">
+            <article key={c.id} className="tarjeta-blanca group rounded-md overflow-hidden flex flex-col">
               <div className="relative h-44 bg-slate-200 overflow-hidden">
                 {c.imagenes[0] ? (
                   // eslint-disable-next-line @next/next/no-img-element

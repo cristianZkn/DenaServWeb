@@ -188,7 +188,7 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px rgb(31 97 89 /
 /* Si el sistema pide menos movimiento (en Windows: «Mostrar animaciones» desactivado) se conservan los fundidos suaves,
    pero se quitan los desplazamientos grandes y todo lo que se repite sin parar. Va al final para ganar a las definiciones anteriores. */
 @media (prefers-reduced-motion: reduce) {
-  .btn:hover, .kpi-tarjeta:hover { transform: none; }
+  .btn:hover, .kpi-tarjeta:hover, .tarjeta-blanca:hover { transform: none; }
   .animate-flotar, .animate-flotar-lento, .animate-brillo-texto, .animate-cinta, .animate-pulso-anillo { animation: none !important; }
   @keyframes entrar-arriba { from { opacity: 0; } to { opacity: 1; } }
   @keyframes panel-entrar { from { opacity: 0; } to { opacity: 1; } }
@@ -316,6 +316,14 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px rgb(31 97 89 /
   .encabezado-verde .btn-secundario:hover:not(:disabled), .encabezado-verde .btn-fantasma:hover:not(:disabled) { background-color: rgb(255 255 255 / 0.12); }
   .encabezado-verde .btn-peligro { background-color: transparent; border-color: #fca5a5; color: #fecaca; }
   .encabezado-verde .btn-peligro:hover:not(:disabled) { background-color: rgb(185 28 28 / 0.35); color: #fff; }
+
+  /* Tarjeta blanca de información: borde verde con un «escalón» verde abajo que la despega del fondo papel.
+     Los estados (elegida, desactivada) se marcan con utilidades, que pesan más que esta capa. */
+  .tarjeta-blanca {
+    background-color: #fff; border: 1px solid var(--color-blue-400); box-shadow: 0 4px 0 var(--color-blue-700), 0 8px 16px -8px rgb(11 32 30 / 0.35);
+    transition: transform 150ms ease-out, box-shadow 150ms ease-out, border-color 150ms, background-color 150ms;
+  }
+  .tarjeta-blanca:hover { border-color: var(--color-blue-600); transform: translateY(-2px); box-shadow: 0 6px 0 var(--color-blue-700), 0 12px 20px -10px rgb(11 32 30 / 0.4); }
 
   /* Tarjetas de cifras del inicio */
   .kpi-tarjeta { transition: transform 200ms ease-out, box-shadow 200ms ease-out, filter 200ms ease-out; }

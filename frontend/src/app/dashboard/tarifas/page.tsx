@@ -172,7 +172,7 @@ function Tarifas() {
                     const texto = editando[t.clave];
                     const sinGuardar = texto !== undefined && Number(texto) !== t.valor;
                     return (
-                      <li key={t.clave} className="flex flex-col gap-2 rounded-md border border-slate-200 bg-white p-4">
+                      <li key={t.clave} className="tarjeta-blanca flex flex-col gap-2 rounded-md p-4">
                         <div>
                           <label htmlFor={id} className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
                             {t.nombre}
