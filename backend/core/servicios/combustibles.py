@@ -29,8 +29,7 @@ MARCA = os.getenv("COMBUSTIBLE_MARCA", "Copec")
 COMUNA = os.getenv("COMBUSTIBLE_COMUNA", "Los Ángeles")
 REGION = os.getenv("COMBUSTIBLE_REGION", "Biobío")
 # La CNE identifica la marca con un número (campo `marca`), sin su nombre. El 5 es la cadena con más estaciones del país (710), que en
-# Chile es Copec; se puede cambiar con COMBUSTIBLE_MARCA_ID (si queda vacío se usa la cadena más grande) y se revisa con
-# `python manage.py diagnosticar_combustibles`.
+# Chile es Copec; se puede cambiar con COMBUSTIBLE_MARCA_ID (si queda vacío se usa la cadena más grande).
 MARCA_ID = os.getenv("COMBUSTIBLE_MARCA_ID", "5").strip()
 PRECIO_MIN, PRECIO_MAX = Decimal(400), Decimal(2500)  # fuera de este rango (CLP por litro) el dato se considera erróneo
 

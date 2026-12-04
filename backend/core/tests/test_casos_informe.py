@@ -10,8 +10,8 @@ from unittest import mock
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
-from .api import create_jwt_token
-from .models import (BitacoraAvance, CatalogoTipo, Cotizacion, DetalleRegistro, HitoPago, ObraEjecucion, PortafolioProyecto, Proveedor, RegistroAuditoria,
+from ..api import create_jwt_token
+from ..models import (BitacoraAvance, CatalogoTipo, Cotizacion, DetalleRegistro, HitoPago, ObraEjecucion, PortafolioProyecto, Proveedor, RegistroAuditoria,
                      Usuario)
 
 JSON = "application/json"
@@ -180,13 +180,13 @@ class Ejercicio3Materiales(Base):
             item = self.alta(categoria="BASE_RADIER", fuente_url=self.URL, unidad_medida="SACO").json()
             r = self.put(f"/api/catalogo-tipos/{item['id']}", {"categoria": "BASE_RADIER", "fuente_url": self.URL, "unidad_medida": "SACO", "descuento_pct": 40})
         self.assertEqual((r.status_code, r.json()["descuento_pct"]), (200, 40))   # el convenio escrito a mano se respeta
-        from .servicios import precios
+        from ..servicios import precios
         precios.actualizar_precios_mercado(extractor=lambda u: ficha, pausa=0)
         it = CatalogoTipo.objects.get(id=item["id"])
         self.assertEqual((it.descuento_pct, it.precio_lista, it.costo_neto), (D("40.00"), D("4836.00"), D("2901.60")))
 
     def test_TC3_09_sincronizacion_masiva_tolera_una_ficha_caida(self):
-        from .servicios import precios, scraper
+        from ..servicios import precios, scraper
         buena = CatalogoTipo.objects.create(categoria="TECHUMBRE", nombre="Zinc", unidad_medida="UN", fuente_url="https://www.sodimac.cl/a", precio_base_unitario=6790,
                                             precio_lista=6790, costo_neto=6790, sku="1")
         mala = CatalogoTipo.objects.create(categoria="TECHUMBRE", nombre="Cemento", unidad_medida="SACO", fuente_url="https://www.sodimac.cl/b", precio_base_unitario=4000,

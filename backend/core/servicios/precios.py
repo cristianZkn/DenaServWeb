@@ -41,24 +41,6 @@ def costo_neto(precio_lista, descuento_pct) -> Decimal:
     return calculo.costo_neto(precio_lista, descuento_pct).quantize(Decimal("0.01"))
 
 
-# Cómo se vende cada producto, según su nombre (el primero que coincida). Lo que no coincide es una pieza: «UN».
-_UNIDADES_POR_NOMBRE = [
-    (r"\besquinero\b", "UN"),  # lleva «siding» en el nombre pero es una pieza
-    (r"\b(saco|hormig[oó]n|cemento|concreto|bemezcla|fastcrete|homecrete)\b.*\b25\s?kgs?\b|\b25\s?kgs?\b.*\b(saco|hormig[oó]n|cemento|concreto)\b", "SACO"),
-    (r"\bbolsa\b", "BOLSA"),
-    (r"\b(caja|blister)\b|\b1000\s?u\b", "CAJA"),
-    (r"\b(rollo|membrana)\b", "ROLLO"),
-    (r"\bgal[oó]n\b", "GL"),
-    (r"\b(plancha|placa|tablero|terciado|osb|volcanita|poliestireno|yeso|siding|panel|teja)\b", "PLANCHA"),
-]
-
-
-def unidad_sugerida(nombre: str) -> str:
-    """Unidad de medida más probable de un producto según su nombre: SACO, BOLSA, CAJA, ROLLO, GL, PLANCHA o UN (pieza)."""
-    n = (nombre or "").lower()
-    return next((u for patron, u in _UNIDADES_POR_NOMBRE if re.search(patron, n)), "UN")
-
-
 def _m2_unidad(nombre: str):
     """m² que cubre una unidad según las medidas del nombre (ancho x largo; si hay 3 cifras la 1ª es el espesor)."""
     m = re.search(r"(\d+(?:[.,]\d+)?)\s*[xX]\s*(\d+(?:[.,]\d+)?)(?:\s*[xX]\s*(\d+(?:[.,]\d+)?))?", nombre or "")

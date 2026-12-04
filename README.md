@@ -60,8 +60,9 @@ backend/
                        scraper.py (tiendas), combustibles.py (CNE), reportes.py y analisis.py, resumen.py (IA), vigencia.py
     seguridad/         permisos.py (Operador), limites.py (peticiones por IP), auditoria.py (quién cambió qué)
     migrations/        Migraciones (nunca editar una ya aplicada: crear una nueva)
-    management/commands/  cargar_materiales, actualizar_precios_mercado, mapear_catalogo
-    tests.py, test_negocio.py, test_reportes.py  Pruebas automáticas (integración y unitarias)
+    management/commands/  Comandos: cargar_materiales, actualizar_precios_mercado, mapear_catalogo, respaldar_bd,
+                       restaurar_bd, sembrar_datos, purgar_cotizaciones, exportar_openapi…
+    tests/             Pruebas automáticas, un archivo por tema (sesion, calculo, cotizaciones, materiales, pagos…)
 docs/                  Contrato OpenAPI (openapi.json) y manual de usuario
 frontend/
   src/app/             Páginas: portafolio público, login, dashboard, ficha del cliente

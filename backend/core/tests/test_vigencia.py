@@ -7,8 +7,8 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from .servicios import vigencia
-from .models import BitacoraAvance, ContratoNotarial, Cotizacion, HitoPago, RegistroAuditoria, Usuario
+from ..servicios import vigencia
+from ..models import BitacoraAvance, ContratoNotarial, Cotizacion, HitoPago, RegistroAuditoria, Usuario
 
 
 class VigenciaTests(TestCase):
@@ -29,7 +29,7 @@ class VigenciaTests(TestCase):
         self.assertEqual(c.vence_el, c.fecha_creacion + timedelta(days=20))
 
     def test_pago_anulado_renueva_la_vigencia_y_nunca_se_purga_con_contrato_o_bitacora(self):
-        from .servicios.pagos_obra import ServicioPagos
+        from ..servicios.pagos_obra import ServicioPagos
         c = self.cot("COT-ANULADA")
         Cotizacion.objects.filter(pk=c.pk).update(fecha_creacion=timezone.now() - timedelta(days=60))
         srv, hito = ServicioPagos.por_defecto(), c.hitos_pago.get()
@@ -79,7 +79,7 @@ class VigenciaTests(TestCase):
 
     def test_el_listado_purga_y_el_comando_tambien(self):
         from django.test import Client
-        from .api import create_jwt_token
+        from ..api import create_jwt_token
         self.cot("LISTADO")
         r = Client().get("/api/cotizaciones/", HTTP_AUTHORIZATION=f"Bearer {create_jwt_token(self.u)}")
         self.assertEqual((r.status_code, r.json()["items"]), (200, []))

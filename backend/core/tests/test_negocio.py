@@ -6,8 +6,8 @@ from types import SimpleNamespace as NS
 
 from django.test import SimpleTestCase
 
-from .dominio import reglas
-from .servicios.pagos_obra import ConfirmacionRequerida, ErrorDeNegocio, ServicioObra, ServicioPagos
+from ..dominio import reglas
+from ..servicios.pagos_obra import ConfirmacionRequerida, ErrorDeNegocio, ServicioObra, ServicioPagos
 
 
 def hito(fase, estado="PENDIENTE", porcentaje=40, monto_pago=400, abonado=0, id=1):

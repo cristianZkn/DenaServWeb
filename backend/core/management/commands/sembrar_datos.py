@@ -7,7 +7,7 @@ Todo lo que crea es inventado (nombres, RUN, teléfonos y direcciones no corresp
 las cotizaciones llevan el código «SIM-…» y pertenecen al usuario sintetico@denaserv.test, de modo que `--limpiar` las quita sin
 tocar los datos reales. Como el .env local puede apuntar a producción, el comando exige el indicador --base-de-pruebas."""
 import random
-from datetime import date, datetime, time, timedelta
+from datetime import datetime, time, timedelta
 from decimal import Decimal as D
 
 from django.core.management.base import BaseCommand, CommandError
@@ -54,6 +54,7 @@ class Command(BaseCommand):
         self._sembrar(cantidad, random.Random(semilla))
 
     def _sembrar(self, cantidad, rng):
+        """Crea las cotizaciones de prueba repartidas en los últimos 12 meses, con sus hitos, pagos y obras."""
         hoy = timezone.localdate()
         usuario, _ = Usuario.objects.get_or_create(email=USUARIO_EMAIL, defaults={"rut": "11111111-1", "nombre_completo": "Usuario sintético", "rol": "OPERADOR"})
         cotizaciones, plan = [], []
