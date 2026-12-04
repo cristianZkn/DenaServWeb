@@ -215,7 +215,7 @@ function Proyectos() {
         resumen={ESTADOS_PROYECTO.map((x) => ({ texto: x.plural, valor: listado.resumen[x.key] ?? 0 }))}
         acciones={<Link href="/dashboard/cotizador" className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Nuevo proyecto</Link>} />
 
-      <div className="superficie space-y-4">
+      <div className="superficie borde-verde space-y-4">
       <div className="space-y-3">
         <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
           <CampoBusqueda etiqueta="Buscar proyecto" placeholder="Cliente, código, dirección, teléfono o RUN" id="py-buscar" />

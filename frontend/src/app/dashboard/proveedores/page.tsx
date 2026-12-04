@@ -222,7 +222,7 @@ function Proveedores() {
           </form>
         </section>}
 
-        <section aria-label="Lista de proveedores" className="superficie min-w-0 space-y-3">
+        <section aria-label="Lista de proveedores" className="superficie borde-verde min-w-0 space-y-3">
           <div className="flex flex-wrap items-end gap-x-4 gap-y-3">
             <CampoBusqueda etiqueta="Buscar proveedor" placeholder="Razón social, RUT o contacto" id="pv-buscar" />
             <FiltroSegmentado<Filtro> etiqueta="Estado" valor={filtro} onChange={(k) => escribir({ estado: k === "TODOS" ? null : k, pagina: null })}

@@ -325,6 +325,9 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px rgb(31 97 89 /
   }
   .tarjeta-blanca:hover { border-color: var(--color-blue-600); transform: translateY(-2px); box-shadow: 0 6px 0 var(--color-blue-700), 0 12px 20px -10px rgb(11 32 30 / 0.4); }
 
+  /* Mismo borde verde para contenedores grandes (listas con tabla): sin moverse al pasar el mouse */
+  .superficie.borde-verde { border-color: var(--color-blue-400); box-shadow: 0 4px 0 var(--color-blue-700), 0 8px 16px -8px rgb(11 32 30 / 0.35); }
+
   /* Tarjetas de cifras del inicio */
   .kpi-tarjeta { transition: transform 200ms ease-out, box-shadow 200ms ease-out, filter 200ms ease-out; }
   .kpi-tarjeta:hover { transform: translateY(-2px); box-shadow: 0 8px 18px -8px rgb(11 32 30 / 0.55); filter: brightness(1.08); }
