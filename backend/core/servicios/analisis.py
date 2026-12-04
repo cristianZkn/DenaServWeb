@@ -1,13 +1,15 @@
 """Indicadores y series del dashboard, calculados desde las vistas SQL con filtros de fecha y estado."""
-from .reportes import ESTADOS, METODOS, _consultar, _rango
+from .reportes import ESTADOS, METODOS, consultar, rango_fechas
 
 
 def _pct(a, b):
+    """Porcentaje a/b con un decimal (0 si b es 0)."""
     return round(float(a) * 100 / float(b), 1) if b else 0
 
 
 def analisis(desde=None, hasta=None, estado=None, buscar=None, pct_min=None, pct_max=None):
-    desde, hasta = _rango(desde, hasta)
+    """Indicadores y series del dashboard para el período y los filtros indicados."""
+    desde, hasta = rango_fechas(desde, hasta)
     donde, p = ["fecha_local BETWEEN %s AND %s"], [desde, hasta]
     if estado:
         donde.append("estado = %s"), p.append(estado)
@@ -21,7 +23,7 @@ def analisis(desde=None, hasta=None, estado=None, buscar=None, pct_min=None, pct
     if pct_max is not None:
         donde.append("avance <= %s"), p.append(pct_max)
     where = " AND ".join(donde)
-    n, concretadas, venta, neto, ganancia, cobrado, venta_conc = _consultar(
+    n, concretadas, venta, neto, ganancia, cobrado, venta_conc = consultar(
         "SELECT COUNT(*), COUNT(*) FILTER (WHERE estado <> 'BORRADOR'), COALESCE(SUM(costo_total), 0), "
         "COALESCE(SUM(neto) FILTER (WHERE estado <> 'BORRADOR'), 0), COALESCE(SUM(ganancia_neta) FILTER (WHERE estado <> 'BORRADOR'), 0), "
         "COALESCE(SUM(monto_cobrado) FILTER (WHERE estado <> 'BORRADOR'), 0), COALESCE(SUM(costo_total) FILTER (WHERE estado <> 'BORRADOR'), 0) "
@@ -43,12 +45,12 @@ def analisis(desde=None, hasta=None, estado=None, buscar=None, pct_min=None, pct
         {"clave": "por_cobrar", "nombre": "Saldo por cobrar", "valor": int(venta_conc - cobrado), "unidad": "$",
          "formula": "Total de los proyectos concretados − monto cobrado.", "pregunta": "¿Cuánto dinero falta recibir?"},
     ]
-    mensual = [{"mes": f"{m:%Y-%m}", "cotizaciones": c, "neto": int(nt), "cobrado": int(cb)} for m, c, nt, cb in _consultar(
+    mensual = [{"mes": f"{m:%Y-%m}", "cotizaciones": c, "neto": int(nt), "cobrado": int(cb)} for m, c, nt, cb in consultar(
         "SELECT date_trunc('month', fecha_local)::date, COUNT(*), SUM(neto), SUM(monto_cobrado) "
         f"FROM vista_cotizacion_resumen WHERE {where} GROUP BY 1 ORDER BY 1", p)]
-    por_estado = [{"estado": e, "etiqueta": ESTADOS.get(e, e), "cotizaciones": c, "neto": int(nt)} for e, c, nt in _consultar(
+    por_estado = [{"estado": e, "etiqueta": ESTADOS.get(e, e), "cotizaciones": c, "neto": int(nt)} for e, c, nt in consultar(
         f"SELECT estado, COUNT(*), SUM(neto) FROM vista_cotizacion_resumen WHERE {where} GROUP BY 1 ORDER BY 1", p)]
-    por_metodo = [{"metodo": m, "etiqueta": METODOS.get(m, m), "pagos": int(c), "monto": int(mt)} for m, c, mt in _consultar(
+    por_metodo = [{"metodo": m, "etiqueta": METODOS.get(m, m), "pagos": int(c), "monto": int(mt)} for m, c, mt in consultar(
         "SELECT metodo, SUM(pagos), SUM(monto) FROM vista_pagos_mensuales WHERE mes BETWEEN date_trunc('month', %s::date) AND %s::date GROUP BY 1 ORDER BY 3 DESC",
         (desde, hasta))]
     return {"desde": desde, "hasta": hasta, "indicadores": indicadores, "mensual": mensual, "por_estado": por_estado, "por_metodo": por_metodo}

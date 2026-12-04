@@ -7,8 +7,8 @@ import time
 from django.db import transaction
 from django.utils import timezone
 
-from .dominio import DIAS_VIGENCIA_COTIZACION, pesos
-from .models import Cotizacion, RegistroAuditoria
+from ..dominio.reglas import DIAS_VIGENCIA_COTIZACION, pesos
+from ..models import Cotizacion, RegistroAuditoria
 
 logger = logging.getLogger(__name__)
 _INTERVALO = 3600

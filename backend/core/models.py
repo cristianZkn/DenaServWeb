@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from django.db import models
 from django.utils import timezone
 
-from .dominio import DIAS_VIGENCIA_COTIZACION
+from .dominio.reglas import DIAS_VIGENCIA_COTIZACION
 
 
 # 1. usuario
@@ -154,7 +154,7 @@ class Cotizacion(models.Model):
     # Las que no están aquí siguen las tarifas vigentes. Se guardan para que reajustar o ver el desglose use los mismos valores.
     tarifas_personalizadas = models.JSONField(default=dict, blank=True)
     fecha_creacion = models.DateTimeField(default=timezone.now)
-    # Una cotización sin primer pago se elimina sola al vencer (ver core/vigencia.py). Null en las que ya no pueden vencer.
+    # Una cotización sin primer pago se elimina sola al vencer (ver core/servicios/vigencia.py). Null en las que ya no pueden vencer.
     vence_el = models.DateTimeField(null=True, blank=True, db_index=True)
     usuario = models.ForeignKey(
         Usuario,
@@ -449,7 +449,7 @@ class Tarifa(models.Model):
         constraints = [models.CheckConstraint(condition=models.Q(valor__gte=0), name='ck_tarifa_valor_no_negativo')]
 
 
-# Permisos del rol Operador que el Admin activa o desactiva (catálogo y valores por defecto en core/permisos.py)
+# Permisos del rol Operador que el Admin activa o desactiva (catálogo y valores por defecto en core/seguridad/permisos.py)
 class PermisoOperador(models.Model):
     clave = models.CharField(max_length=50, unique=True)
     permitido = models.BooleanField()
@@ -488,7 +488,7 @@ class CambioCotizacion(models.Model):
         ordering = ['-fecha']
 
 
-# 10. registro_auditoria: quién creó, modificó o eliminó qué y cuándo (se llena solo, ver core/auditoria.py)
+# 10. registro_auditoria: quién creó, modificó o eliminó qué y cuándo (se llena solo, ver core/seguridad/auditoria.py)
 class RegistroAuditoria(models.Model):
     usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, related_name='auditoria')
     usuario_nombre = models.CharField(max_length=150)  # copia: el registro se entiende aunque el usuario se elimine

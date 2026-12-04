@@ -38,6 +38,7 @@ def limites_avance(hitos) -> tuple:
 
 
 def mensaje_tope_avance(maximo) -> str:
+    """Explica al usuario por qué el avance no puede superar `maximo` con los pagos actuales."""
     if maximo == 0:
         return "El anticipo (40 %) aún no está pagado por completo: la obra no ha iniciado. Complete ese pago para comenzar."
     if maximo == 49:

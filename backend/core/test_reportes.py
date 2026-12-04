@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.test import Client, SimpleTestCase, TestCase
 from django.utils import timezone
 
-from . import reportes
+from .servicios import reportes
 from .api import create_jwt_token
 from .models import Cotizacion, DetalleRegistro, HitoPago, RegistroAuditoria, Usuario
 

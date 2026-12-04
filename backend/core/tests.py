@@ -145,7 +145,7 @@ class DenaServMigrationTests(TestCase):
 
 
 from decimal import Decimal as D
-from . import calculo
+from .dominio import calculo
 
 
 class CalculoTests(TestCase):
@@ -241,14 +241,14 @@ class ExtraccionTests(TestCase):
     """Lectura del precio desde la ficha exacta de cada tienda (sin red)."""
 
     def test_json_ld_easy_con_oferta_simple(self):
-        from . import scraper
+        from .servicios import scraper
         html = ('<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Product",'
                 '"name":"Pino impregnado 2x3","sku":"19375","offers":{"@type":"Offer","price":4790,"priceCurrency":"CLP"}}]}</script>')
         r = scraper.parsear_json_ld(html)
         self.assertEqual((r["nombre"], r["sku"], r["precio"]), ("Pino impregnado 2x3", "19375", 4790))
 
     def test_json_ld_sodimac_con_lista_de_ofertas_y_bloque_roto(self):
-        from . import scraper
+        from .servicios import scraper
         html = ('<script type="application/ld+json">{roto</script>'
                 '<script type="application/ld+json">{"@type":"Product","description":"Plancha zinc","sku":"110269489",'
                 '"offers":[{"@type":"Offer","price":"6790"},{"@type":"Offer","price":"6790"}]}</script>')
@@ -256,20 +256,20 @@ class ExtraccionTests(TestCase):
         self.assertEqual((r["nombre"], r["precio"]), ("Plancha zinc", 6790))
 
     def test_ficha_sin_precio_es_error_claro(self):
-        from . import scraper
+        from .servicios import scraper
         with self.assertRaises(scraper.ErrorExtraccion):
             scraper.parsear_json_ld('<script type="application/ld+json">{"@type":"Product","name":"X","offers":{"price":0}}</script>')
         with self.assertRaises(scraper.ErrorExtraccion):
             scraper.parsear_mct("<html><h1>X</h1></html>")
 
     def test_ficha_mct(self):
-        from . import scraper
+        from .servicios import scraper
         html = '<h1>OSB SMARTSIDE PANEL R8 11.1MM 1.22 X 2.44</h1><span class="precioOfertaFicha">$28.907</span>'
         r = scraper.parsear_mct(html, "https://mct.cl/ficha/25972/osb-smartside")
         self.assertEqual((r["nombre"], r["sku"], r["precio"]), ("OSB SMARTSIDE PANEL R8 11.1MM 1.22 X 2.44", "25972", 28907))
 
     def test_solo_tiendas_conocidas(self):
-        from . import scraper
+        from .servicios import scraper
         self.assertEqual(scraper.tienda_de("https://www.easy.cl/x/p"), "easy")
         self.assertEqual(scraper.tienda_de("https://mct.cl/ficha/1/x"), "mct")
         with self.assertRaises(scraper.ErrorExtraccion):
@@ -278,21 +278,21 @@ class ExtraccionTests(TestCase):
     def test_reintenta_ante_caida_de_conexion(self):
         import requests
         from unittest import mock
-        from . import scraper
+        from .servicios import scraper
         ok = mock.Mock(status_code=200, text="<html/>", url="https://www.easy.cl/x/p")
-        with mock.patch("core.scraper.requests.get", side_effect=[requests.ConnectionError("x"), ok]) as g:
+        with mock.patch("core.servicios.scraper.requests.get", side_effect=[requests.ConnectionError("x"), ok]) as g:
             self.assertEqual(scraper.descargar("https://www.easy.cl/x/p", pausa=lambda s: None), "<html/>")
         self.assertEqual(g.call_count, 2)
-        with mock.patch("core.scraper.requests.get", side_effect=requests.ConnectionError("x")):
+        with mock.patch("core.servicios.scraper.requests.get", side_effect=requests.ConnectionError("x")):
             with self.assertRaises(scraper.ErrorExtraccion):
                 scraper.descargar("https://www.easy.cl/x/p", pausa=lambda s: None)
 
     def test_no_sigue_una_redireccion_a_un_sitio_que_no_es_tienda(self):
         """La redirección se valida antes de pedirla: la dirección interna nunca se consulta."""
         from unittest import mock
-        from . import scraper
+        from .servicios import scraper
         desviada = mock.Mock(status_code=302, headers={"Location": "http://169.254.169.254/latest/meta-data/"})
-        with mock.patch("core.scraper.requests.get", return_value=desviada) as g:
+        with mock.patch("core.servicios.scraper.requests.get", return_value=desviada) as g:
             with self.assertRaises(scraper.ErrorExtraccion):
                 scraper.descargar("https://www.easy.cl/x/p", pausa=lambda s: None)
         self.assertTrue(all(c.args[0].startswith("https://www.easy.cl/") for c in g.call_args_list))
@@ -300,15 +300,15 @@ class ExtraccionTests(TestCase):
 
     def test_sigue_redirecciones_dentro_de_la_tienda_y_solo_por_https(self):
         from unittest import mock
-        from . import scraper
+        from .servicios import scraper
         salto = mock.Mock(status_code=301, headers={"Location": "/producto/canonica/p"})
         ok = mock.Mock(status_code=200, text="<html/>", headers={})
-        with mock.patch("core.scraper.requests.get", side_effect=[salto, ok]) as g:
+        with mock.patch("core.servicios.scraper.requests.get", side_effect=[salto, ok]) as g:
             self.assertEqual(scraper.descargar("http://www.easy.cl/x/p", pausa=lambda s: None), "<html/>")
         self.assertEqual([c.args[0] for c in g.call_args_list],
                          ["https://www.easy.cl/x/p", "https://www.easy.cl/producto/canonica/p"])
         bucle = mock.Mock(status_code=302, headers={"Location": "https://www.easy.cl/x/p"})
-        with mock.patch("core.scraper.requests.get", return_value=bucle):
+        with mock.patch("core.servicios.scraper.requests.get", return_value=bucle):
             with self.assertRaises(scraper.ErrorExtraccion):
                 scraper.descargar("https://www.easy.cl/x/p", pausa=lambda s: None)
         with self.assertRaises(scraper.ErrorExtraccion):
@@ -325,12 +325,12 @@ class PreciosTests(TestCase):
         return CatalogoTipo.objects.create(**{**base, **kw})
 
     def test_costo_neto_es_lista_por_uno_menos_descuento(self):
-        from . import precios
+        from .servicios import precios
         self.assertEqual(precios.costo_neto(10000, 10), Decimal("9000.00"))
         self.assertEqual(precios.costo_neto(4790, 0), Decimal("4790.00"))
 
     def test_actualiza_lista_neto_y_fecha_sin_pisar_el_descuento(self):
-        from . import precios
+        from .servicios import precios
         it = self._item(descuento_pct=10)
         r = precios.actualizar_precios_mercado(extractor=lambda u: {"nombre": "Pino 2x3", "sku": "1", "precio": Decimal(9000), "precio_normal": Decimal(10000)}, pausa=0)
         it.refresh_from_db()
@@ -341,14 +341,14 @@ class PreciosTests(TestCase):
         self.assertEqual((r["actualizados"], r["errores"]), (1, []))
 
     def test_revestimiento_se_cotiza_por_m2(self):
-        from . import precios
+        from .servicios import precios
         it = self._item(categoria="REVESTIMIENTO", m2_por_unidad=2.5)
         precios.actualizar_precios_mercado(extractor=lambda u: {"nombre": "OSB", "sku": "", "precio": Decimal(25000)}, pausa=0)
         it.refresh_from_db()
         self.assertEqual((it.precio_lista, it.precio_base_unitario), (Decimal("25000.00"), Decimal("10000.00")))
 
     def test_una_tienda_caida_no_detiene_las_demas_ni_pisa_el_precio(self):
-        from . import precios, scraper
+        from .servicios import precios, scraper
         malo = self._item(nombre="Malo", fuente_url="https://www.easy.cl/malo/p", precio_base_unitario=500, precio_lista=500)
         bueno = self._item(nombre="Bueno", fuente_url="https://www.easy.cl/bueno/p")
 
@@ -365,21 +365,21 @@ class PreciosTests(TestCase):
         self.assertEqual(bueno.precio_lista, Decimal("1000.00"))
 
     def test_si_la_ficha_cambia_de_producto_no_se_usa_el_precio(self):
-        from . import precios
+        from .servicios import precios
         it = self._item(sku="19375", precio_lista=4790, precio_base_unitario=4790)
         r = precios.actualizar_precios_mercado(extractor=lambda u: {"nombre": "Otra cosa", "sku": "999", "precio": Decimal(99999)}, pausa=0)
         it.refresh_from_db()
         self.assertEqual((len(r["a_revisar"]), it.precio_lista, it.verificado), (1, Decimal("4790.00"), False))
 
     def test_misma_ficha_se_lee_una_sola_vez(self):
-        from . import precios
+        from .servicios import precios
         self._item(nombre="A"); self._item(nombre="B")
         llamadas = []
         precios.actualizar_precios_mercado(extractor=lambda u: llamadas.append(u) or {"nombre": "X", "sku": "", "precio": Decimal(1)}, pausa=0)
         self.assertEqual(len(llamadas), 1)
 
     def test_categorias_obligatorias_exigen_producto_verificado_con_precio(self):
-        from . import precios
+        from .servicios import precios
         self.assertEqual([g["codigo"] for g in precios.grupos_sin_cobertura()], list(precios.GRUPOS_OBLIGATORIOS))
         for cat in precios.GRUPOS_OBLIGATORIOS:
             self._item(categoria=cat, nombre=cat, precio_lista=1000)
@@ -388,7 +388,7 @@ class PreciosTests(TestCase):
         self.assertEqual([g["codigo"] for g in precios.grupos_sin_cobertura()], ["TECHUMBRE"])
 
     def test_un_cambio_de_precio_en_la_tienda_conserva_el_descuento_de_la_empresa(self):
-        from . import precios
+        from .servicios import precios
         it = self._item(precio_lista=10000, costo_neto=8000, descuento_pct=20)
         precios.actualizar_precios_mercado(extractor=lambda u: {"nombre": "Pino 2x3", "sku": "1", "precio": Decimal(12000)}, pausa=0)
         it.refresh_from_db()
@@ -397,10 +397,10 @@ class PreciosTests(TestCase):
     def test_actualizacion_en_segundo_plano(self):
         import time
         from unittest import mock
-        from . import precios
+        from .servicios import precios
         # El hilo usa su propia conexión: lo que escriba queda fuera de la transacción del test y ensucia a los demás
         # (en PostgreSQL). La auditoría de la sincronización se prueba aparte, sin hilo.
-        with mock.patch("core.precios.auditoria.registrar"):
+        with mock.patch("core.servicios.precios.auditoria.registrar"):
             self.assertTrue(precios.iniciar_actualizacion(tarea=lambda: {"revisados": 0}))
             for _ in range(50):
                 if precios.estado_actualizacion()["estado"] != "running":
@@ -409,7 +409,7 @@ class PreciosTests(TestCase):
         self.assertEqual(precios.estado_actualizacion(), {"estado": "done", "resultado": {"revisados": 0}})
 
     def test_medida_desde_el_nombre(self):
-        from . import precios
+        from .servicios import precios
         self.assertAlmostEqual(precios._m2_unidad("OSB SMARTSIDE PANEL R4 11.1MM 1.22 X 2.44"), 2.9768, places=3)
         self.assertAlmostEqual(precios._m2_unidad("OSB LAP SIDING 9.5 MM 200X4880"), 0.976, places=3)
         self.assertIsNone(precios._m2_unidad("Revestimiento sin medidas"))
@@ -440,7 +440,7 @@ class InsumosApiTests(TestCase):
     def test_actualizar_manual_y_con_llave_del_planificador(self):
         from unittest import mock
         from django.test import override_settings
-        with mock.patch("core.api.precios.iniciar_actualizacion", return_value=True) as ini:
+        with mock.patch("core.api.materiales.precios.iniciar_actualizacion", return_value=True) as ini:
             self.assertEqual(self.client.post("/api/insumos/actualizar-precios", **self.h).status_code, 202)
             with override_settings(CRON_TOKEN="secreto"):
                 self.assertEqual(self.client.post("/api/insumos/actualizar-precios", HTTP_X_CRON_TOKEN="secreto").status_code, 202)
@@ -451,7 +451,7 @@ class InsumosApiTests(TestCase):
 
     def test_ya_en_curso_responde_409(self):
         from unittest import mock
-        with mock.patch("core.api.precios.iniciar_actualizacion", return_value=False):
+        with mock.patch("core.api.materiales.precios.iniciar_actualizacion", return_value=False):
             self.assertEqual(self.client.post("/api/insumos/actualizar-precios", **self.h).status_code, 409)
 
     def test_estado_informa_categorias_sin_cobertura(self):
@@ -462,15 +462,15 @@ class InsumosApiTests(TestCase):
     def test_alta_por_url_lee_la_ficha_y_la_url_mala_se_rechaza(self):
         from decimal import Decimal as D
         from unittest import mock
-        from . import scraper
+        from .servicios import scraper
         ficha = {"nombre": "Cemento 25 kg", "sku": "7", "precio": D(4836), "precio_normal": D(5090)}
-        with mock.patch("core.precios.scraper.extraer", return_value=ficha):
+        with mock.patch("core.servicios.precios.scraper.extraer", return_value=ficha):
             r = self.client.post("/api/catalogo-tipos/", {"categoria": "BASE_RADIER", "fuente_url": "https://www.sodimac.cl/sodimac-cl/product/7/", "unidad_medida": "SACO"},
                                  content_type="application/json", **self.h)
         self.assertEqual(r.status_code, 200)
         j = r.json()
         self.assertEqual((j["nombre"], j["precio_lista"], j["descuento_pct"], j["costo_neto"]), ("Cemento 25 kg", 4836, 0, 4836))  # lista = precio vigente; el descuento es de la empresa
-        with mock.patch("core.precios.scraper.extraer", side_effect=scraper.ErrorExtraccion("La ficha ya no existe en la tienda (404).")):
+        with mock.patch("core.servicios.precios.scraper.extraer", side_effect=scraper.ErrorExtraccion("La ficha ya no existe en la tienda (404).")):
             r = self.client.post("/api/catalogo-tipos/", {"categoria": "BASE_RADIER", "fuente_url": "https://www.sodimac.cl/sodimac-cl/product/9/"},
                                  content_type="application/json", **self.h)
         self.assertEqual(r.status_code, 400)
@@ -510,7 +510,7 @@ class TarifasEmpresaTests(TestCase):
 
 
     def test_m2_desde_nombre(self):
-        from .precios import _m2_unidad
+        from .servicios.precios import _m2_unidad
         self.assertAlmostEqual(_m2_unidad("OSB SMARTSIDE PANEL R4 11.1MM 1.22 X 2.44"), 2.9768, places=3)
         self.assertAlmostEqual(_m2_unidad("OSB LAP SIDING 9.5 MM 200X4880"), 0.976, places=3)
         self.assertAlmostEqual(_m2_unidad("Siding metal 1.6x38x380 cm cedro"), 1.444, places=3)
@@ -605,8 +605,8 @@ class EdicionCotizacionTests(TestCase):
 
 class MapeoCatalogoTests(TestCase):
     def test_desactiva_relleno_cubre_categorias_y_es_idempotente(self):
-        from .catalogo_mapeo import mapear
-        from . import precios
+        from .servicios.catalogo_mapeo import mapear
+        from .servicios import precios
         CatalogoTipo.objects.create(categoria="BASE_TERRENO", nombre="Relleno", unidad_medida="M2", precio_base_unitario=28500)
         r = mapear()
         self.assertEqual(r["desactivados"], 1)
@@ -909,7 +909,7 @@ class PagosEstadosPortafolioTests(TestCase):
         self.assertEqual(r.status_code, 400)
 
     def test_firmas_de_archivo(self):
-        from .validadores import contenido_coincide
+        from .dominio.validadores import contenido_coincide
         self.assertTrue(contenido_coincide("image/jpeg", b"\xff\xd8\xff\xe0rest"))
         self.assertTrue(contenido_coincide("image/webp", b"RIFF\x00\x00\x00\x00WEBPVP8 "))
         self.assertFalse(contenido_coincide("image/webp", b"RIFF\x00\x00\x00\x00WAVEfmt "))
@@ -1119,7 +1119,7 @@ class CotizacionTarifasApiTests(TestCase):
 
 class FerrelanTests(TestCase):
     def test_lee_la_ficha_jumpseller(self):
-        from . import scraper
+        from .servicios import scraper
         html = ('<meta property="og:title" content="OSB APA Protec Nacional 9.5mm 1.22x2.44 mts"><meta property="og:id" content="8070032">'
                 '<meta property="product:price:amount" content="13190.0"><meta property="product:original_price:amount" content="13990.0">')
         r = scraper.parsear_meta(html)
@@ -1128,7 +1128,7 @@ class FerrelanTests(TestCase):
             scraper.parsear_meta("<head></head>")
 
     def test_tienda_y_proveedor(self):
-        from . import scraper, precios
+        from .servicios import scraper, precios
         self.assertEqual(scraper.tienda_de("https://www.ferrelan.cl/osb-apa-protec-nacional-95mm-122x244-mts"), "ferrelan")
         with self.assertRaises(scraper.ErrorExtraccion):
             scraper.tienda_de("https://www.ferrelan.cl.malo.com/x")
@@ -1139,7 +1139,7 @@ class FerrelanTests(TestCase):
         u = Usuario.objects.create(rut="3-3", nombre_completo="F", email="f@d.cl")
         h = {"HTTP_AUTHORIZATION": f"Bearer {create_jwt_token(u)}"}
         ficha = {"nombre": "Terciado Ranurado Clásico 9mm", "sku": "123", "precio": D(15790)}
-        with mock.patch("core.precios.scraper.extraer", return_value=ficha):
+        with mock.patch("core.servicios.precios.scraper.extraer", return_value=ficha):
             r = Client().post("/api/catalogo-tipos/", {"categoria": "TABIQUERIA", "fuente_url": "https://www.ferrelan.cl/terciado-ranurado-clasico-9mm-1"},
                               content_type="application/json", **h)
         self.assertEqual(r.status_code, 200, r.content)
@@ -1261,7 +1261,7 @@ class TarifasEditablesTests(TestCase):
         self.h = {"HTTP_AUTHORIZATION": f"Bearer {create_jwt_token(u)}"}
 
     def test_cambiar_tarifa_modifica_el_calculo_y_se_restablece(self):
-        from . import calculo
+        from .dominio import calculo
         base = calculo.calcular(50, 10, modo_lista=True)["total"]
         r = self.client.put("/api/tarifas/ganancia_m2", {"valor": 40000}, content_type="application/json", **self.h)
         self.assertEqual((r.status_code, r.json()["modificada"]), (200, True))
@@ -1275,12 +1275,12 @@ class TarifasEditablesTests(TestCase):
         self.assertEqual((put("/api/combustibles/93", 1), put("/api/combustibles/93", 9_999_999)), (400, 400))
 
     def test_lista_todas_y_rechaza_negativos(self):
-        self.assertEqual(len(self.client.get("/api/tarifas/", **self.h).json()), len(__import__("core.calculo").calculo.TARIFAS_META))
+        self.assertEqual(len(self.client.get("/api/tarifas/", **self.h).json()), len(calculo.TARIFAS_META))
         self.assertEqual(self.client.put("/api/tarifas/ganancia_m2", {"valor": -1}, content_type="application/json", **self.h).status_code, 422)
         self.assertEqual(self.client.put("/api/tarifas/inventada", {"valor": 1}, content_type="application/json", **self.h).status_code, 404)
 
     def test_iva_editable_desglosa_sin_cambiar_el_total_ni_las_cotizaciones_emitidas(self):
-        from . import calculo
+        from .dominio import calculo
         crear = lambda: Cotizacion.objects.get(id=self.client.post("/api/cotizaciones/", {
             "cliente_nombre": "Cliente IVA", "direccion_terreno": "Calle 1", "superficie_m2": 40},
             content_type="application/json", **self.h).json()["id"])
@@ -1408,7 +1408,7 @@ class ConteoDePagosTests(TestCase):
 
 class TrasladosConCombustibleTests(TestCase):
     def setUp(self):
-        from . import combustibles
+        from .servicios import combustibles
         from .models import PrecioCombustible
         u = Usuario.objects.create(rut="7-7", nombre_completo="T", email="t@d.cl")
         self.h = {"HTTP_AUTHORIZATION": f"Bearer {create_jwt_token(u)}"}
@@ -1465,10 +1465,10 @@ class CombustiblesCneTests(TestCase):
     def _cne(self, filas):
         from unittest import mock
         r = mock.Mock(); r.json.return_value = {"data": filas}; r.raise_for_status.return_value = None
-        return mock.patch("core.combustibles.requests.get", return_value=r)
+        return mock.patch("core.servicios.combustibles.requests.get", return_value=r)
 
     def test_lee_la_zona_configurada_y_guarda_los_precios(self):
-        from . import combustibles
+        from .servicios import combustibles
         with self._cne(self.FILAS):
             precios = combustibles.listar()
         self.assertEqual({p["tipo"]: p["precio"] for p in precios}, {"93": 1614, "95": 1649, "97": 1688, "DIESEL": 1619})
@@ -1479,20 +1479,20 @@ class CombustiblesCneTests(TestCase):
     def test_si_la_cne_falla_se_usa_el_ultimo_precio_guardado(self):
         import requests
         from unittest import mock
-        from . import combustibles
+        from .servicios import combustibles
         from .models import PrecioCombustible
         from django.utils import timezone
         from datetime import timedelta
         for t, p in (("93", 1), ("95", 2), ("97", 3), ("DIESEL", 4)):
             PrecioCombustible.objects.create(tipo=t, precio=p, actualizado_en=timezone.now() - timedelta(days=2))
-        with mock.patch("core.combustibles.requests.get", side_effect=requests.ConnectionError()):
+        with mock.patch("core.servicios.combustibles.requests.get", side_effect=requests.ConnectionError()):
             self.assertEqual([p["precio"] for p in combustibles.listar()], [1, 2, 3, 4])
 
     def test_sin_precios_guardados_ni_cne_da_error_claro(self):
         import requests
         from unittest import mock
-        from . import combustibles
-        with mock.patch("core.combustibles.requests.get", side_effect=requests.ConnectionError()):
+        from .servicios import combustibles
+        with mock.patch("core.servicios.combustibles.requests.get", side_effect=requests.ConnectionError()):
             with self.assertRaises(ValueError):
                 combustibles.listar()
 
@@ -1505,7 +1505,7 @@ class CombustibleManualTests(TestCase):
     def caida(self):
         import requests
         from unittest import mock
-        return mock.patch("core.combustibles.requests.get", side_effect=requests.ConnectionError())
+        return mock.patch("core.servicios.combustibles.requests.get", side_effect=requests.ConnectionError())
 
     def fijar(self, tipo, valor):
         return self.client.put(f"/api/combustibles/{tipo}", {"valor": valor}, content_type="application/json", **self.h)
@@ -1523,11 +1523,11 @@ class CombustibleManualTests(TestCase):
 
     def test_la_consulta_a_la_cne_no_pisa_un_precio_manual_y_se_puede_volver(self):
         from unittest import mock
-        from . import combustibles
+        from .servicios import combustibles
         filas = [{"zona_geografica_nombre": "Zona Centro", "combustible_nombre_largo": n, "precio_promedio": "1000"}
                  for n in ("Gasolina 93", "Gasolina 95", "Gasolina 97", "Petroleo Diesel")]
         resp = mock.Mock(); resp.json.return_value = {"data": filas}; resp.raise_for_status.return_value = None
-        with mock.patch("core.combustibles.requests.get", return_value=resp):
+        with mock.patch("core.servicios.combustibles.requests.get", return_value=resp):
             combustibles.actualizar()
             self.fijar("93", 2000)
             combustibles.actualizar()
@@ -1573,7 +1573,7 @@ class SeguridadTests(TestCase):
 
     def test_los_errores_internos_no_se_filtran(self):
         from unittest import mock
-        with mock.patch("core.api.Proveedor.objects.create", side_effect=Exception('relation "proveedor" does not exist: SELECT * FROM x')):
+        with mock.patch("core.api.proveedores.Proveedor.objects.create", side_effect=Exception('relation "proveedor" does not exist: SELECT * FROM x')):
             r = self.client.post("/api/proveedores/", {"rut_empresa": "76123456-0", "razon_social": "Maderas SpA"},
                                  content_type="application/json", **self.h)
         self.assertEqual(r.status_code, 400)
@@ -1609,8 +1609,8 @@ class SeguridadTests(TestCase):
 
 class MapeoPresupuestoTests(TestCase):
     def test_las_fichas_del_presupuesto_son_de_tiendas_conocidas_y_no_se_repiten(self):
-        from . import scraper
-        from .catalogo_mapeo import MAPEO_PRESUPUESTO
+        from .servicios import scraper
+        from .servicios.catalogo_mapeo import MAPEO_PRESUPUESTO
         categorias = {"RADIER_CASA", "TABIQUES", "ESTRUCTURA_TECHO", "FORRO_EXTERIOR", "ALEROS", "FORRO_INTERIOR", "VENTANAS_PUERTAS"}
         for cat, url, nombre, etapa, ok in MAPEO_PRESUPUESTO:
             self.assertIn(cat, categorias)
@@ -1619,7 +1619,7 @@ class MapeoPresupuestoTests(TestCase):
         self.assertEqual(len(pares), len(set(pares)))
 
     def test_mapear_agrega_los_materiales_y_es_repetible_sin_mover_los_insumos(self):
-        from .catalogo_mapeo import MAPEO, MAPEO_PRESUPUESTO, mapear
+        from .servicios.catalogo_mapeo import MAPEO, MAPEO_PRESUPUESTO, mapear
         mapear()
         total = CatalogoTipo.objects.count()
         self.assertEqual(total, len(MAPEO) + len(MAPEO_PRESUPUESTO))
@@ -1717,18 +1717,18 @@ class EstadisticasPanelTests(TestCase):
 class CombustibleCentroSurTests(TestCase):
     def test_promedia_la_zona_centro_y_la_zona_sur_e_ignora_las_demas(self):
         from unittest import mock
-        from . import combustibles
+        from .servicios import combustibles
         filas = [{"zona_geografica_nombre": z, "combustible_nombre_largo": n, "precio_promedio": str(p)}
                  for z, p in (("Zona Centro", 1600), ("Zona Sur", 1700), ("Zona Norte", 9999))
                  for n in ("Gasolina 93", "Gasolina 95", "Gasolina 97", "Petroleo Diesel")]
         r = mock.Mock(); r.json.return_value = {"data": filas}; r.raise_for_status.return_value = None
-        with mock.patch("core.combustibles.requests.get", return_value=r):
+        with mock.patch("core.servicios.combustibles.requests.get", return_value=r):
             precios = combustibles.leer_cne()
         self.assertEqual(precios, {"93": 1650, "95": 1650, "97": 1650, "DIESEL": 1650})
         self.assertEqual(combustibles.nombre_zona(), "Zona Centro + Zona Sur")
 
     def test_el_catalogo_de_tarifas_ya_no_muestra_traslado_por_tramo_ni_bencina(self):
-        from .calculo import TARIFAS_META
+        from .dominio.calculo import TARIFAS_META
         claves = {t[0] for t in TARIFAS_META}
         self.assertFalse({"traslado_m2_hasta_35km", "traslado_m2_hasta_100km", "precio_litro"} & claves)
 
@@ -1761,12 +1761,12 @@ class ResumenProyectoTests(TestCase):
         resp = mock.Mock(); resp.raise_for_status.return_value = None
         resp.json.return_value = {"choices": [{"message": {"content": "Todo va bien."}}]}
         with override_settings(GROQ_API_KEY="k"):
-            with mock.patch("core.resumen.requests.post", return_value=resp) as p:
+            with mock.patch("core.servicios.resumen.requests.post", return_value=resp) as p:
                 d = self.pedir("cliente").json()
             enviado = str(p.call_args.kwargs["json"])
             self.assertEqual((d["origen"], d["texto"]), ("ia", "Todo va bien."))
             self.assertNotIn("Secreta", enviado); self.assertNotIn("Juan", enviado); self.assertNotIn("12345678", enviado)
-            with mock.patch("core.resumen.requests.post", side_effect=requests.ConnectionError()):
+            with mock.patch("core.servicios.resumen.requests.post", side_effect=requests.ConnectionError()):
                 self.assertEqual(self.pedir().json()["origen"], "base")
 
     def test_ia_con_tiempo_maximo_y_errores_del_servicio_externo_cae_al_resumen_base(self):
@@ -1776,13 +1776,13 @@ class ResumenProyectoTests(TestCase):
         caida = mock.Mock()
         caida.raise_for_status.side_effect = requests.HTTPError(response=mock.Mock(status_code=500, text="boom"))
         with override_settings(GROQ_API_KEY="k"):
-            with mock.patch("core.resumen.requests.post", side_effect=requests.Timeout()) as p:
+            with mock.patch("core.servicios.resumen.requests.post", side_effect=requests.Timeout()) as p:
                 self.assertEqual(self.pedir().json()["origen"], "base")             # se agotó la espera
             self.assertEqual(p.call_args.kwargs["timeout"], 20)                     # la llamada nunca queda colgada
-            with mock.patch("core.resumen.requests.post", return_value=caida):
+            with mock.patch("core.servicios.resumen.requests.post", return_value=caida):
                 self.assertEqual(self.pedir().json()["origen"], "base")             # el servicio respondió con error
             malformada = mock.Mock(); malformada.raise_for_status.return_value = None; malformada.json.return_value = {"choices": []}
-            with mock.patch("core.resumen.requests.post", return_value=malformada):
+            with mock.patch("core.servicios.resumen.requests.post", return_value=malformada):
                 self.assertEqual(self.pedir().json()["origen"], "base")             # respuesta sin el formato esperado
 
     def test_valida_el_destino_y_la_cotizacion(self):
@@ -1799,7 +1799,7 @@ class LimiteDeRutaTests(TestCase):
         h = {"HTTP_AUTHORIZATION": f"Bearer {create_jwt_token(u)}"}
         for _ in range(9):
             self.assertEqual(self.client.get("/api/cotizaciones/", **h).status_code, 200)
-        with mock.patch("core.combustibles.actualizar", return_value=[]):
+        with mock.patch("core.servicios.combustibles.actualizar", return_value=[]):
             codigos = [self.client.post("/api/combustibles/actualizar/", **h).status_code for _ in range(7)]
         self.assertEqual(codigos, [200] * 6 + [429])   # «6/m» cuenta solo sus propias llamadas
 
@@ -1848,7 +1848,7 @@ class CamionCementoTests(TestCase):
         self.assertEqual(float(manual["costo_flete"]) - float(sin["costo_flete"]), 300000)
 
     def test_las_tarifas_del_camion_de_cemento_son_editables(self):
-        from . import calculo
+        from .dominio import calculo
         claves = {t[0] for t in calculo.TARIFAS_META}
         self.assertIn("cemento_camion_hasta_60km", claves)
         self.assertIn("cemento_camion_mas_60km", claves)
@@ -1989,7 +1989,7 @@ class RendimientoTests(TestCase):
 
     def test_mantenimiento_solo_con_la_llave_del_planificador(self):
         from unittest import mock
-        with override_settings(CRON_TOKEN="secreto"),                 mock.patch("core.api.vigencia.purgar_si_toca") as purga,                 mock.patch("core.api.combustibles.listar", side_effect=ValueError("CNE caída")):
+        with override_settings(CRON_TOKEN="secreto"),                 mock.patch("core.api.mantenimiento.vigencia.purgar_si_toca") as purga,                 mock.patch("core.api.mantenimiento.combustibles.listar", side_effect=ValueError("CNE caída")):
             self.assertEqual(self.client.post("/api/mantenimiento/", HTTP_X_CRON_TOKEN="otro").status_code, 401)
             r = self.client.post("/api/mantenimiento/", HTTP_X_CRON_TOKEN="secreto")
         self.assertEqual((r.status_code, r.json()), (200, {"purga": "ok", "combustibles": "CNE caída"}))  # un fallo no frena lo demás
@@ -2046,7 +2046,7 @@ class FichaPublicaPrivacidadTests(TestCase):
 
 class RunYCorreoMensajesTests(TestCase):
     def test_el_run_con_digito_verificador_incorrecto_dice_cual_deberia_ser(self):
-        from . import validadores as v
+        from .dominio import validadores as v
         with self.assertRaises(ValueError) as e:
             v.normalizar_rut("12.121.212-1", "RUN")
         self.assertIn("debería ser 9", str(e.exception))
@@ -2054,14 +2054,14 @@ class RunYCorreoMensajesTests(TestCase):
         self.assertEqual(v.normalizar_rut("12121212-9", "RUN"), "12.121.212-9")
 
     def test_un_run_con_letras_o_largo_incorrecto_explica_el_formato(self):
-        from . import validadores as v
+        from .dominio import validadores as v
         for malo in ("kkkkkkkk-k", "12345-6", "abc", ""):
             with self.assertRaises(ValueError) as e:
                 v.normalizar_rut(malo, "RUN")
             self.assertIn("7 u 8 números", str(e.exception), malo)
 
     def test_el_correo_incompleto_dice_que_falta(self):
-        from . import validadores as v
+        from .dominio import validadores as v
         for malo, frase in (("gmail.com", "falta el «@»"), ("ana@", "falta el dominio"), ("a b@c.cl", "espacios")):
             with self.assertRaises(ValueError) as e:
                 v.validar_email(malo)
@@ -2070,14 +2070,14 @@ class RunYCorreoMensajesTests(TestCase):
 
 class NombreYDireccionTests(TestCase):
     def test_nombre_rechaza_numeros_y_largo(self):
-        from . import validadores as v
+        from .dominio import validadores as v
         for malo in ("1" * 32, "Juan 2", "J.", "a" * 81):
             with self.assertRaises(ValueError, msg=malo):
                 v.nombre_persona(malo)
         self.assertEqual(v.nombre_persona("María José O'Higgins-Pérez"), "María José O'Higgins-Pérez")
 
     def test_direccion_exige_letras_y_largo(self):
-        from . import validadores as v
+        from .dominio import validadores as v
         for mala in ("111111111", "a" * 151):
             with self.assertRaises(ValueError, msg=mala):
                 v.direccion(mala)
@@ -2221,7 +2221,7 @@ class TarifasPorCotizacionTests(TestCase):
 
 class PrecioNormalTiendasTests(TestCase):
     def test_easy_toma_el_precio_normal_cuando_la_oferta_es_el_precio_del_producto(self):
-        from . import scraper
+        from .servicios import scraper
         html = '"prices":{"normalPrice":6490,"currency":"CLP","offerPrice":5192},"otro":{"normalPrice":999,"currency":"CLP","offerPrice":null}'
         self.assertEqual(scraper._normal_easy(html, Decimal(5192)), Decimal(6490))
         self.assertIsNone(scraper._normal_easy(html, Decimal(1000)))                    # una oferta de otro producto no se usa
@@ -2229,7 +2229,7 @@ class PrecioNormalTiendasTests(TestCase):
 
     def test_sodimac_toma_el_precio_tachado_y_mct_y_ferrelan_su_precio_normal(self):
         import json
-        from . import scraper
+        from .servicios import scraper
         datos = {"props": {"pageProps": {"productData": {"variants": [{"prices": [
             {"type": "eventPrice", "crossed": False, "price": ["2.490"]}, {"type": "normalPrice", "crossed": True, "price": ["3.990"]}]}]}}}}
         html = f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(datos)}</script>'
@@ -2245,7 +2245,7 @@ class PrecioNormalTiendasTests(TestCase):
 
 class UnidadSugeridaTests(TestCase):
     def test_la_unidad_sale_del_nombre(self):
-        from .precios import unidad_sugerida
+        from .servicios.precios import unidad_sugerida
         for nombre, unidad in (("Cemento Bio Bio 25 kg Saco", "SACO"), ("Clavo corriente 4" + chr(34) + " bolsa 500 gr", "BOLSA"), ("Grapas caja 1000 u", "CAJA"),
                                ("Rollo polietileno 10x1 m", "ROLLO"), ("Esmalte 1 gal" + chr(243) + "n", "GL"), ("Tablero OSB 9 mm", "PLANCHA"),
                                ("Esquinero exterior siding PVC 3 m", "UN"), ("Pino impregnado 2x4 3,2 m", "UN")):
@@ -2335,7 +2335,7 @@ class RolesYAuditoriaTests(TestCase):
         self.assertEqual(RegistroAuditoria.objects.filter(entidad="Usuario").count(), 1)
 
     def test_sincronizacion_de_precios_queda_registrada(self):
-        from . import precios
+        from .servicios import precios
         resultado = {"revisados": 3, "actualizados": 1, "sin_cambio": 2, "errores": [], "a_revisar": []}
         precios.ejecutar_actualizacion(tarea=lambda: resultado, usuario=self.oper)  # lo que corre el hilo
         reg = RegistroAuditoria.objects.get(accion="ACTUALIZAR", usuario=self.oper)
@@ -2451,7 +2451,7 @@ class SembrarDatosTests(TestCase):
         from django.core.management import call_command
         from django.core.management.base import CommandError
         import os
-        from . import dominio
+        from .dominio import reglas
         with self.assertRaises(CommandError):                                   # sin el indicador no corre (el .env puede ser producción)
             call_command("sembrar_datos")
         sal = open(os.devnull, "w")
@@ -2461,7 +2461,7 @@ class SembrarDatosTests(TestCase):
         self.assertGreaterEqual((max(fechas) - min(fechas)).days, 330)
         self.assertEqual(set(Cotizacion.objects.values_list("estado", flat=True)), {"BORRADOR", "ACEPTADA", "FINALIZADA"})
         for cot in Cotizacion.objects.prefetch_related("hitos_pago")[:60]:      # el estado siempre sale de los pagos
-            self.assertEqual(cot.estado, dominio.estado_segun_pagos(list(cot.hitos_pago.all())))
+            self.assertEqual(cot.estado, reglas.estado_segun_pagos(list(cot.hitos_pago.all())))
             self.assertEqual(sum(h.monto_pago for h in cot.hitos_pago.all()), cot.costo_total)
         with self.assertRaises(CommandError):                                   # no siembra dos veces
             call_command("sembrar_datos", base_de_pruebas=True, stdout=sal)

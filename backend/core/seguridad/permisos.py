@@ -49,7 +49,7 @@ PERMISOS = {
 
 def _guardados():
     """Estado guardado de cada permiso: {clave: bool}. Las claves que ya no existen en PERMISOS se ignoran."""
-    from .models import PermisoOperador
+    from ..models import PermisoOperador
     return {p.clave: p.permitido for p in PermisoOperador.objects.filter(clave__in=PERMISOS)}
 
 
@@ -72,7 +72,7 @@ def permitido(usuario, clave):
         raise KeyError(f"Permiso desconocido: {clave}")
     if usuario.rol == "ADMIN":
         return True
-    from .models import PermisoOperador
+    from ..models import PermisoOperador
     fila = PermisoOperador.objects.filter(clave=clave).values_list("permitido", flat=True).first()
     return PERMISOS[clave][3] if fila is None else fila
 
@@ -88,7 +88,7 @@ def listado():
 
 def guardar(cambios, usuario):
     """Guarda {clave: bool} de una vez. Si alguna clave no existe lanza ValueError y no guarda nada."""
-    from .models import PermisoOperador
+    from ..models import PermisoOperador
     desconocidas = set(cambios) - set(PERMISOS)
     if desconocidas:
         raise ValueError(f"Permisos desconocidos: {', '.join(sorted(desconocidas))}.")

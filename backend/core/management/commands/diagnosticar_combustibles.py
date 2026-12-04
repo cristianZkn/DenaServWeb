@@ -5,7 +5,7 @@
 import requests
 from django.core.management.base import BaseCommand
 
-from core import combustibles as c
+from core.servicios import combustibles as c
 
 
 class Command(BaseCommand):

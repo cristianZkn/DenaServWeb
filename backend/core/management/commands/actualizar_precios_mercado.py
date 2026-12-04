@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 
-from core import auditoria
-from core.precios import actualizar_precios_mercado, resumen_actualizacion
+from core.seguridad import auditoria
+from core.servicios.precios import actualizar_precios_mercado, resumen_actualizacion
 
 
 class Command(BaseCommand):

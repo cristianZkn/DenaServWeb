@@ -5,5 +5,5 @@ class CoreConfig(AppConfig):
     name = 'core'
 
     def ready(self):
-        from . import auditoria
+        from .seguridad import auditoria
         auditoria.conectar()

@@ -10,7 +10,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from . import dominio
+from ..dominio import reglas
 from .repositorios import BitacoraRepositorio, CotizacionRepositorio, HitoRepositorio, ObraRepositorio, RegistroPagoRepositorio
 
 
@@ -30,6 +30,7 @@ class ConfirmacionRequerida(ErrorDeNegocio):
 
 
 class ServicioPagos:
+    """Casos de uso de los pagos: abonos, anulaciones, comprobantes y reparto de reajustes en los hitos."""
     def __init__(self, hitos, registros, obras, cotizaciones, unidad_de_trabajo=transaction.atomic):
         self.hitos, self.registros, self.obras, self.cotizaciones = hitos, registros, obras, cotizaciones
         self.unidad = unidad_de_trabajo
@@ -45,7 +46,7 @@ class ServicioPagos:
         permiten los pagos y los registros de la bitácora se conservan como historial."""
         hitos = self.hitos.de_cotizacion(cotizacion)
         obra = self.obras.de_cotizacion(cotizacion)
-        minimo, maximo = dominio.limites_avance(hitos)
+        minimo, maximo = reglas.limites_avance(hitos)
         avance = obra.porcentaje_avance_real
         if avance > maximo and not forzar:
             return (f"Este pago respalda el {int(avance)} % de avance que registra la obra. "
@@ -54,18 +55,18 @@ class ServicioPagos:
             if fuera:
                 obra.porcentaje_avance_real, obra.fecha_ultima_actualizacion = limite, date.today()
                 self.obras.guardar(obra, ["porcentaje_avance_real", "fecha_ultima_actualizacion"])
-        estado = dominio.estado_segun_pagos(hitos)
+        estado = reglas.estado_segun_pagos(hitos)
         if cotizacion.estado != estado:
             cotizacion.estado = estado
             # Un pago revertido devuelve la cotización a «Cotizado» con 20 días nuevos de vigencia; al salir de ese estado deja de vencer.
-            cotizacion.vence_el = timezone.now() + timedelta(days=dominio.DIAS_VIGENCIA_COTIZACION) if estado == "BORRADOR" else None
+            cotizacion.vence_el = timezone.now() + timedelta(days=reglas.DIAS_VIGENCIA_COTIZACION) if estado == "BORRADOR" else None
             self.cotizaciones.guardar(cotizacion, ["estado", "vence_el"])
         return None
 
     def _sincronizar_hito(self, hito):
         """El monto abonado, el estado y la fecha del hito salen siempre del libro de pagos."""
         registros = self.registros.de_hito(hito)
-        hito.monto_abonado, hito.estado = dominio.abonado_y_estado([r.monto for r in registros], hito.monto_pago)
+        hito.monto_abonado, hito.estado = reglas.abonado_y_estado([r.monto for r in registros], hito.monto_pago)
         hito.fecha_pago = registros[-1].fecha if registros else None
         self.hitos.guardar(hito, ["monto_abonado", "estado", "fecha_pago"])
 
@@ -90,7 +91,7 @@ class ServicioPagos:
         with self.unidad():
             # Se bloquea la cotización y luego el hito, y el saldo se lee dentro de la transacción: dos abonos simultáneos no pueden pasarse del total.
             hito = self._bloquear_hito(hito_id)
-            error = dominio.error_de_abono(monto, hito.monto_pago - hito.monto_abonado)
+            error = reglas.error_de_abono(monto, hito.monto_pago - hito.monto_abonado)
             if error:
                 raise ErrorDeNegocio(error)
             mime, contenido, nombre = comprobante or ("", None, "")
@@ -124,7 +125,7 @@ class ServicioPagos:
         with self.unidad():
             hito = self._bloquear_hito(hito_id)
             if not 0 <= objetivo <= hito.monto_pago:
-                raise ErrorDeNegocio(f"El monto pagado debe estar entre $0 y {dominio.pesos(hito.monto_pago)}.")
+                raise ErrorDeNegocio(f"El monto pagado debe estar entre $0 y {reglas.pesos(hito.monto_pago)}.")
             if 0 < objetivo < hito.monto_abonado:
                 raise ErrorDeNegocio("El total no puede bajar: anule el abono equivocado desde el historial de pagos.")
             if objetivo == 0:
@@ -141,7 +142,7 @@ class ServicioPagos:
         if not delta:
             return None
         pendientes = self.hitos.pendientes(cotizacion)
-        nuevos, error = dominio.repartir_diferencia(pendientes, delta)
+        nuevos, error = reglas.repartir_diferencia(pendientes, delta)
         if error:
             return error
         for h, monto in zip(pendientes, nuevos):
@@ -152,6 +153,7 @@ class ServicioPagos:
 
 
 class ServicioObra:
+    """Casos de uso del avance de obra: registrar, corregir y quitar avances según lo pagado."""
     def __init__(self, hitos, obras, bitacoras, unidad_de_trabajo=transaction.atomic):
         self.hitos, self.obras, self.bitacoras = hitos, obras, bitacoras
         self.unidad = unidad_de_trabajo
@@ -162,7 +164,7 @@ class ServicioObra:
 
     def verificar_avance(self, cotizacion, avance, actual=None):
         """Lanza ErrorDeNegocio (409) si el avance no es coherente con los pagos."""
-        error = dominio.error_de_avance(self.hitos.de_cotizacion(cotizacion), avance, actual)
+        error = reglas.error_de_avance(self.hitos.de_cotizacion(cotizacion), avance, actual)
         if error:
             raise ErrorDeNegocio(error, 409)
 
@@ -197,6 +199,6 @@ class ServicioObra:
             self.bitacoras.eliminar(bitacora)
             restante = max(self.bitacoras.porcentajes(cotizacion), default=Decimal(0))
             obra = self.obras.de_cotizacion(cotizacion)
-            obra.porcentaje_avance_real = dominio.avance_tras_quitar_registro(restante, self.hitos.de_cotizacion(cotizacion))
+            obra.porcentaje_avance_real = reglas.avance_tras_quitar_registro(restante, self.hitos.de_cotizacion(cotizacion))
             obra.fecha_ultima_actualizacion = date.today()
             self.obras.guardar(obra, ["porcentaje_avance_real", "fecha_ultima_actualizacion"])

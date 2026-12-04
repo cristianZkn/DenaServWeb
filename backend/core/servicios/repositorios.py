@@ -1,13 +1,14 @@
 """Patrón Repository: único lugar donde los servicios de pagos y de obra tocan la base de datos (ORM de Django).
 
-Cada repositorio encapsula las consultas de una entidad; los servicios (core/servicios.py) los reciben por constructor,
+Cada repositorio encapsula las consultas de una entidad; los servicios (core/servicios/pagos_obra.py) los reciben por constructor,
 así que en las pruebas unitarias se reemplazan por versiones en memoria."""
 from datetime import date
 
-from .models import BitacoraAvance, Cotizacion, DetalleRegistro, HitoPago, ObraEjecucion
+from ..models import BitacoraAvance, Cotizacion, DetalleRegistro, HitoPago, ObraEjecucion
 
 
 class HitoRepositorio:
+    """Consultas de los hitos de pago."""
     def obtener(self, hito_id, bloquear=False):
         """El hito con su cotización. `bloquear` toma el candado de la fila hasta terminar la transacción (evita abonos simultáneos)."""
         qs = HitoPago.objects.select_related("cotizacion")
@@ -52,6 +53,7 @@ class RegistroPagoRepositorio:
 
 
 class ObraRepositorio:
+    """Consultas de la ficha de obra."""
     def obtener(self, obra_id):
         return ObraEjecucion.objects.select_related("cotizacion").filter(id=obra_id).first()
 
@@ -65,6 +67,7 @@ class ObraRepositorio:
 
 
 class CotizacionRepositorio:
+    """Consultas de la cotización."""
     def obtener(self, cotizacion_id, bloquear=False):
         qs = Cotizacion.objects.select_for_update() if bloquear else Cotizacion.objects
         return qs.filter(id=cotizacion_id).first()
@@ -74,6 +77,7 @@ class CotizacionRepositorio:
 
 
 class BitacoraRepositorio:
+    """Consultas de la bitácora de avance."""
     def crear(self, **campos):
         return BitacoraAvance.objects.create(**campos)
 

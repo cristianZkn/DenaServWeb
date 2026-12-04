@@ -1,4 +1,4 @@
-// Validaciones de datos de contacto chilenos (espejo de backend/core/validadores.py).
+// Validaciones de datos de contacto chilenos (espejo de backend/core/dominio/validadores.py).
 
 /** Da formato 12.345.678-5 mientras se escribe. Solo admite números; la K únicamente puede ser el dígito verificador (el último). */
 export function formatearRut(valor: string): string {

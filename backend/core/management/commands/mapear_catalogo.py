@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from core.catalogo_mapeo import mapear
+from core.servicios.catalogo_mapeo import mapear
 
 
 class Command(BaseCommand):

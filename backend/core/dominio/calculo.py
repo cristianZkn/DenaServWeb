@@ -76,11 +76,12 @@ def validar_tarifas_personalizadas(tarifas) -> dict:
 
 def vigentes() -> dict:
     """Tarifas en uso: valores de fábrica con los cambios hechos desde la web (tabla `tarifa`)."""
-    from .models import Tarifa  # import tardío: este módulo no depende de Django
+    from ..models import Tarifa  # import tardío: este módulo no depende de Django
     return {**DEFAULTS, **{k: v for k, v in Tarifa.objects.values_list("clave", "valor")}}
 
 
 def _clp(x: D) -> D:
+    """Redondea a pesos enteros (la mitad hacia arriba)."""
     return x.quantize(D("1"), rounding=ROUND_HALF_UP)
 
 
@@ -97,10 +98,12 @@ def ganancia_neta(cot) -> int:
 
 
 def costo_neto(precio_lista: D, descuento_pct: D) -> D:
+    """Precio de lista menos el descuento del proveedor."""
     return D(str(precio_lista)) * (1 - D(str(descuento_pct)) / 100)
 
 
 def volumen_estabilizado(m2: D, espesor_cm: D) -> D:
+    """m³ de estabilizado para nivelar el terreno, con el factor de compactación."""
     return m2 * (espesor_cm / 100) * K_COMPACTACION
 
 
@@ -131,6 +134,7 @@ def precio_venta(total_bruto: D, iva_pct=DEFAULTS["iva_pct"]) -> dict:
 
 
 def hitos(total: D) -> list:
+    """Reparte el total en los 3 pagos 40/30/30; el último absorbe el redondeo."""
     a, b = _clp(total * D("0.40")), _clp(total * D("0.30"))
     return [("ANTICIPO_40", D(40), a), ("AVANCE_30", D(30), b), ("ENTREGA_30", D(30), total - a - b)]
 

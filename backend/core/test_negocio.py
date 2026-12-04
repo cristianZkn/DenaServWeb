@@ -1,4 +1,4 @@
-"""Pruebas unitarias de la capa de negocio (core/dominio.py y core/servicios.py): sin base de datos, con repositorios en memoria."""
+"""Pruebas unitarias de la capa de negocio (core/dominio/reglas.py y core/servicios/pagos_obra.py): sin base de datos, con repositorios en memoria."""
 from contextlib import nullcontext
 from datetime import date
 from decimal import Decimal as D
@@ -6,8 +6,8 @@ from types import SimpleNamespace as NS
 
 from django.test import SimpleTestCase
 
-from . import dominio
-from .servicios import ConfirmacionRequerida, ErrorDeNegocio, ServicioObra, ServicioPagos
+from .dominio import reglas
+from .servicios.pagos_obra import ConfirmacionRequerida, ErrorDeNegocio, ServicioObra, ServicioPagos
 
 
 def hito(fase, estado="PENDIENTE", porcentaje=40, monto_pago=400, abonado=0, id=1):
@@ -18,50 +18,50 @@ def hito(fase, estado="PENDIENTE", porcentaje=40, monto_pago=400, abonado=0, id=
 class DominioPagosTests(SimpleTestCase):
     def test_estado_segun_pagos(self):
         pend = [hito("ANTICIPO_40"), hito("AVANCE_30"), hito("ENTREGA_30")]
-        self.assertEqual(dominio.estado_segun_pagos(pend), "BORRADOR")
+        self.assertEqual(reglas.estado_segun_pagos(pend), "BORRADOR")
         pend[0].estado = "ABONADO"                                              # abono parcial: sigue cotizado
-        self.assertEqual(dominio.estado_segun_pagos(pend), "BORRADOR")
+        self.assertEqual(reglas.estado_segun_pagos(pend), "BORRADOR")
         pend[0].estado = "PAGADO"
-        self.assertEqual(dominio.estado_segun_pagos(pend), "ACEPTADA")
+        self.assertEqual(reglas.estado_segun_pagos(pend), "ACEPTADA")
         for h in pend:
             h.estado = "PAGADO"
-        self.assertEqual(dominio.estado_segun_pagos(pend), "FINALIZADA")
+        self.assertEqual(reglas.estado_segun_pagos(pend), "FINALIZADA")
 
     def test_limites_de_avance_segun_lo_pagado(self):
         h = [hito("ANTICIPO_40"), hito("AVANCE_30"), hito("ENTREGA_30")]
-        self.assertEqual(dominio.limites_avance(h), (0, 0))
+        self.assertEqual(reglas.limites_avance(h), (0, 0))
         h[0].estado = "PAGADO"
-        self.assertEqual(dominio.limites_avance(h), (0, 49))
+        self.assertEqual(reglas.limites_avance(h), (0, 49))
         h[1].estado = "PAGADO"
-        self.assertEqual(dominio.limites_avance(h), (50, 99))
+        self.assertEqual(reglas.limites_avance(h), (50, 99))
         h[2].estado = "PAGADO"
-        self.assertEqual(dominio.limites_avance(h), (100, 100))
+        self.assertEqual(reglas.limites_avance(h), (100, 100))
 
     def test_error_de_avance(self):
         h = [hito("ANTICIPO_40", "PAGADO"), hito("AVANCE_30"), hito("ENTREGA_30")]
-        self.assertIsNone(dominio.error_de_avance(h, D(30), D(10)))
-        self.assertIn("50 %", dominio.error_de_avance(h, D(50)))
-        self.assertIn("ya registrado", dominio.error_de_avance(h, D(5), D(10)))
+        self.assertIsNone(reglas.error_de_avance(h, D(30), D(10)))
+        self.assertIn("50 %", reglas.error_de_avance(h, D(50)))
+        self.assertIn("ya registrado", reglas.error_de_avance(h, D(5), D(10)))
 
     def test_abono_y_estado_del_hito(self):
-        self.assertEqual(dominio.abonado_y_estado([], D(100)), (D(0), "PENDIENTE"))
-        self.assertEqual(dominio.abonado_y_estado([D(30)], D(100)), (D(30), "ABONADO"))
-        self.assertEqual(dominio.abonado_y_estado([D(80), D(80)], D(100)), (D(100), "PAGADO"))  # nunca supera el monto del hito
+        self.assertEqual(reglas.abonado_y_estado([], D(100)), (D(0), "PENDIENTE"))
+        self.assertEqual(reglas.abonado_y_estado([D(30)], D(100)), (D(30), "ABONADO"))
+        self.assertEqual(reglas.abonado_y_estado([D(80), D(80)], D(100)), (D(100), "PAGADO"))  # nunca supera el monto del hito
 
     def test_validacion_del_abono(self):
-        self.assertIsNone(dominio.error_de_abono(D(100), D(100)))
-        self.assertIn("$1.000", dominio.error_de_abono(D(2000), D(1000)))
-        self.assertIsNotNone(dominio.error_de_abono(D(0), D(1000)))
+        self.assertIsNone(reglas.error_de_abono(D(100), D(100)))
+        self.assertIn("$1.000", reglas.error_de_abono(D(2000), D(1000)))
+        self.assertIsNotNone(reglas.error_de_abono(D(0), D(1000)))
 
     def test_reparto_de_la_diferencia_entre_hitos_pendientes(self):
         hs = [hito("AVANCE_30", porcentaje=30, monto_pago=300), hito("ENTREGA_30", porcentaje=30, monto_pago=300)]
-        nuevos, error = dominio.repartir_diferencia(hs, D(101))
+        nuevos, error = reglas.repartir_diferencia(hs, D(101))
         self.assertIsNone(error)
         self.assertEqual(sum(nuevos), D(701))                                   # el último absorbe el redondeo
         hs[0].monto_abonado = D(250)
-        _, error = dominio.repartir_diferencia(hs, D(-200))                     # rebaja bajo lo ya cobrado
+        _, error = reglas.repartir_diferencia(hs, D(-200))                     # rebaja bajo lo ya cobrado
         self.assertIn("Anule antes el abono", error)
-        self.assertIn("Todos los hitos están pagados", dominio.repartir_diferencia([], D(10))[1])
+        self.assertIn("Todos los hitos están pagados", reglas.repartir_diferencia([], D(10))[1])
 
 
 # --- Repositorios en memoria ---

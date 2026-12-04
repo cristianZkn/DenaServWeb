@@ -1,6 +1,6 @@
 from django.core.management.base import BaseCommand
 
-from core.vigencia import purgar_cotizaciones_vencidas
+from core.servicios.vigencia import purgar_cotizaciones_vencidas
 
 
 class Command(BaseCommand):

@@ -108,7 +108,8 @@ MAPEO_PRESUPUESTO = [
 
 
 def mapear() -> dict:
-    from .models import CatalogoTipo as C
+    """Aplica el mapeo al catálogo y devuelve cuántos materiales desactivó, reclasificó y creó."""
+    from ..models import CatalogoTipo as C
     from .precios import proveedor_de
     r = {"desactivados": 0, "reclasificados": 0, "creados": 0}
     # 1) precios de relleno: sin fuente en la tienda no son reales

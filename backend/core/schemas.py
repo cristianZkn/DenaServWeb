@@ -6,9 +6,9 @@ from urllib.parse import quote
 from django.conf import settings
 from decimal import Decimal
 from pydantic import Field, field_validator, model_validator
-from . import calculo
+from .dominio import calculo
 from .models import METODOS_PAGO
-from . import validadores as v
+from .dominio import validadores as v
 
 
 
@@ -73,7 +73,7 @@ class SesionSchema(UsuarioSchema):
 
     @staticmethod
     def resolve_permisos(obj):
-        from .permisos import de_usuario
+        from .seguridad.permisos import de_usuario
         return de_usuario(obj)
 
 

@@ -34,6 +34,7 @@ class ErrorExtraccion(Exception):
 
 
 def tienda_de(url: str) -> str:
+    """'easy', 'sodimac', 'mct' o 'ferrelan' según la dirección de la ficha."""
     host = (urlsplit(url or "").hostname or "").lower()
     for tienda, dominio in (("easy", "easy.cl"), ("sodimac", "sodimac.cl"), ("mct", "mct.cl"), ("ferrelan", "ferrelan.cl")):
         if host == dominio or host.endswith("." + dominio):
@@ -76,6 +77,7 @@ def _ca_mct() -> str:
 
 
 def _con_cloudscraper(url: str, verify):
+    """Segundo intento de descarga para tiendas con anti-bots; None si cloudscraper no está instalado."""
     try:
         import cloudscraper
     except ImportError:
@@ -107,6 +109,7 @@ def descargar(url: str, pausa=time.sleep) -> str:
 
 
 def _precio(valor) -> Decimal | None:
+    """Convierte el precio leído ('$28.907', '28907.0') a número; None si no se entiende."""
     try:
         p = Decimal(str(valor).strip())
     except (InvalidOperation, ValueError):
@@ -116,6 +119,7 @@ def _precio(valor) -> Decimal | None:
 
 
 def _productos_ld(html: str) -> list:
+    """Los productos (schema.org/Product) del JSON-LD incrustado en la página."""
     out = []
 
     def visitar(o):

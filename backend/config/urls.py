@@ -14,7 +14,7 @@ from ninja.errors import ValidationError
 from ninja.throttling import AuthRateThrottle
 
 from core.api import AuthBearer, PermisoDenegado
-from core.limites import IpRateThrottle
+from core.seguridad.limites import IpRateThrottle
 
 ######### entrada de la API #########
 

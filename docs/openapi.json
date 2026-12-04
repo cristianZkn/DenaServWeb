@@ -20,7 +20,7 @@
     },
     "/api/auth/google": {
       "post": {
-        "operationId": "core_api_google_sso_login",
+        "operationId": "core_api_sesion_google_sso_login",
         "summary": "Google Sso Login",
         "parameters": [],
         "responses": {
@@ -55,6 +55,10 @@
             }
           }
         },
+        "description": "Valida la cuenta de Google y entrega el token de sesión. Solo entran los correos registrados y activos.",
+        "tags": [
+          "Sesión"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -69,7 +73,7 @@
     },
     "/api/auth/me": {
       "get": {
-        "operationId": "core_api_current_user",
+        "operationId": "core_api_sesion_current_user",
         "summary": "Current User",
         "parameters": [],
         "responses": {
@@ -78,7 +82,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UsuarioSchema"
+                  "$ref": "#/components/schemas/SesionSchema"
                 }
               }
             }
@@ -94,6 +98,10 @@
             }
           }
         },
+        "description": "Datos del usuario conectado (nombre, rol y permisos).",
+        "tags": [
+          "Sesión"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -101,9 +109,95 @@
         ]
       }
     },
+    "/api/permisos/operador/": {
+      "get": {
+        "operationId": "core_api_usuarios_listar_permisos_operador",
+        "summary": "Listar Permisos Operador",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PermisoSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Lista de permisos del Operador con su estado actual.",
+        "tags": [
+          "Usuarios y permisos"
+        ],
+        "security": [
+          {
+            "AuthAdmin": []
+          }
+        ]
+      },
+      "put": {
+        "operationId": "core_api_usuarios_guardar_permisos_operador",
+        "summary": "Guardar Permisos Operador",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PermisoSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "Recibe {clave: bool} con los permisos que cambian; los demás quedan como estaban.",
+        "tags": [
+          "Usuarios y permisos"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "type": "boolean"
+                },
+                "title": "Data",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AuthAdmin": []
+          }
+        ]
+      }
+    },
     "/api/usuarios/": {
       "get": {
-        "operationId": "core_api_listar_usuarios",
+        "operationId": "core_api_usuarios_listar_usuarios",
         "summary": "Listar Usuarios",
         "parameters": [],
         "responses": {
@@ -122,6 +216,10 @@
             }
           }
         },
+        "description": "Todos los usuarios, ordenados por nombre.",
+        "tags": [
+          "Usuarios y permisos"
+        ],
         "security": [
           {
             "AuthAdmin": []
@@ -129,7 +227,7 @@
         ]
       },
       "post": {
-        "operationId": "core_api_crear_usuario",
+        "operationId": "core_api_usuarios_crear_usuario",
         "summary": "Crear Usuario",
         "parameters": [],
         "responses": {
@@ -154,6 +252,10 @@
             }
           }
         },
+        "description": "Autoriza un correo nuevo para entrar al panel.",
+        "tags": [
+          "Usuarios y permisos"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -173,7 +275,7 @@
     },
     "/api/usuarios/{usuario_id}": {
       "put": {
-        "operationId": "core_api_actualizar_usuario",
+        "operationId": "core_api_usuarios_actualizar_usuario",
         "summary": "Actualizar Usuario",
         "parameters": [
           {
@@ -218,6 +320,10 @@
             }
           }
         },
+        "description": "Cambia los datos, el rol o el acceso de un usuario. Nadie puede quitarse a sí mismo el acceso ni el rol Admin.",
+        "tags": [
+          "Usuarios y permisos"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -235,7 +341,7 @@
         ]
       },
       "delete": {
-        "operationId": "core_api_eliminar_usuario",
+        "operationId": "core_api_usuarios_eliminar_usuario",
         "summary": "Eliminar Usuario",
         "parameters": [
           {
@@ -280,6 +386,10 @@
             }
           }
         },
+        "description": "Elimina un usuario sin registros asociados (si tiene, se debe desactivar).",
+        "tags": [
+          "Usuarios y permisos"
+        ],
         "security": [
           {
             "AuthAdmin": []
@@ -289,7 +399,7 @@
     },
     "/api/auditoria/": {
       "get": {
-        "operationId": "core_api_listar_auditoria",
+        "operationId": "core_api_usuarios_listar_auditoria",
         "summary": "Listar Auditoria",
         "parameters": [
           {
@@ -378,6 +488,9 @@
           }
         },
         "description": "Historial de cambios (quién, qué y cuándo), del más reciente al más antiguo, con filtros y paginación simple.",
+        "tags": [
+          "Usuarios y permisos"
+        ],
         "security": [
           {
             "AuthAdmin": []
@@ -387,7 +500,7 @@
     },
     "/api/tarifas/": {
       "get": {
-        "operationId": "core_api_listar_tarifas",
+        "operationId": "core_api_tarifas_listar_tarifas",
         "summary": "Listar Tarifas",
         "parameters": [],
         "responses": {
@@ -406,6 +519,10 @@
             }
           }
         },
+        "description": "Todas las tarifas del cálculo.",
+        "tags": [
+          "Tarifas y combustible"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -415,7 +532,7 @@
     },
     "/api/tarifas/{clave}": {
       "put": {
-        "operationId": "core_api_cambiar_tarifa",
+        "operationId": "core_api_tarifas_cambiar_tarifa",
         "summary": "Cambiar Tarifa",
         "parameters": [
           {
@@ -439,6 +556,16 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSchema"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -451,6 +578,9 @@
           }
         },
         "description": "Nuevo valor de una tarifa: rige para las cotizaciones que se calculen desde ahora (las ya guardadas no cambian).",
+        "tags": [
+          "Tarifas y combustible"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -463,12 +593,12 @@
         },
         "security": [
           {
-            "AuthBearer": []
+            "AuthPermiso": []
           }
         ]
       },
       "delete": {
-        "operationId": "core_api_restablecer_tarifa",
+        "operationId": "core_api_tarifas_restablecer_tarifa",
         "summary": "Restablecer Tarifa",
         "parameters": [
           {
@@ -504,16 +634,19 @@
           }
         },
         "description": "Vuelve al valor de fábrica.",
+        "tags": [
+          "Tarifas y combustible"
+        ],
         "security": [
           {
-            "AuthBearer": []
+            "AuthPermiso": []
           }
         ]
       }
     },
     "/api/combustibles/": {
       "get": {
-        "operationId": "core_api_precios_combustibles",
+        "operationId": "core_api_tarifas_precios_combustibles",
         "summary": "Precios Combustibles",
         "parameters": [],
         "responses": {
@@ -544,6 +677,9 @@
           }
         },
         "description": "Precio por litro de 93, 95, 97 y diésel. Se consulta a la CNE si los guardados tienen más de 6 horas.",
+        "tags": [
+          "Tarifas y combustible"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -553,7 +689,7 @@
     },
     "/api/combustibles/estado/": {
       "get": {
-        "operationId": "core_api_estado_combustibles",
+        "operationId": "core_api_tarifas_estado_combustibles",
         "summary": "Estado Combustibles",
         "parameters": [],
         "responses": {
@@ -571,6 +707,9 @@
           }
         },
         "description": "Los 4 combustibles para editarlos (aunque la CNE no responda) y, si falló, el motivo.",
+        "tags": [
+          "Tarifas y combustible"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -580,7 +719,7 @@
     },
     "/api/combustibles/{tipo}": {
       "put": {
-        "operationId": "core_api_fijar_precio_combustible",
+        "operationId": "core_api_tarifas_fijar_precio_combustible",
         "summary": "Fijar Precio Combustible",
         "parameters": [
           {
@@ -628,6 +767,9 @@
           }
         },
         "description": "Fija a mano el precio por litro (por ejemplo, si la CNE no responde).",
+        "tags": [
+          "Tarifas y combustible"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -640,12 +782,12 @@
         },
         "security": [
           {
-            "AuthBearer": []
+            "AuthPermiso": []
           }
         ]
       },
       "delete": {
-        "operationId": "core_api_volver_precio_cne",
+        "operationId": "core_api_tarifas_volver_precio_cne",
         "summary": "Volver Precio Cne",
         "parameters": [
           {
@@ -693,16 +835,19 @@
           }
         },
         "description": "Deja de usar el precio manual y vuelve al de la CNE.",
+        "tags": [
+          "Tarifas y combustible"
+        ],
         "security": [
           {
-            "AuthBearer": []
+            "AuthPermiso": []
           }
         ]
       }
     },
     "/api/combustibles/actualizar/": {
       "post": {
-        "operationId": "core_api_actualizar_combustibles",
+        "operationId": "core_api_tarifas_actualizar_combustibles",
         "summary": "Actualizar Combustibles",
         "parameters": [],
         "responses": {
@@ -732,6 +877,10 @@
             }
           }
         },
+        "description": "Vuelve a consultar los precios a la CNE ahora mismo.",
+        "tags": [
+          "Tarifas y combustible"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -741,7 +890,7 @@
     },
     "/api/proveedores/": {
       "get": {
-        "operationId": "core_api_listar_proveedores",
+        "operationId": "core_api_proveedores_listar_proveedores",
         "summary": "Listar Proveedores",
         "parameters": [],
         "responses": {
@@ -760,6 +909,10 @@
             }
           }
         },
+        "description": "Todos los proveedores, ordenados por razón social.",
+        "tags": [
+          "Proveedores"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -767,7 +920,7 @@
         ]
       },
       "post": {
-        "operationId": "core_api_crear_proveedor",
+        "operationId": "core_api_proveedores_crear_proveedor",
         "summary": "Crear Proveedor",
         "parameters": [],
         "responses": {
@@ -792,6 +945,10 @@
             }
           }
         },
+        "description": "Agrega un proveedor (el RUT no se puede repetir).",
+        "tags": [
+          "Proveedores"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -804,14 +961,14 @@
         },
         "security": [
           {
-            "AuthAdmin": []
+            "AuthPermiso": []
           }
         ]
       }
     },
     "/api/proveedores/{proveedor_id}": {
       "put": {
-        "operationId": "core_api_actualizar_proveedor",
+        "operationId": "core_api_proveedores_actualizar_proveedor",
         "summary": "Actualizar Proveedor",
         "parameters": [
           {
@@ -856,6 +1013,10 @@
             }
           }
         },
+        "description": "Cambia los datos de un proveedor.",
+        "tags": [
+          "Proveedores"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -868,12 +1029,12 @@
         },
         "security": [
           {
-            "AuthAdmin": []
+            "AuthPermiso": []
           }
         ]
       },
       "delete": {
-        "operationId": "core_api_eliminar_proveedor",
+        "operationId": "core_api_proveedores_eliminar_proveedor",
         "summary": "Eliminar Proveedor",
         "parameters": [
           {
@@ -918,16 +1079,20 @@
             }
           }
         },
+        "description": "Elimina un proveedor.",
+        "tags": [
+          "Proveedores"
+        ],
         "security": [
           {
-            "AuthAdmin": []
+            "AuthPermiso": []
           }
         ]
       }
     },
     "/api/insumos/": {
       "get": {
-        "operationId": "core_api_listar_insumos",
+        "operationId": "core_api_materiales_listar_insumos",
         "summary": "Listar Insumos",
         "parameters": [
           {
@@ -980,6 +1145,9 @@
           }
         },
         "description": "Materiales con precio de lista, descuento vigente y costo neto final, filtrables por categoría.",
+        "tags": [
+          "Materiales"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -989,7 +1157,7 @@
     },
     "/api/insumos/actualizar-precios": {
       "post": {
-        "operationId": "core_api_actualizar_precios_insumos",
+        "operationId": "core_api_materiales_actualizar_precios_insumos",
         "summary": "Actualizar Precios Insumos",
         "parameters": [],
         "responses": {
@@ -1015,6 +1183,9 @@
           }
         },
         "description": "Fuerza la actualización de precios (también la llama el planificador semanal con X-Cron-Token).",
+        "tags": [
+          "Materiales"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -1027,7 +1198,7 @@
     },
     "/api/insumos/actualizar-precios/estado": {
       "get": {
-        "operationId": "core_api_estado_actualizacion_precios",
+        "operationId": "core_api_materiales_estado_actualizacion_precios",
         "summary": "Estado Actualizacion Precios",
         "parameters": [],
         "responses": {
@@ -1044,6 +1215,10 @@
             }
           }
         },
+        "description": "Avance de la actualización en curso, fecha de la última y categorías sin precios de tienda.",
+        "tags": [
+          "Materiales"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -1056,7 +1231,7 @@
     },
     "/api/catalogo-tipos/": {
       "get": {
-        "operationId": "core_api_listar_catalogo_tipos",
+        "operationId": "core_api_materiales_listar_catalogo_tipos",
         "summary": "Listar Catalogo Tipos",
         "parameters": [
           {
@@ -1108,6 +1283,10 @@
             }
           }
         },
+        "description": "Materiales del catálogo, filtrables por categoría y por activos.",
+        "tags": [
+          "Materiales"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -1115,7 +1294,7 @@
         ]
       },
       "post": {
-        "operationId": "core_api_crear_catalogo_tipo",
+        "operationId": "core_api_materiales_crear_catalogo_tipo",
         "summary": "Crear Catalogo Tipo",
         "parameters": [],
         "responses": {
@@ -1140,6 +1319,10 @@
             }
           }
         },
+        "description": "Agrega un material. Si trae la URL de la tienda, el precio, el proveedor y las medidas se leen de la ficha.",
+        "tags": [
+          "Materiales"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1152,14 +1335,14 @@
         },
         "security": [
           {
-            "AuthAdmin": []
+            "AuthPermiso": []
           }
         ]
       }
     },
     "/api/catalogo-tipos/categorias/": {
       "get": {
-        "operationId": "core_api_listar_categorias_disponibles",
+        "operationId": "core_api_materiales_listar_categorias_disponibles",
         "summary": "Listar Categorias Disponibles",
         "parameters": [],
         "responses": {
@@ -1178,6 +1361,10 @@
             }
           }
         },
+        "description": "Categorías que tienen al menos un material.",
+        "tags": [
+          "Materiales"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -1187,7 +1374,7 @@
     },
     "/api/catalogo-tipos/{catalogo_id}": {
       "put": {
-        "operationId": "core_api_actualizar_catalogo_tipo",
+        "operationId": "core_api_materiales_actualizar_catalogo_tipo",
         "summary": "Actualizar Catalogo Tipo",
         "parameters": [
           {
@@ -1232,6 +1419,10 @@
             }
           }
         },
+        "description": "Edita un material. Si cambia la ficha de la tienda (o se confirma el producto), se vuelve a leer.",
+        "tags": [
+          "Materiales"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1244,12 +1435,12 @@
         },
         "security": [
           {
-            "AuthAdmin": []
+            "AuthPermiso": []
           }
         ]
       },
       "delete": {
-        "operationId": "core_api_eliminar_catalogo_tipo",
+        "operationId": "core_api_materiales_eliminar_catalogo_tipo",
         "summary": "Eliminar Catalogo Tipo",
         "parameters": [
           {
@@ -1294,18 +1485,106 @@
             }
           }
         },
+        "description": "Elimina un material del catálogo.",
+        "tags": [
+          "Materiales"
+        ],
         "security": [
           {
-            "AuthAdmin": []
+            "AuthPermiso": []
           }
         ]
       }
     },
-    "/api/cotizaciones/": {
-      "get": {
-        "operationId": "core_api_listar_cotizaciones",
-        "summary": "Listar Cotizaciones",
+    "/api/mantenimiento/": {
+      "post": {
+        "operationId": "core_api_mantenimiento_ejecutar_mantenimiento",
+        "summary": "Ejecutar Mantenimiento",
         "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            }
+          }
+        },
+        "description": "Mantiene el backend despierto y hace las tareas que antes corrían dentro de las consultas del panel:\n- borra las cotizaciones «Cotizado» vencidas (como mucho una pasada por hora);\n- refresca el precio del combustible si el guardado tiene más de 5 horas (vence a las 6: así nadie espera a la CNE).\nUn fallo en una tarea no impide la otra; el resultado se devuelve para el registro del planificador.",
+        "tags": [
+          "Mantenimiento"
+        ],
+        "security": [
+          {
+            "CronToken": []
+          }
+        ]
+      }
+    },
+    "/api/cotizaciones/progreso/": {
+      "get": {
+        "operationId": "core_api_paneles_progreso_obras",
+        "summary": "Progreso Obras",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "buscar",
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Buscar"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "pct_min",
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pct Min"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "pct_max",
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pct Max"
+            },
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1313,32 +1592,10 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/CotizacionSchema"
+                    "$ref": "#/components/schemas/ProgresoObraSchema"
                   },
                   "title": "Response",
                   "type": "array"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ]
-      },
-      "post": {
-        "operationId": "core_api_crear_cotizacion",
-        "summary": "Crear Cotizacion",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CotizacionSchema"
                 }
               }
             }
@@ -1354,16 +1611,10 @@
             }
           }
         },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CotizacionInSchema"
-              }
-            }
-          },
-          "required": true
-        },
+        "description": "Avance físico de cada obra en ejecución (cotizaciones aceptadas), para el gráfico del panel.\nFiltros opcionales: buscar (cliente o código) y rango de avance pct_min..pct_max (ambos incluidos).",
+        "tags": [
+          "Panel y reportes"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -1371,11 +1622,187 @@
         ]
       }
     },
-    "/api/cotizaciones/calcular": {
-      "post": {
-        "operationId": "core_api_calcular_cotizacion",
-        "summary": "Calcular Cotizacion",
-        "parameters": [],
+    "/api/cotizaciones/estadisticas/": {
+      "get": {
+        "operationId": "core_api_paneles_estadisticas_panel",
+        "summary": "Estadisticas Panel",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "anio",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Anio"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "buscar",
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Buscar"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstadisticasSchema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "Cifras del panel principal: proyectos por estado y, en los últimos 4 trimestres (o T1..T4 de `anio`), cuántos se cotizaron,\ncuántos se terminaron y cuánta ganancia suman las cotizaciones creadas en cada uno. Un proyecto se da por terminado en la fecha de su\núltimo pago. `buscar` limita todo a las cotizaciones cuyo cliente o código lo contengan.",
+        "tags": [
+          "Panel y reportes"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ]
+      }
+    },
+    "/api/dashboard/analisis/": {
+      "get": {
+        "operationId": "core_api_paneles_dashboard_analisis",
+        "summary": "Dashboard Analisis",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "desde",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasta"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "estado",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "buscar",
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Buscar"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "pct_min",
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pct Min"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "pct_max",
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pct Max"
+            },
+            "required": false
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -1400,70 +1827,10 @@
             }
           }
         },
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CalculoInSchema"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ]
-      }
-    },
-    "/api/cotizaciones/progreso/": {
-      "get": {
-        "operationId": "core_api_progreso_obras",
-        "summary": "Progreso Obras",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ProgresoObraSchema"
-                  },
-                  "title": "Response",
-                  "type": "array"
-                }
-              }
-            }
-          }
-        },
-        "description": "Avance físico de cada obra en ejecución (cotizaciones aceptadas), para el gráfico del panel.",
-        "security": [
-          {
-            "AuthBearer": []
-          }
-        ]
-      }
-    },
-    "/api/cotizaciones/estadisticas/": {
-      "get": {
-        "operationId": "core_api_estadisticas_panel",
-        "summary": "Estadisticas Panel",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EstadisticasSchema"
-                }
-              }
-            }
-          }
-        },
-        "description": "Cifras del panel principal: proyectos por estado y, en los últimos 4 trimestres, cuántos se cotizaron, cuántos se\nterminaron y cuánta ganancia suman las cotizaciones creadas en cada uno. Un proyecto se da por terminado en la fecha de su último pago.",
+        "description": "Indicadores (con su fórmula y la pregunta de negocio que responden) y series para los gráficos, con filtros de fecha, estado,\ntexto (cliente o código) y avance de obra (%).",
+        "tags": [
+          "Panel y reportes"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -1473,7 +1840,7 @@
     },
     "/api/reportes/{tipo}/": {
       "get": {
-        "operationId": "core_api_reporte",
+        "operationId": "core_api_paneles_reporte",
         "summary": "Reporte",
         "parameters": [
           {
@@ -1620,6 +1987,9 @@
           }
         },
         "description": "Reporte operativo, gerencial o por período, en pantalla (json, paginado) o para descargar (csv, xlsx, pdf) con los mismos\nfiltros. El gerencial muestra ganancias y es solo Admin. Cada descarga queda registrada en la auditoría con quién la pidió.",
+        "tags": [
+          "Panel y reportes"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -1627,42 +1997,25 @@
         ]
       }
     },
-    "/api/dashboard/analisis/": {
+    "/api/cotizaciones/": {
       "get": {
-        "operationId": "core_api_dashboard_analisis",
-        "summary": "Dashboard Analisis",
+        "operationId": "core_api_cotizaciones_listar_cotizaciones",
+        "summary": "Listar Cotizaciones",
         "parameters": [
           {
             "in": "query",
-            "name": "desde",
+            "name": "buscar",
             "schema": {
               "anyOf": [
                 {
-                  "format": "date",
+                  "maxLength": 60,
                   "type": "string"
                 },
                 {
                   "type": "null"
                 }
               ],
-              "title": "Desde"
-            },
-            "required": false
-          },
-          {
-            "in": "query",
-            "name": "hasta",
-            "schema": {
-              "anyOf": [
-                {
-                  "format": "date",
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Hasta"
+              "title": "Buscar"
             },
             "required": false
           },
@@ -1681,8 +2034,150 @@
               "title": "Estado"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "desde",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Desde"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "hasta",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Hasta"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "pagina",
+            "schema": {
+              "default": 1,
+              "maximum": 100000,
+              "minimum": 1,
+              "title": "Pagina",
+              "type": "integer"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "por_pagina",
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Por Pagina",
+              "type": "integer"
+            },
+            "required": false
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CotizacionesPaginaSchema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "Listado de proyectos, del más nuevo al más antiguo, paginado en el servidor.\n\n- `desde` / `hasta`: instantes con zona horaria (el navegador manda el inicio de su día local); `hasta` no se incluye.\n- `buscar`: cliente, código, dirección, teléfono o RUN.\n- `estado`: BORRADOR, ACEPTADA o FINALIZADA (sin él, todos).",
+        "tags": [
+          "Cotizaciones"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ]
+      },
+      "post": {
+        "operationId": "core_api_cotizaciones_crear_cotizacion",
+        "summary": "Crear Cotizacion",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CotizacionSchema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "Crea la cotización con su lista de materiales, mano de obra, traslados, hitos de pago 40/30/30 y ficha de obra.\nEl estado nunca se elige: toda cotización nueva queda «Cotizado» y cambia sola con los pagos.",
+        "tags": [
+          "Cotizaciones"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CotizacionInSchema"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ]
+      }
+    },
+    "/api/cotizaciones/calcular": {
+      "post": {
+        "operationId": "core_api_cotizaciones_calcular_cotizacion",
+        "summary": "Calcular Cotizacion",
+        "parameters": [],
         "responses": {
           "200": {
             "description": "OK",
@@ -1707,7 +2202,20 @@
             }
           }
         },
-        "description": "Indicadores (con su fórmula y la pregunta de negocio que responden) y series para los gráficos, con filtros de fecha y estado.",
+        "description": "Calcula el valor del proyecto sin guardarlo (vista previa del cotizador).",
+        "tags": [
+          "Cotizaciones"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CalculoInSchema"
+              }
+            }
+          },
+          "required": true
+        },
         "security": [
           {
             "AuthBearer": []
@@ -1717,7 +2225,7 @@
     },
     "/api/cotizaciones/{cotizacion_id}/": {
       "get": {
-        "operationId": "core_api_obtener_cotizacion_detalle",
+        "operationId": "core_api_cotizaciones_obtener_cotizacion_detalle",
         "summary": "Obtener Cotizacion Detalle",
         "parameters": [
           {
@@ -1752,6 +2260,10 @@
             }
           }
         },
+        "description": "Ficha completa de la cotización para el panel.",
+        "tags": [
+          "Cotizaciones"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -1759,7 +2271,7 @@
         ]
       },
       "delete": {
-        "operationId": "core_api_eliminar_cotizacion",
+        "operationId": "core_api_cotizaciones_eliminar_cotizacion",
         "summary": "Eliminar Cotizacion",
         "parameters": [
           {
@@ -1792,17 +2304,30 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSchema"
+                }
+              }
+            }
           }
         },
-        "description": "Cancela la cotización u obra con todo lo asociado (pagos, avance, lista, historial). Los proyectos del portafolio se conservan.",
+        "description": "Cancela la cotización u obra con todo lo asociado (avance, lista, historial).\n\nEl Admin puede eliminar cualquiera. El Operador necesita el permiso «eliminar_proyectos», y si hay pagos registrados\nademás «eliminar_proyectos_con_pagos»: un proyecto con abonos es respaldo contable. Los proyectos del portafolio se conservan.",
+        "tags": [
+          "Cotizaciones"
+        ],
         "security": [
           {
-            "AuthBearer": []
+            "AuthPermiso": []
           }
         ]
       },
       "patch": {
-        "operationId": "core_api_editar_cotizacion",
+        "operationId": "core_api_cotizaciones_editar_cotizacion",
         "summary": "Editar Cotizacion",
         "parameters": [
           {
@@ -1860,6 +2385,9 @@
           }
         },
         "description": "Edita una cotización ya emitida y reajusta el monto total. La diferencia se reparte entre los hitos pendientes\ny queda registrada (con motivo) en el historial de cambios.",
+        "tags": [
+          "Cotizaciones"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1879,7 +2407,7 @@
     },
     "/api/cotizaciones/{cotizacion_id}/resumen/": {
       "post": {
-        "operationId": "core_api_resumir_cotizacion",
+        "operationId": "core_api_cotizaciones_resumir_cotizacion",
         "summary": "Resumir Cotizacion",
         "parameters": [
           {
@@ -1937,6 +2465,9 @@
           }
         },
         "description": "Resumen del proyecto para la empresa (para=interno) o para enviar al cliente (para=cliente).",
+        "tags": [
+          "Cotizaciones"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -1946,7 +2477,7 @@
     },
     "/api/cotizaciones/{cotizacion_id}/estado": {
       "patch": {
-        "operationId": "core_api_actualizar_estado_cotizacion",
+        "operationId": "core_api_cotizaciones_actualizar_estado_cotizacion",
         "summary": "Actualizar Estado Cotizacion",
         "parameters": [
           {
@@ -2002,6 +2533,9 @@
           }
         },
         "description": "El estado depende de los pagos: solo se acepta el que ya corresponde. Se mantiene para no romper clientes antiguos.",
+        "tags": [
+          "Cotizaciones"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2021,7 +2555,7 @@
     },
     "/api/cotizaciones/{cotizacion_id}/nivelacion": {
       "post": {
-        "operationId": "core_api_definir_nivelacion",
+        "operationId": "core_api_cotizaciones_definir_nivelacion",
         "summary": "Definir Nivelacion",
         "parameters": [
           {
@@ -2069,6 +2603,9 @@
           }
         },
         "description": "Tras la visita al terreno: cubica el estabilizado y, si lo pone la empresa, lo suma al valor ya informado.",
+        "tags": [
+          "Cotizaciones"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2088,7 +2625,7 @@
     },
     "/api/cotizaciones/{cotizacion_id}/cambios/": {
       "get": {
-        "operationId": "core_api_historial_cambios",
+        "operationId": "core_api_cotizaciones_historial_cambios",
         "summary": "Historial Cambios",
         "parameters": [
           {
@@ -2117,6 +2654,10 @@
             }
           }
         },
+        "description": "Historial de reajustes del monto, con quién lo hizo y por qué.",
+        "tags": [
+          "Cotizaciones"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -2126,7 +2667,7 @@
     },
     "/api/cotizaciones/public/{token}": {
       "get": {
-        "operationId": "core_api_obtener_cotizacion_publica",
+        "operationId": "core_api_cotizaciones_obtener_cotizacion_publica",
         "summary": "Obtener Cotizacion Publica",
         "parameters": [
           {
@@ -2161,12 +2702,16 @@
               }
             }
           }
-        }
+        },
+        "description": "Ficha que ve el cliente con su enlace privado (sin sesión).",
+        "tags": [
+          "Cotizaciones"
+        ]
       }
     },
     "/api/cotizaciones/{cotizacion_id}/insumos/": {
       "post": {
-        "operationId": "core_api_agregar_insumo_cotizacion",
+        "operationId": "core_api_cotizaciones_agregar_insumo_cotizacion",
         "summary": "Agregar Insumo Cotizacion",
         "parameters": [
           {
@@ -2211,6 +2756,10 @@
             }
           }
         },
+        "description": "Agrega una línea de material a la cotización.",
+        "tags": [
+          "Cotizaciones"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2228,9 +2777,59 @@
         ]
       }
     },
+    "/api/cotizaciones/{cotizacion_id}/desglose/": {
+      "get": {
+        "operationId": "core_api_cotizaciones_desglose_cotizacion",
+        "summary": "Desglose Cotizacion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cotizacion_id",
+            "schema": {
+              "title": "Cotizacion Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response",
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "Detalle completo para la ficha de la empresa: todos los materiales con su cantidad, la mano de obra, el traslado y la ganancia.",
+        "tags": [
+          "Cotizaciones"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          }
+        ]
+      }
+    },
     "/api/cotizaciones/{cotizacion_id}/hitos/": {
       "get": {
-        "operationId": "core_api_listar_hitos_cotizacion",
+        "operationId": "core_api_pagos_listar_hitos_cotizacion",
         "summary": "Listar Hitos Cotizacion",
         "parameters": [
           {
@@ -2259,6 +2858,10 @@
             }
           }
         },
+        "description": "Los hitos de pago del proyecto, en orden.",
+        "tags": [
+          "Pagos"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -2268,7 +2871,7 @@
     },
     "/api/hitos-pago/{hito_id}/registros/": {
       "post": {
-        "operationId": "core_api_registrar_pago",
+        "operationId": "core_api_pagos_registrar_pago",
         "summary": "Registrar Pago",
         "parameters": [
           {
@@ -2324,6 +2927,9 @@
           }
         },
         "description": "Anota un abono en el libro de pagos. El monto es lo pagado ahora; no puede superar lo que falta del hito.",
+        "tags": [
+          "Pagos"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2343,7 +2949,7 @@
     },
     "/api/registros-pago/{registro_id}/": {
       "delete": {
-        "operationId": "core_api_anular_registro_pago",
+        "operationId": "core_api_pagos_anular_registro_pago",
         "summary": "Anular Registro Pago",
         "parameters": [
           {
@@ -2399,16 +3005,19 @@
           }
         },
         "description": "Corrige un abono mal ingresado: lo elimina del libro y el hito vuelve a calcularse. Si el pago respalda un avance ya\nregistrado responde 409 con `confirmar`; repetido con `forzar=true` lo anula y baja el avance al que permiten los pagos.",
+        "tags": [
+          "Pagos"
+        ],
         "security": [
           {
-            "AuthBearer": []
+            "AuthPermiso": []
           }
         ]
       }
     },
     "/api/registros-pago/{registro_id}/comprobante/": {
       "put": {
-        "operationId": "core_api_reemplazar_comprobante",
+        "operationId": "core_api_pagos_reemplazar_comprobante",
         "summary": "Reemplazar Comprobante",
         "parameters": [
           {
@@ -2454,6 +3063,9 @@
           }
         },
         "description": "Cambia el comprobante de un abono ya registrado (por ejemplo, si se adjuntó el equivocado).",
+        "tags": [
+          "Pagos"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2471,7 +3083,7 @@
         ]
       },
       "get": {
-        "operationId": "core_api_ver_comprobante",
+        "operationId": "core_api_pagos_ver_comprobante",
         "summary": "Ver Comprobante",
         "parameters": [
           {
@@ -2489,6 +3101,10 @@
             "description": "OK"
           }
         },
+        "description": "Descarga el comprobante de un abono.",
+        "tags": [
+          "Pagos"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -2498,7 +3114,7 @@
     },
     "/api/hitos-pago/{hito_id}/": {
       "patch": {
-        "operationId": "core_api_actualizar_hito_pago",
+        "operationId": "core_api_pagos_actualizar_hito_pago",
         "summary": "Actualizar Hito Pago",
         "parameters": [
           {
@@ -2554,6 +3170,9 @@
           }
         },
         "description": "Compatibilidad con el registro por total: `pago_completo=True` (o PAGADO) abona lo que falta; `monto_abonado` es el\ntotal recibido (anota la diferencia como un abono); PENDIENTE borra todos los abonos. No admite bajar un total: para\ncorregir se anula el abono desde el libro de pagos.",
+        "tags": [
+          "Pagos"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2573,7 +3192,7 @@
     },
     "/api/cotizaciones/{cotizacion_id}/obra/": {
       "get": {
-        "operationId": "core_api_obtener_obra_cotizacion",
+        "operationId": "core_api_obras_obtener_obra_cotizacion",
         "summary": "Obtener Obra Cotizacion",
         "parameters": [
           {
@@ -2608,6 +3227,10 @@
             }
           }
         },
+        "description": "Ficha de seguimiento de la obra (avance real y observaciones).",
+        "tags": [
+          "Obra"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -2617,7 +3240,7 @@
     },
     "/api/cotizaciones/{cotizacion_id}/ganancias/": {
       "get": {
-        "operationId": "core_api_resumen_ganancias",
+        "operationId": "core_api_obras_resumen_ganancias",
         "summary": "Resumen Ganancias",
         "parameters": [
           {
@@ -2652,7 +3275,10 @@
             }
           }
         },
-        "description": "vista_resumen_ganancias: neto cobrado vs costo presupuestado.",
+        "description": "Neto cobrado vs costo presupuestado, y el rango de avance que permiten los pagos.",
+        "tags": [
+          "Obra"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -2662,7 +3288,7 @@
     },
     "/api/obras/{obra_id}/": {
       "patch": {
-        "operationId": "core_api_actualizar_obra",
+        "operationId": "core_api_obras_actualizar_obra",
         "summary": "Actualizar Obra",
         "parameters": [
           {
@@ -2717,6 +3343,10 @@
             }
           }
         },
+        "description": "Corrige el avance u observaciones de la obra (debe ser coherente con los pagos).",
+        "tags": [
+          "Obra"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2736,7 +3366,7 @@
     },
     "/api/cotizaciones/{cotizacion_id}/bitacora/": {
       "get": {
-        "operationId": "core_api_listar_bitacora",
+        "operationId": "core_api_obras_listar_bitacora",
         "summary": "Listar Bitacora",
         "parameters": [
           {
@@ -2765,6 +3395,10 @@
             }
           }
         },
+        "description": "Registros de avance del proyecto, con sus fotos (sin leer los bytes de cada foto).",
+        "tags": [
+          "Obra"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -2772,7 +3406,7 @@
         ]
       },
       "post": {
-        "operationId": "core_api_registrar_avance",
+        "operationId": "core_api_obras_registrar_avance",
         "summary": "Registrar Avance",
         "parameters": [
           {
@@ -2828,6 +3462,9 @@
           }
         },
         "description": "Registra un avance (porcentaje + comentario + fotos) y actualiza el avance de la obra, que debe ser coherente con los pagos.",
+        "tags": [
+          "Obra"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2847,7 +3484,7 @@
     },
     "/api/bitacora/{bitacora_id}/": {
       "patch": {
-        "operationId": "core_api_agregar_fotos_bitacora",
+        "operationId": "core_api_obras_agregar_fotos_bitacora",
         "summary": "Agregar Fotos Bitacora",
         "parameters": [
           {
@@ -2892,6 +3529,10 @@
             }
           }
         },
+        "description": "Agrega fotos a un registro ya hecho.",
+        "tags": [
+          "Obra"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2909,7 +3550,7 @@
         ]
       },
       "delete": {
-        "operationId": "core_api_eliminar_bitacora",
+        "operationId": "core_api_obras_eliminar_bitacora",
         "summary": "Eliminar Bitacora",
         "parameters": [
           {
@@ -2945,16 +3586,19 @@
           }
         },
         "description": "Elimina un registro mal ingresado; el avance de la obra vuelve al del último registro que queda.",
+        "tags": [
+          "Obra"
+        ],
         "security": [
           {
-            "AuthBearer": []
+            "AuthPermiso": []
           }
         ]
       }
     },
     "/api/bitacora/fotos/{foto_id}/": {
       "get": {
-        "operationId": "core_api_servir_foto_bitacora",
+        "operationId": "core_api_obras_servir_foto_bitacora",
         "summary": "Servir Foto Bitacora",
         "parameters": [
           {
@@ -2972,6 +3616,10 @@
             "description": "OK"
           }
         },
+        "description": "Una foto de la bitácora.",
+        "tags": [
+          "Obra"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -2981,7 +3629,7 @@
     },
     "/api/cotizaciones/{cotizacion_id}/contrato/": {
       "post": {
-        "operationId": "core_api_subir_contrato",
+        "operationId": "core_api_obras_subir_contrato",
         "summary": "Subir Contrato",
         "parameters": [
           {
@@ -3027,6 +3675,9 @@
           }
         },
         "description": "Adjunta (o reemplaza) el PDF del contrato notarial del proyecto.",
+        "tags": [
+          "Obra"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3039,12 +3690,12 @@
         },
         "security": [
           {
-            "AuthBearer": []
+            "AuthPermiso": []
           }
         ]
       },
       "get": {
-        "operationId": "core_api_ver_contrato",
+        "operationId": "core_api_obras_ver_contrato",
         "summary": "Ver Contrato",
         "parameters": [
           {
@@ -3062,6 +3713,10 @@
             "description": "OK"
           }
         },
+        "description": "Descarga el contrato desde el panel.",
+        "tags": [
+          "Obra"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -3069,7 +3724,7 @@
         ]
       },
       "delete": {
-        "operationId": "core_api_quitar_contrato",
+        "operationId": "core_api_obras_quitar_contrato",
         "summary": "Quitar Contrato",
         "parameters": [
           {
@@ -3104,16 +3759,20 @@
             }
           }
         },
+        "description": "Quita el contrato del proyecto.",
+        "tags": [
+          "Obra"
+        ],
         "security": [
           {
-            "AuthBearer": []
+            "AuthPermiso": []
           }
         ]
       }
     },
     "/api/cotizaciones/public/{token}/contrato": {
       "get": {
-        "operationId": "core_api_ver_contrato_publico",
+        "operationId": "core_api_obras_ver_contrato_publico",
         "summary": "Ver Contrato Publico",
         "parameters": [
           {
@@ -3132,59 +3791,15 @@
             "description": "OK"
           }
         },
-        "description": "El cliente lo descarga con el enlace privado de su ficha."
-      }
-    },
-    "/api/cotizaciones/{cotizacion_id}/desglose/": {
-      "get": {
-        "operationId": "core_api_desglose_cotizacion",
-        "summary": "Desglose Cotizacion",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "cotizacion_id",
-            "schema": {
-              "title": "Cotizacion Id",
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "title": "Response",
-                  "type": "object"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MessageSchema"
-                }
-              }
-            }
-          }
-        },
-        "description": "Detalle completo para la ficha de la empresa: todos los materiales con su cantidad, la mano de obra, el traslado y la ganancia.",
-        "security": [
-          {
-            "AuthBearer": []
-          }
+        "description": "El cliente lo descarga con el enlace privado de su ficha.",
+        "tags": [
+          "Obra"
         ]
       }
     },
     "/api/portafolio/": {
       "get": {
-        "operationId": "core_api_listar_portafolio",
+        "operationId": "core_api_portafolio_listar_portafolio",
         "summary": "Listar Portafolio",
         "parameters": [],
         "responses": {
@@ -3202,10 +3817,14 @@
               }
             }
           }
-        }
+        },
+        "description": "Obras publicadas (página pública, sin sesión).",
+        "tags": [
+          "Portafolio y casas"
+        ]
       },
       "post": {
-        "operationId": "core_api_crear_proyecto_portafolio",
+        "operationId": "core_api_portafolio_crear_proyecto_portafolio",
         "summary": "Crear Proyecto Portafolio",
         "parameters": [],
         "responses": {
@@ -3230,6 +3849,10 @@
             }
           }
         },
+        "description": "Agrega una obra al portafolio con sus fotos.",
+        "tags": [
+          "Portafolio y casas"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3242,14 +3865,14 @@
         },
         "security": [
           {
-            "AuthAdmin": []
+            "AuthPermiso": []
           }
         ]
       }
     },
     "/api/portafolio/admin/": {
       "get": {
-        "operationId": "core_api_listar_portafolio_admin",
+        "operationId": "core_api_portafolio_listar_portafolio_admin",
         "summary": "Listar Portafolio Admin",
         "parameters": [],
         "responses": {
@@ -3268,6 +3891,10 @@
             }
           }
         },
+        "description": "Todas las obras, también las ocultas (panel).",
+        "tags": [
+          "Portafolio y casas"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -3277,7 +3904,7 @@
     },
     "/api/portafolio/imagenes/{imagen_id}/": {
       "get": {
-        "operationId": "core_api_servir_imagen_portafolio",
+        "operationId": "core_api_portafolio_servir_imagen_portafolio",
         "summary": "Servir Imagen Portafolio",
         "parameters": [
           {
@@ -3294,12 +3921,16 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "description": "Una foto del portafolio (pública).",
+        "tags": [
+          "Portafolio y casas"
+        ]
       }
     },
     "/api/portafolio/{proyecto_id}/": {
       "patch": {
-        "operationId": "core_api_editar_proyecto_portafolio",
+        "operationId": "core_api_portafolio_editar_proyecto_portafolio",
         "summary": "Editar Proyecto Portafolio",
         "parameters": [
           {
@@ -3344,6 +3975,10 @@
             }
           }
         },
+        "description": "Edita una obra. Sin el permiso «editar_portafolio» solo se puede ocultar o publicar.",
+        "tags": [
+          "Portafolio y casas"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3361,7 +3996,7 @@
         ]
       },
       "delete": {
-        "operationId": "core_api_eliminar_proyecto_portafolio",
+        "operationId": "core_api_portafolio_eliminar_proyecto_portafolio",
         "summary": "Eliminar Proyecto Portafolio",
         "parameters": [
           {
@@ -3396,16 +4031,20 @@
             }
           }
         },
+        "description": "Quita una obra del portafolio.",
+        "tags": [
+          "Portafolio y casas"
+        ],
         "security": [
           {
-            "AuthAdmin": []
+            "AuthPermiso": []
           }
         ]
       }
     },
     "/api/catalogo-casas/": {
       "get": {
-        "operationId": "core_api_listar_catalogo_casas",
+        "operationId": "core_api_portafolio_listar_catalogo_casas",
         "summary": "Listar Catalogo Casas",
         "parameters": [],
         "responses": {
@@ -3423,10 +4062,14 @@
               }
             }
           }
-        }
+        },
+        "description": "Casas publicadas (página pública, sin sesión).",
+        "tags": [
+          "Portafolio y casas"
+        ]
       },
       "post": {
-        "operationId": "core_api_crear_casa_catalogo",
+        "operationId": "core_api_portafolio_crear_casa_catalogo",
         "summary": "Crear Casa Catalogo",
         "parameters": [],
         "responses": {
@@ -3451,6 +4094,10 @@
             }
           }
         },
+        "description": "Agrega una casa al catálogo con sus fotos.",
+        "tags": [
+          "Portafolio y casas"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3463,14 +4110,14 @@
         },
         "security": [
           {
-            "AuthAdmin": []
+            "AuthPermiso": []
           }
         ]
       }
     },
     "/api/catalogo-casas/admin/": {
       "get": {
-        "operationId": "core_api_listar_catalogo_casas_admin",
+        "operationId": "core_api_portafolio_listar_catalogo_casas_admin",
         "summary": "Listar Catalogo Casas Admin",
         "parameters": [],
         "responses": {
@@ -3489,6 +4136,10 @@
             }
           }
         },
+        "description": "Todas las casas, también las ocultas (panel).",
+        "tags": [
+          "Portafolio y casas"
+        ],
         "security": [
           {
             "AuthBearer": []
@@ -3498,7 +4149,7 @@
     },
     "/api/catalogo-casas/imagenes/{imagen_id}/": {
       "get": {
-        "operationId": "core_api_servir_imagen_casa",
+        "operationId": "core_api_portafolio_servir_imagen_casa",
         "summary": "Servir Imagen Casa",
         "parameters": [
           {
@@ -3515,12 +4166,16 @@
           "200": {
             "description": "OK"
           }
-        }
+        },
+        "description": "Una foto del catálogo de casas (pública).",
+        "tags": [
+          "Portafolio y casas"
+        ]
       }
     },
     "/api/catalogo-casas/{casa_id}/": {
       "patch": {
-        "operationId": "core_api_editar_casa_catalogo",
+        "operationId": "core_api_portafolio_editar_casa_catalogo",
         "summary": "Editar Casa Catalogo",
         "parameters": [
           {
@@ -3565,6 +4220,10 @@
             }
           }
         },
+        "description": "Edita una casa. Sin el permiso «editar_casas» solo se puede ocultar o publicar.",
+        "tags": [
+          "Portafolio y casas"
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3582,7 +4241,7 @@
         ]
       },
       "delete": {
-        "operationId": "core_api_eliminar_casa_catalogo",
+        "operationId": "core_api_portafolio_eliminar_casa_catalogo",
         "summary": "Eliminar Casa Catalogo",
         "parameters": [
           {
@@ -3617,9 +4276,13 @@
             }
           }
         },
+        "description": "Quita una casa del catálogo.",
+        "tags": [
+          "Portafolio y casas"
+        ],
         "security": [
           {
-            "AuthAdmin": []
+            "AuthPermiso": []
           }
         ]
       }
@@ -3756,6 +4419,97 @@
         "title": "GoogleAuthInSchema",
         "type": "object"
       },
+      "SesionSchema": {
+        "description": "El usuario con sesión abierta y lo que puede hacer, para que el panel oculte lo que daría 403.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "rut": {
+            "title": "Rut",
+            "type": "string"
+          },
+          "nombre_completo": {
+            "title": "Nombre Completo",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "google_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Google Id"
+          },
+          "activo": {
+            "title": "Activo",
+            "type": "boolean"
+          },
+          "rol": {
+            "default": "ADMIN",
+            "title": "Rol",
+            "type": "string"
+          },
+          "permisos": {
+            "additionalProperties": {
+              "type": "boolean"
+            },
+            "title": "Permisos",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "rut",
+          "nombre_completo",
+          "email",
+          "activo",
+          "permisos"
+        ],
+        "title": "SesionSchema",
+        "type": "object"
+      },
+      "PermisoSchema": {
+        "properties": {
+          "clave": {
+            "title": "Clave",
+            "type": "string"
+          },
+          "grupo": {
+            "title": "Grupo",
+            "type": "string"
+          },
+          "texto": {
+            "title": "Texto",
+            "type": "string"
+          },
+          "ayuda": {
+            "title": "Ayuda",
+            "type": "string"
+          },
+          "permitido": {
+            "title": "Permitido",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "clave",
+          "grupo",
+          "texto",
+          "ayuda",
+          "permitido"
+        ],
+        "title": "PermisoSchema",
+        "type": "object"
+      },
       "UsuarioInSchema": {
         "properties": {
           "rut": {
@@ -3819,6 +4573,17 @@
             "format": "date-time",
             "title": "Fecha",
             "type": "string"
+          },
+          "cotizacion_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cotizacion Id"
           }
         },
         "required": [
@@ -4415,6 +5180,108 @@
         "title": "CatalogoTipoInSchema",
         "type": "object"
       },
+      "ProgresoObraSchema": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "codigo_cotizacion": {
+            "title": "Codigo Cotizacion",
+            "type": "string"
+          },
+          "cliente_nombre": {
+            "title": "Cliente Nombre",
+            "type": "string"
+          },
+          "avance": {
+            "title": "Avance",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "codigo_cotizacion",
+          "cliente_nombre",
+          "avance"
+        ],
+        "title": "ProgresoObraSchema",
+        "type": "object"
+      },
+      "EstadisticasSchema": {
+        "properties": {
+          "cotizados": {
+            "title": "Cotizados",
+            "type": "integer"
+          },
+          "en_ejecucion": {
+            "title": "En Ejecucion",
+            "type": "integer"
+          },
+          "terminados": {
+            "title": "Terminados",
+            "type": "integer"
+          },
+          "trimestres": {
+            "items": {
+              "$ref": "#/components/schemas/TrimestreSchema"
+            },
+            "title": "Trimestres",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cotizados",
+          "en_ejecucion",
+          "terminados",
+          "trimestres"
+        ],
+        "title": "EstadisticasSchema",
+        "type": "object"
+      },
+      "TrimestreSchema": {
+        "properties": {
+          "clave": {
+            "title": "Clave",
+            "type": "string"
+          },
+          "etiqueta": {
+            "title": "Etiqueta",
+            "type": "string"
+          },
+          "creados": {
+            "title": "Creados",
+            "type": "integer"
+          },
+          "terminados": {
+            "title": "Terminados",
+            "type": "integer"
+          },
+          "ganancia_cotizadas": {
+            "default": 0,
+            "title": "Ganancia Cotizadas",
+            "type": "integer"
+          },
+          "ganancia_ejecucion": {
+            "default": 0,
+            "title": "Ganancia Ejecucion",
+            "type": "integer"
+          },
+          "ganancia_terminadas": {
+            "default": 0,
+            "title": "Ganancia Terminadas",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "clave",
+          "etiqueta",
+          "creados",
+          "terminados"
+        ],
+        "title": "TrimestreSchema",
+        "type": "object"
+      },
       "CotizacionSchema": {
         "properties": {
           "id": {
@@ -4578,6 +5445,11 @@
             "title": "Ajuste Monto",
             "type": "number"
           },
+          "iva_pct": {
+            "default": 19,
+            "title": "Iva Pct",
+            "type": "number"
+          },
           "modo_lista": {
             "default": false,
             "title": "Modo Lista",
@@ -4618,6 +5490,18 @@
             "title": "Fecha Creacion",
             "type": "string"
           },
+          "vence_el": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence El"
+          },
           "usuario_id": {
             "title": "Usuario Id",
             "type": "integer"
@@ -4650,6 +5534,54 @@
           "usuario_id"
         ],
         "title": "CotizacionSchema",
+        "type": "object"
+      },
+      "CotizacionesPaginaSchema": {
+        "description": "Una página del listado de proyectos. `conteos` cuenta por estado con el periodo aplicado (para los filtros) y\n`resumen` cuenta todos los proyectos (para el encabezado).",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CotizacionSchema"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "pagina": {
+            "title": "Pagina",
+            "type": "integer"
+          },
+          "por_pagina": {
+            "title": "Por Pagina",
+            "type": "integer"
+          },
+          "conteos": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Conteos",
+            "type": "object"
+          },
+          "resumen": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Resumen",
+            "type": "object"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "pagina",
+          "por_pagina",
+          "conteos",
+          "resumen"
+        ],
+        "title": "CotizacionesPaginaSchema",
         "type": "object"
       },
       "CotizacionInSchema": {
@@ -4747,6 +5679,8 @@
           "ganancia_m2": {
             "anyOf": [
               {
+                "maximum": 10000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -4770,6 +5704,8 @@
           "radier_m2": {
             "anyOf": [
               {
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -4856,7 +5792,7 @@
             "items": {
               "$ref": "#/components/schemas/TrasladoInSchema"
             },
-            "maxItems": 4,
+            "maxItems": 5,
             "title": "Traslados",
             "type": "array"
           },
@@ -5013,6 +5949,8 @@
           "ganancia_m2": {
             "anyOf": [
               {
+                "maximum": 10000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -5023,6 +5961,8 @@
           },
           "m2_vigas_vista": {
             "default": 0,
+            "maximum": 10000,
+            "minimum": 0,
             "title": "M2 Vigas Vista",
             "type": "number"
           },
@@ -5034,6 +5974,8 @@
           "radier_m2": {
             "anyOf": [
               {
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -5120,7 +6062,7 @@
             "items": {
               "$ref": "#/components/schemas/TrasladoInSchema"
             },
-            "maxItems": 4,
+            "maxItems": 5,
             "title": "Traslados",
             "type": "array"
           },
@@ -5137,108 +6079,6 @@
           "superficie_m2"
         ],
         "title": "CalculoInSchema",
-        "type": "object"
-      },
-      "ProgresoObraSchema": {
-        "properties": {
-          "id": {
-            "title": "Id",
-            "type": "integer"
-          },
-          "codigo_cotizacion": {
-            "title": "Codigo Cotizacion",
-            "type": "string"
-          },
-          "cliente_nombre": {
-            "title": "Cliente Nombre",
-            "type": "string"
-          },
-          "avance": {
-            "title": "Avance",
-            "type": "number"
-          }
-        },
-        "required": [
-          "id",
-          "codigo_cotizacion",
-          "cliente_nombre",
-          "avance"
-        ],
-        "title": "ProgresoObraSchema",
-        "type": "object"
-      },
-      "EstadisticasSchema": {
-        "properties": {
-          "cotizados": {
-            "title": "Cotizados",
-            "type": "integer"
-          },
-          "en_ejecucion": {
-            "title": "En Ejecucion",
-            "type": "integer"
-          },
-          "terminados": {
-            "title": "Terminados",
-            "type": "integer"
-          },
-          "trimestres": {
-            "items": {
-              "$ref": "#/components/schemas/TrimestreSchema"
-            },
-            "title": "Trimestres",
-            "type": "array"
-          }
-        },
-        "required": [
-          "cotizados",
-          "en_ejecucion",
-          "terminados",
-          "trimestres"
-        ],
-        "title": "EstadisticasSchema",
-        "type": "object"
-      },
-      "TrimestreSchema": {
-        "properties": {
-          "clave": {
-            "title": "Clave",
-            "type": "string"
-          },
-          "etiqueta": {
-            "title": "Etiqueta",
-            "type": "string"
-          },
-          "creados": {
-            "title": "Creados",
-            "type": "integer"
-          },
-          "terminados": {
-            "title": "Terminados",
-            "type": "integer"
-          },
-          "ganancia_cotizadas": {
-            "default": 0,
-            "title": "Ganancia Cotizadas",
-            "type": "integer"
-          },
-          "ganancia_ejecucion": {
-            "default": 0,
-            "title": "Ganancia Ejecucion",
-            "type": "integer"
-          },
-          "ganancia_terminadas": {
-            "default": 0,
-            "title": "Ganancia Terminadas",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "clave",
-          "etiqueta",
-          "creados",
-          "terminados"
-        ],
-        "title": "TrimestreSchema",
         "type": "object"
       },
       "CotizacionDetalladaSchema": {
@@ -5404,6 +6244,11 @@
             "title": "Ajuste Monto",
             "type": "number"
           },
+          "iva_pct": {
+            "default": 19,
+            "title": "Iva Pct",
+            "type": "number"
+          },
           "modo_lista": {
             "default": false,
             "title": "Modo Lista",
@@ -5443,6 +6288,18 @@
             "format": "date-time",
             "title": "Fecha Creacion",
             "type": "string"
+          },
+          "vence_el": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vence El"
           },
           "usuario_id": {
             "title": "Usuario Id",
@@ -5858,6 +6715,8 @@
           "m2_vigas_vista": {
             "anyOf": [
               {
+                "maximum": 10000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -5869,6 +6728,8 @@
           "ganancia_m2": {
             "anyOf": [
               {
+                "maximum": 10000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -5880,6 +6741,8 @@
           "radier_m2": {
             "anyOf": [
               {
+                "maximum": 1000000,
+                "minimum": 0,
                 "type": "number"
               },
               {
@@ -5891,6 +6754,8 @@
           "ajuste_monto": {
             "anyOf": [
               {
+                "maximum": 1000000000,
+                "minimum": -1000000000,
                 "type": "number"
               },
               {
@@ -6118,6 +6983,11 @@
           },
           "costo_total": {
             "title": "Costo Total",
+            "type": "number"
+          },
+          "iva_pct": {
+            "default": 19,
+            "title": "Iva Pct",
             "type": "number"
           },
           "estado": {
@@ -7215,6 +8085,10 @@
         "scheme": "bearer"
       },
       "AuthAdmin": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "AuthPermiso": {
         "type": "http",
         "scheme": "bearer"
       },

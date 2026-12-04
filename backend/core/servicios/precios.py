@@ -15,8 +15,10 @@ from django.db import connection
 from django.db.models import Max
 from django.utils import timezone
 
-from . import auditoria, calculo, scraper
-from .models import CatalogoTipo, Proveedor
+from ..dominio import calculo
+from ..models import CatalogoTipo, Proveedor
+from ..seguridad import auditoria
+from . import scraper
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +37,7 @@ CAMPOS_LECTURA = ["precio_lista", "costo_neto", "precio_base_unitario", "sku", "
 
 
 def costo_neto(precio_lista, descuento_pct) -> Decimal:
+    """Costo neto con el descuento de la empresa, redondeado a centavos."""
     return calculo.costo_neto(precio_lista, descuento_pct).quantize(Decimal("0.01"))
 
 
@@ -132,11 +135,13 @@ def actualizar_item(item: CatalogoTipo, extractor=None, ahora=None) -> str:
 
 
 def grupos_sin_cobertura() -> list:
+    """Categorías obligatorias que no tienen ningún material activo con precio verificado."""
     ok = set(CatalogoTipo.objects.filter(activo=True, verificado=True, precio_lista__gt=0).values_list("categoria", flat=True))
     return [{"codigo": c, "nombre": n} for c, n in GRUPOS_OBLIGATORIOS.items() if c not in ok]
 
 
 def ultima_actualizacion():
+    """Fecha de la última lectura de precios del catálogo."""
     return CatalogoTipo.objects.aggregate(m=Max("precio_actualizado_en"))["m"]
 
 
@@ -219,4 +224,5 @@ def iniciar_actualizacion(tarea=actualizar_precios_mercado, usuario=None) -> boo
 
 
 def estado_actualizacion() -> dict:
+    """Copia del avance de la actualización en curso (para mostrarlo en pantalla)."""
     return dict(_estado)

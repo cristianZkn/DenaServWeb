@@ -137,7 +137,7 @@ class Ejercicio3Materiales(Base):
 
     def test_TC3_01_alta_con_ficha_en_linea(self):
         ficha = {"nombre": "Cemento 25 kg", "sku": "7", "precio": D(4836), "precio_normal": D(5090)}
-        with mock.patch("core.precios.scraper.extraer", return_value=ficha):
+        with mock.patch("core.servicios.precios.scraper.extraer", return_value=ficha):
             r = self.alta(categoria="BASE_RADIER", fuente_url=self.URL, unidad_medida="SACO")
         j = r.json()
         self.assertEqual(r.status_code, 200)
@@ -176,17 +176,17 @@ class Ejercicio3Materiales(Base):
 
     def test_TC3_08_con_ficha_el_descuento_lo_pone_la_empresa_y_la_lectura_no_lo_pisa(self):
         ficha = {"nombre": "Cemento 25 kg", "sku": "7", "precio": D(4836), "precio_normal": D(5090)}
-        with mock.patch("core.precios.scraper.extraer", return_value=ficha):
+        with mock.patch("core.servicios.precios.scraper.extraer", return_value=ficha):
             item = self.alta(categoria="BASE_RADIER", fuente_url=self.URL, unidad_medida="SACO").json()
             r = self.put(f"/api/catalogo-tipos/{item['id']}", {"categoria": "BASE_RADIER", "fuente_url": self.URL, "unidad_medida": "SACO", "descuento_pct": 40})
         self.assertEqual((r.status_code, r.json()["descuento_pct"]), (200, 40))   # el convenio escrito a mano se respeta
-        from . import precios
+        from .servicios import precios
         precios.actualizar_precios_mercado(extractor=lambda u: ficha, pausa=0)
         it = CatalogoTipo.objects.get(id=item["id"])
         self.assertEqual((it.descuento_pct, it.precio_lista, it.costo_neto), (D("40.00"), D("4836.00"), D("2901.60")))
 
     def test_TC3_09_sincronizacion_masiva_tolera_una_ficha_caida(self):
-        from . import precios, scraper
+        from .servicios import precios, scraper
         buena = CatalogoTipo.objects.create(categoria="TECHUMBRE", nombre="Zinc", unidad_medida="UN", fuente_url="https://www.sodimac.cl/a", precio_base_unitario=6790,
                                             precio_lista=6790, costo_neto=6790, sku="1")
         mala = CatalogoTipo.objects.create(categoria="TECHUMBRE", nombre="Cemento", unidad_medida="SACO", fuente_url="https://www.sodimac.cl/b", precio_base_unitario=4000,
@@ -213,7 +213,7 @@ class Ejercicio3Materiales(Base):
 
     def test_TC3_11_el_operador_sincroniza_precios_pero_no_edita_materiales(self):
         item = CatalogoTipo.objects.create(categoria="TECHUMBRE", nombre="Zinc", unidad_medida="UN")
-        with mock.patch("core.api.precios.iniciar_actualizacion", return_value=True):
+        with mock.patch("core.api.materiales.precios.iniciar_actualizacion", return_value=True):
             self.assertEqual(self.post("/api/insumos/actualizar-precios", {}, self.ho).status_code, 202)
         self.assertEqual(self.put(f"/api/catalogo-tipos/{item.id}", {"categoria": "TECHUMBRE", "nombre": "Otro", "unidad_medida": "UN"}, self.ho).status_code, 403)
         self.assertEqual(self.alta(nombre="Nuevo", unidad_medida="UN", precio_base_unitario=1).status_code, 200)   # el Admin sí
@@ -431,7 +431,7 @@ class Ejercicio7ResumenIA(Base):
     def test_TC7_02_con_ia_no_se_envian_datos_personales(self):
         resp = mock.Mock(); resp.raise_for_status.return_value = None
         resp.json.return_value = {"choices": [{"message": {"content": "Todo va bien."}}]}
-        with override_settings(GROQ_API_KEY="clave-de-prueba"), mock.patch("core.resumen.requests.post", return_value=resp) as p:
+        with override_settings(GROQ_API_KEY="clave-de-prueba"), mock.patch("core.servicios.resumen.requests.post", return_value=resp) as p:
             d = self.pedir("cliente").json()
         enviado = str(p.call_args.kwargs["json"])
         self.assertEqual((d["origen"], d["texto"]), ("ia", "Todo va bien."))
@@ -441,7 +441,7 @@ class Ejercicio7ResumenIA(Base):
     def test_TC7_03_tiempo_agotado_o_error_del_servicio_cae_al_resumen_base(self):
         import requests
         with override_settings(GROQ_API_KEY="clave-de-prueba"):
-            with mock.patch("core.resumen.requests.post", side_effect=requests.Timeout()) as p:
+            with mock.patch("core.servicios.resumen.requests.post", side_effect=requests.Timeout()) as p:
                 self.assertEqual(self.pedir().json()["origen"], "base")
             self.assertEqual(p.call_args.kwargs["timeout"], 20)
 

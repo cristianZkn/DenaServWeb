@@ -23,6 +23,7 @@ FORMATOS = ("json", "csv", "xlsx", "pdf")
 
 @dataclass
 class Reporte:
+    """Un reporte listo para mostrar o exportar: columnas, filas, totales y filtros aplicados."""
     titulo: str
     columnas: list                      # [(clave, encabezado, tipo)] con tipo texto | fecha | pesos | numero | porcentaje
     filas: list                         # lista de tuplas, en el orden de las columnas
@@ -32,13 +33,15 @@ class Reporte:
     grafico: tuple | None = None        # (título, [(etiqueta, valor)]) para el PDF
 
 
-def _consultar(sql, params=()):
+def consultar(sql, params=()):
+    """Ejecuta una consulta SQL de solo lectura y devuelve las filas."""
     with connection.cursor() as c:
         c.execute(sql, params)
         return c.fetchall()
 
 
-def _rango(desde, hasta, defecto=True):
+def rango_fechas(desde, hasta, defecto=True):
+    """Completa el rango de fechas: por defecto, el último año hasta hoy."""
     hoy = timezone.localdate()
     if defecto:
         desde, hasta = desde or hoy - timedelta(days=365), hasta or hoy
@@ -46,11 +49,13 @@ def _rango(desde, hasta, defecto=True):
 
 
 def _texto_rango(desde, hasta):
+    """El rango de fechas en palabras, para el encabezado del reporte."""
     f = lambda d: d.strftime("%d-%m-%Y")
     return f"Fechas: {f(desde) if desde else 'desde el inicio'} a {f(hasta) if hasta else 'hoy'}"
 
 
 def operativo(desde=None, hasta=None, estado=None, buscar=None, pagina=None, por_pagina=25):
+    """Reporte operativo: una fila por proyecto con lo cobrado, el saldo y el avance."""
     donde, p = ["1=1"], []
     if desde:
         donde.append("fecha_local >= %s"), p.append(desde)
@@ -62,10 +67,10 @@ def operativo(desde=None, hasta=None, estado=None, buscar=None, pagina=None, por
         literal = buscar.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")  # % y _ del usuario son literales (como analisis.py)
         donde.append("(cliente_nombre ILIKE %s OR codigo_cotizacion ILIKE %s)"), p.extend([f"%{literal}%"] * 2)
     where = " AND ".join(donde)
-    total, suma_total, suma_cobrado = _consultar(
+    total, suma_total, suma_cobrado = consultar(
         f"SELECT COUNT(*), COALESCE(SUM(costo_total), 0), COALESCE(SUM(monto_cobrado), 0) FROM vista_cotizacion_resumen WHERE {where}", p)[0]
     limite = "" if pagina is None else f" LIMIT {int(por_pagina)} OFFSET {(max(1, int(pagina)) - 1) * int(por_pagina)}"
-    filas = _consultar(
+    filas = consultar(
         "SELECT codigo_cotizacion, cliente_nombre, estado, fecha_local, superficie_m2, costo_total, monto_cobrado, costo_total - monto_cobrado, avance "
         f"FROM vista_cotizacion_resumen WHERE {where} ORDER BY fecha_local DESC, cotizacion_id DESC{limite}", p)
     filas = [(c, n, ESTADOS.get(e, e), f, m2, t, cob, saldo, av) for c, n, e, f, m2, t, cob, saldo, av in filas]
@@ -83,8 +88,9 @@ def operativo(desde=None, hasta=None, estado=None, buscar=None, pagina=None, por
 
 
 def gerencial(desde=None, hasta=None, **_):
-    desde, hasta = _rango(desde, hasta)
-    filas = _consultar(
+    """Reporte gerencial: ganancia por trimestre y estado (solo Admin)."""
+    desde, hasta = rango_fechas(desde, hasta)
+    filas = consultar(
         "SELECT anio, trimestre, estado, cotizaciones, neto, ganancia_neta, monto_cobrado FROM vista_ganancia_trimestral "
         "WHERE make_date(anio, (trimestre - 1) * 3 + 1, 1) BETWEEN date_trunc('quarter', %s::date) AND %s::date ORDER BY anio, trimestre, estado", (desde, hasta))
     filas = [(f"T{t} {a}", ESTADOS.get(e, e), n, neto, gan, cob) for a, t, e, n, neto, gan, cob in filas]
@@ -101,8 +107,9 @@ def gerencial(desde=None, hasta=None, **_):
 
 
 def periodo(desde=None, hasta=None, **_):
-    desde, hasta = _rango(desde, hasta)
-    filas = _consultar("SELECT mes, metodo, pagos, monto FROM vista_pagos_mensuales WHERE mes BETWEEN date_trunc('month', %s::date) AND %s::date ORDER BY mes, metodo",
+    """Reporte de período: pagos recibidos por mes y método."""
+    desde, hasta = rango_fechas(desde, hasta)
+    filas = consultar("SELECT mes, metodo, pagos, monto FROM vista_pagos_mensuales WHERE mes BETWEEN date_trunc('month', %s::date) AND %s::date ORDER BY mes, metodo",
                        (desde, hasta))
     por_mes = {}
     for mes, _m, _p, monto in filas:
@@ -138,6 +145,7 @@ def _celda(valor, tipo):
 
 
 def _fila_de_totales(r):
+    """Fila «TOTAL» en el orden de las columnas, o None si el reporte no tiene totales."""
     return [("TOTAL" if i == 0 else r.totales.get(clave)) for i, (clave, _t, _tipo) in enumerate(r.columnas)] if r.totales else None
 
 
@@ -147,6 +155,7 @@ def _sin_formula(v):
 
 
 def a_csv(r) -> bytes:
+    """El reporte como CSV para Excel (UTF-8 con BOM y separador «;»)."""
     salida = io.StringIO()
     w = csv.writer(salida, delimiter=";", lineterminator="\r\n")
     w.writerow([r.titulo])
@@ -163,6 +172,7 @@ def a_csv(r) -> bytes:
 
 
 def a_xlsx(r) -> bytes:
+    """El reporte como planilla Excel, con fórmulas de total."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
@@ -208,6 +218,7 @@ def a_xlsx(r) -> bytes:
 
 
 def a_pdf(r) -> bytes:
+    """El reporte como PDF horizontal (con gráfico en el gerencial)."""
     from reportlab.graphics.charts.barcharts import VerticalBarChart
     from reportlab.graphics.shapes import Drawing
     from reportlab.lib import colors

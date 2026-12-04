@@ -17,7 +17,7 @@ import requests
 from django.conf import settings
 from django.utils import timezone
 
-from .models import PrecioCombustible
+from ..models import PrecioCombustible
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +74,7 @@ def leer_cne(zonas: list | None = None) -> dict:
 # mayúsculas ni tildes y en cualquier nivel del registro, porque la API de Bencina en Línea no los documenta.
 # ---------------------------------------------------------------------------------------------------------------------
 def _norm(valor) -> str:
+    """Texto en minúsculas, sin tildes ni espacios de más (para comparar nombres)."""
     t = unicodedata.normalize("NFD", str(valor)).encode("ascii", "ignore").decode().lower()
     return re.sub(r"\s+", " ", t).strip()
 
@@ -91,6 +92,7 @@ def _hojas(obj, ruta=""):
 
 
 def _tipo_combustible(nombre):
+    """'93', '95', '97' o 'diesel' según el nombre que trae la CNE; None si no es ninguno."""
     n = _norm(nombre)
     m = re.search(r"\b(93|95|97)\b", n)
     if m:
@@ -196,6 +198,7 @@ def _tiene_campo(est, claves) -> bool:
 
 
 def _lista_de_estaciones(datos):
+    """La lista de estaciones dentro de la respuesta de la CNE, venga como venga envuelta."""
     if isinstance(datos, list):
         return datos
     if isinstance(datos, dict):
@@ -299,6 +302,7 @@ def volver_a_cne(tipo: str) -> None:
 
 
 def precio(tipo: str) -> Decimal:
+    """Precio por litro vigente de un combustible (93, 95, 97 o diesel)."""
     for f in listar():
         if f["tipo"] == tipo:
             return Decimal(str(f["precio"]))

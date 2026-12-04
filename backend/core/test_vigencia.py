@@ -1,4 +1,4 @@
-"""Vencimiento de cotizaciones sin primer pago (core/vigencia.py)."""
+"""Vencimiento de cotizaciones sin primer pago (core/servicios/vigencia.py)."""
 from datetime import timedelta
 from io import StringIO
 from unittest import mock
@@ -7,7 +7,7 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from . import vigencia
+from .servicios import vigencia
 from .models import BitacoraAvance, ContratoNotarial, Cotizacion, HitoPago, RegistroAuditoria, Usuario
 
 
@@ -29,7 +29,7 @@ class VigenciaTests(TestCase):
         self.assertEqual(c.vence_el, c.fecha_creacion + timedelta(days=20))
 
     def test_pago_anulado_renueva_la_vigencia_y_nunca_se_purga_con_contrato_o_bitacora(self):
-        from .servicios import ServicioPagos
+        from .servicios.pagos_obra import ServicioPagos
         c = self.cot("COT-ANULADA")
         Cotizacion.objects.filter(pk=c.pk).update(fecha_creacion=timezone.now() - timedelta(days=60))
         srv, hito = ServicioPagos.por_defecto(), c.hitos_pago.get()

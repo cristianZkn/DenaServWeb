@@ -12,10 +12,10 @@ class CombustiblesPorEstacionTests(TestCase):
     def respuesta(self, estaciones):
         from unittest import mock
         r = mock.Mock(); r.json.return_value = {"data": estaciones}; r.raise_for_status.return_value = None
-        return mock.patch("core.combustibles.requests.get", return_value=r)
+        return mock.patch("core.servicios.combustibles.requests.get", return_value=r)
 
     def test_solo_cuenta_copec_de_los_angeles(self):
-        from . import combustibles
+        from .servicios import combustibles
         est = [self.estacion("COPEC", "Los Ángeles", "Región del Biobío", {"93": 1600, "95": 1640, "97": 1700, "DI": 1500}),
                self.estacion("COPEC", "Los Angeles", "Biobío", {"93": 1608, "95": 1644, "97": 1710, "DI": 1520}),
                self.estacion("SHELL", "Los Ángeles", "Biobío", {"93": 1000, "95": 1000, "97": 1000, "DI": 1000}),
@@ -26,7 +26,7 @@ class CombustiblesPorEstacionTests(TestCase):
         self.assertEqual(precios["93"][1], "Copec · Los Ángeles")
 
     def test_si_la_comuna_no_informa_un_combustible_usa_la_region(self):
-        from . import combustibles
+        from .servicios import combustibles
         est = [self.estacion("COPEC", "Los Ángeles", "Biobío", {"93": 1600, "95": 1640, "97": 1700}),
                self.estacion("COPEC", "Concepción", "Biobío", {"93": 1700, "95": 1700, "97": 1800, "DI": 1600})]
         with self.respuesta(est):
@@ -34,7 +34,7 @@ class CombustiblesPorEstacionTests(TestCase):
         self.assertEqual((int(precios["DIESEL"][0]), precios["DIESEL"][1]), (1600, "Copec · Región del Biobío"))
 
     def test_se_guarda_con_el_lugar_y_si_no_hay_estaciones_usa_el_promedio_zonal(self):
-        from . import combustibles
+        from .servicios import combustibles
         est = [self.estacion("COPEC", "Los Ángeles", "Biobío", {"93": 1600, "95": 1640, "97": 1700, "DI": 1500})]
         with self.respuesta(est):
             combustibles.actualizar()
@@ -48,7 +48,7 @@ class CombustiblesPorEstacionTests(TestCase):
         self.assertEqual(combustibles.listar(refrescar=False)[0]["zona"], "Zona Centro + Zona Sur")
 
     def test_lee_el_formato_real_de_la_cne_precio_con_tres_decimales_y_lista_de_combustibles(self):
-        from . import combustibles
+        from .servicios import combustibles
         self.assertEqual(int(combustibles._numero("1666.000")), 1666)
         self.assertEqual(int(combustibles._numero("1.666")), 1666)
         self.assertEqual(int(combustibles._numero("1.666,00")), 1666)
@@ -62,7 +62,7 @@ class CombustiblesPorEstacionTests(TestCase):
 
     def test_la_cne_entrega_la_marca_como_numero_y_se_usa_la_cadena_mas_grande(self):
         from unittest import mock
-        from . import combustibles
+        from .servicios import combustibles
 
         def est(marca, comuna, p93):
             return {"marca": marca, "comuna": comuna, "region": "Biobío", "combustibles": [
@@ -71,5 +71,5 @@ class CombustiblesPorEstacionTests(TestCase):
                  est(7, "Los Ángeles", 1000), est(7, "Iquique", 1000), est(9, "Los Ángeles", 1200)]
         with self.respuesta(lista):
             self.assertEqual(int(combustibles.leer_estaciones()["93"][0]), 1605)       # solo la marca 5 (la más grande) y solo Los Ángeles
-        with self.respuesta(lista), mock.patch("core.combustibles.MARCA_ID", "7"):
+        with self.respuesta(lista), mock.patch("core.servicios.combustibles.MARCA_ID", "7"):
             self.assertEqual(int(combustibles.leer_estaciones()["93"][0]), 1000)       # marca fijada a mano

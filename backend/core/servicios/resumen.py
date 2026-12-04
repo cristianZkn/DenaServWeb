@@ -43,10 +43,12 @@ def hechos(cot) -> list:
 
 
 def resumen_base(cot) -> str:
+    """Los hechos del proyecto como lista con viñetas (se usa si la IA no está disponible)."""
     return "\n".join(f"• {x}" for x in hechos(cot))
 
 
 def _pedir_a_ia(frases: list, para: str) -> str:
+    """Pide a Groq que redacte el resumen a partir de los hechos (sin datos personales del cliente)."""
     destino = ("un mensaje breve y cordial para el cliente, que le cuente cómo va su proyecto y qué pago sigue" if para == "cliente"
                else "un resumen interno de 4 a 6 líneas para la empresa: estado, pagos, avance, pendientes y alertas")
     extra = {"reasoning_effort": "low"} if settings.GROQ_MODEL.startswith("openai/gpt-oss") else {}  # razona poco: gasta menos cuota

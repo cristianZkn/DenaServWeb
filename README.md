@@ -52,15 +52,13 @@ backend/
   config/              Configuración de Django (settings, urls)
   core/
     models.py          Modelos de la base de datos
-    api.py             Endpoints de la API
     schemas.py         Validación de entrada y salida
-    calculo.py         Motor de cálculo del valor de la obra
-    dominio.py         Reglas de negocio puras de pagos y avance (sin base de datos)
-    servicios.py       Casos de uso de pagos y obra (reciben sus repositorios por constructor)
-    repositorios.py    Patrón Repository: acceso a datos de pagos y obra
-    reportes.py, analisis.py  Reportes, exportación e indicadores (usan las vistas SQL)
-    auditoria.py       Registro automático de quién cambió qué
-    validadores.py     Validación de RUT y teléfono
+    api/               Endpoints HTTP, un archivo por tema (sesion, usuarios, tarifas, proveedores, materiales,
+                       mantenimiento, paneles, cotizaciones, pagos, obras, portafolio); autenticacion.py y comun.py compartidos
+    dominio/           Reglas puras: calculo.py (motor del valor de la obra), reglas.py (pagos y avance), validadores.py
+    servicios/         Casos de uso: pagos_obra.py + repositorios.py (patrón Repository), cotizador.py, precios.py y
+                       scraper.py (tiendas), combustibles.py (CNE), reportes.py y analisis.py, resumen.py (IA), vigencia.py
+    seguridad/         permisos.py (Operador), limites.py (peticiones por IP), auditoria.py (quién cambió qué)
     migrations/        Migraciones (nunca editar una ya aplicada: crear una nueva)
     management/commands/  cargar_materiales, actualizar_precios_mercado, mapear_catalogo
     tests.py, test_negocio.py, test_reportes.py  Pruebas automáticas (integración y unitarias)

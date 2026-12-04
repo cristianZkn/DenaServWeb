@@ -15,6 +15,7 @@ AUDITADAS = ("Usuario", "Proveedor", "CatalogoTipo", "Cotizacion", "HitoPago", "
 
 
 def fijar_usuario(usuario):
+    """Anota quién hace la petición actual, para atribuirle los cambios."""
     _usuario.set(usuario)
 
 
@@ -35,14 +36,15 @@ class AuditoriaMiddleware:
 def registrar(accion, entidad, detalle="", usuario=None, nombre=None, entidad_id=0):
     """Anota un hecho que no es un alta, cambio o baja de un modelo. `nombre` identifica a quien lo hizo cuando no hay
     usuario (un correo no autorizado, el planificador)."""
-    from .models import RegistroAuditoria
+    from ..models import RegistroAuditoria
     RegistroAuditoria.objects.create(
         usuario=usuario, usuario_nombre=(nombre or getattr(usuario, "nombre_completo", "") or "Sistema")[:150],
         accion=accion, entidad=entidad, entidad_id=entidad_id, detalle=detalle[:255])
 
 
 def _registrar(accion, instancia, update_fields=None):
-    from .models import RegistroAuditoria
+    """Guarda una fila de auditoría del cambio, si hay un usuario en la petición."""
+    from ..models import RegistroAuditoria
     usuario = _usuario.get()
     if usuario is None:
         return
@@ -66,6 +68,7 @@ def _al_eliminar(sender, instance, **kw):
 
 
 def conectar():
+    """Conecta las señales de guardar y eliminar de cada modelo auditado (se llama al iniciar la app)."""
     from django.apps import apps
     for nombre in AUDITADAS:
         modelo = apps.get_model("core", nombre)

@@ -4,7 +4,7 @@ import { createContext, useContext } from "react";
 
 export type Rol = "ADMIN" | "OPERADOR";
 
-/** Acciones que el Admin puede dar o quitar al Operador (mismas claves que backend/core/permisos.py). */
+/** Acciones que el Admin puede dar o quitar al Operador (mismas claves que backend/core/seguridad/permisos.py). */
 export type Permiso =
   | "eliminar_proyectos"
   | "eliminar_proyectos_con_pagos"

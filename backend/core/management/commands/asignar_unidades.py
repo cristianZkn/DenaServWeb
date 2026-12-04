@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand
 
 from core.models import CatalogoTipo
-from core.precios import unidad_sugerida
+from core.servicios.precios import unidad_sugerida
 
 
 class Command(BaseCommand):

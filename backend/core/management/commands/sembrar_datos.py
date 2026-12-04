@@ -13,9 +13,9 @@ from decimal import Decimal as D
 from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
-from core import calculo, dominio
+from core.dominio import calculo, reglas
 from core.models import Cotizacion, DetalleRegistro, HitoPago, ObraEjecucion, Usuario
-from core.validadores import dv_correcto
+from core.dominio.validadores import dv_correcto
 
 USUARIO_EMAIL = "sintetico@denaserv.test"
 NOMBRES = ["Camila", "Matías", "Valentina", "Sebastián", "Francisca", "Benjamín", "Javiera", "Nicolás", "Constanza", "Felipe", "Daniela", "Cristóbal",
@@ -104,10 +104,10 @@ class Command(BaseCommand):
             por_cot.setdefault(h.cotizacion.codigo_cotizacion, []).append(h)
         for cot in cotizaciones:
             hs = por_cot[cot.codigo_cotizacion]
-            estado = dominio.estado_segun_pagos(hs)
+            estado = reglas.estado_segun_pagos(hs)
             cot.estado = estado
             if estado != "BORRADOR":
-                minimo, maximo = dominio.limites_avance(hs)
+                minimo, maximo = reglas.limites_avance(hs)
                 avance = D(100) if estado == "FINALIZADA" else D(rng.randint(int(minimo), int(maximo)))
                 obras.append(ObraEjecucion(cotizacion=cot, porcentaje_avance_real=avance, fecha_ultima_actualizacion=hoy))
         Cotizacion.objects.bulk_update(cotizaciones, ["estado"], batch_size=500)

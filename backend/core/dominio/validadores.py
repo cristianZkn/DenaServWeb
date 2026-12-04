@@ -11,6 +11,7 @@ def dv_correcto(cuerpo: str) -> str:
 
 
 def rut_valido(rut: str) -> bool:
+    """True si el dígito verificador del RUT (ya normalizado) es correcto."""
     return dv_correcto(rut[:-1]) == rut[-1]
 
 
@@ -42,6 +43,7 @@ def normalizar_telefono(valor: str) -> str:
 
 
 def validar_email(valor: str) -> str:
+    """Correo en minúsculas; ValueError con un mensaje claro si no es válido."""
     v = (valor or "").strip().lower()
     if len(v) > 254 or not _EMAIL.match(v):
         if "@" not in v:
@@ -53,6 +55,7 @@ def validar_email(valor: str) -> str:
 
 
 def texto(valor: str, etiqueta: str, minimo: int, maximo: int) -> str:
+    """Texto sin espacios de más; ValueError si su largo no está entre `minimo` y `maximo`."""
     v = re.sub(r"\s+", " ", valor or "").strip()
     if not minimo <= len(v) <= maximo:
         raise ValueError(f"{etiqueta} debe tener entre {minimo} y {maximo} caracteres.")
@@ -63,6 +66,7 @@ _LETRA = r"[^\W\d_]"  # letra Unicode (Python `re` no tiene \p{L})
 
 
 def nombre_persona(valor: str) -> str:
+    """Nombre del cliente: solo letras y signos comunes de nombres."""
     v = texto(valor, "El nombre del cliente", 3, 80)
     if not re.fullmatch(r"(?:[^\W\d_]|[ '.\-])+", v) or len(re.findall(_LETRA, v)) < 2:
         raise ValueError("El nombre del cliente solo puede llevar letras, espacios, guion, punto o apóstrofo (sin números ni símbolos).")
@@ -70,6 +74,7 @@ def nombre_persona(valor: str) -> str:
 
 
 def direccion(valor: str) -> str:
+    """Dirección del terreno: debe nombrar la calle, camino o sector (no solo números)."""
     v = texto(valor, "La dirección del terreno", 5, 150)
     if len(re.findall(_LETRA, v)) < 3:
         raise ValueError("La dirección del terreno debe incluir el nombre de la calle, camino o sector: no puede ser solo números.")
