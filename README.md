@@ -66,6 +66,8 @@ backend/
 docs/                  Contrato OpenAPI (openapi.json) y manual de usuario
 frontend/
   src/app/             Páginas: portafolio público, login, dashboard, ficha del cliente
+    */_componentes/    Piezas que usa solo esa página (la portada, el cotizador, la ficha del proyecto, materiales);
+                       Next.js no convierte en ruta una carpeta que empieza con «_»
   src/components/
     ui/                Piezas genéricas: avisos, diálogos, íconos, paginador, tablas, filtros…
     publico/           Página pública (galería de obras, catálogo de casas) y su editor en el panel

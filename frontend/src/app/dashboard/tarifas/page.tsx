@@ -102,7 +102,7 @@ function Tarifas() {
     setGuardando("");
     if (!res.ok) return avisar(data.message || "No se pudo guardar el precio.");
     setComb(data);
-    setEditandoComb(({ [c.tipo]: _, ...resto }) => resto);
+    setEditandoComb((prev) => { const resto = { ...prev }; delete resto[c.tipo]; return resto; });
     marcarGuardado(id);
   };
 
@@ -115,7 +115,7 @@ function Tarifas() {
 
   const reemplazar = (t: Tarifa) => {
     setTarifas((prev) => prev.map((x) => (x.clave === t.clave ? t : x)));
-    setEditando((prev) => { const { [t.clave]: _, ...resto } = prev; return resto; });
+    setEditando((prev) => { const resto = { ...prev }; delete resto[t.clave]; return resto; });
   };
 
   const guardar = async (t: Tarifa) => {

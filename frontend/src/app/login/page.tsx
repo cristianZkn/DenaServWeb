@@ -1,7 +1,8 @@
 "use client";
 
-import Icono from "@/components/ui/Icono";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import Icono from "@/components/ui/Icono";
 import { getApiUrl } from "@/lib/api";
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
@@ -47,8 +48,8 @@ export default function LoginPage() {
         // El servidor dejó la sesión en una cookie httpOnly: aquí no se guarda ningún token.
         setSuccessMsg("Autenticación exitosa. Redirigiendo...");
         window.location.href = "/dashboard";
-      } catch (err: any) {
-        setError(`Error de comunicación con el backend: ${err.message || err}`);
+      } catch (err) {
+        setError(`Error de comunicación con el backend: ${(err instanceof Error && err.message) || err}`);
       }
     };
 
@@ -122,9 +123,9 @@ export default function LoginPage() {
           <p className="mt-8 text-sm text-slate-500 border-t border-slate-100 pt-5">
             El acceso está restringido a los correos autorizados por la empresa.
           </p>
-          <a href="/" className="mt-4 inline-flex w-fit items-center gap-1 text-sm font-semibold text-blue-700 hover:text-blue-900 hover:underline">
+          <Link href="/" className="mt-4 inline-flex w-fit items-center gap-1 text-sm font-semibold text-blue-700 hover:text-blue-900 hover:underline">
             <Icono nombre="flecha-izq" className="inline h-4 w-4 -mt-0.5 mr-1" />Volver al portafolio
-          </a>
+          </Link>
         </div>
       </div>
     </div>
