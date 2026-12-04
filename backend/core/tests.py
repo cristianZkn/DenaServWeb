@@ -2329,3 +2329,17 @@ class SembrarDatosTests(TestCase):
             call_command("sembrar_datos", base_de_pruebas=True, stdout=sal)
         call_command("sembrar_datos", base_de_pruebas=True, limpiar=True, stdout=sal)
         self.assertFalse(Cotizacion.objects.exists())
+
+
+@override_settings(SECURE_SSL_REDIRECT=True, SECURE_REDIRECT_EXEMPT=[r"^api/$"])
+class RedireccionHttpsTests(TestCase):
+    """Producción: http se redirige a https, salvo el chequeo de salud de Render (llega sin la cabecera del proxy)."""
+
+    def test_http_redirige_y_https_no(self):
+        r = Client().get("/api/portafolio/")
+        self.assertEqual(r.status_code, 301)
+        self.assertTrue(r["Location"].startswith("https://"))
+        self.assertEqual(Client().get("/api/portafolio/", HTTP_X_FORWARDED_PROTO="https").status_code, 200)
+
+    def test_chequeo_de_salud_no_se_redirige(self):
+        self.assertEqual(Client().get("/api/").status_code, 200)

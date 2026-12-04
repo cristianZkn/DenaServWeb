@@ -166,7 +166,15 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Detrás del proxy de Render: confiar en X-Forwarded-Proto y proteger cookies en producción.
 SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 if not DEBUG:
+    # Toda petición por http se redirige a https. Render ya lo hace en su borde; esto cubre cualquier otro camino.
+    SECURE_SSL_REDIRECT = True
+    # El chequeo de salud de Render llega por dentro de su red, sin la cabecera de https: no se redirige.
+    SECURE_REDIRECT_EXEMPT = [r'^api/$']
     SECURE_HSTS_SECONDS = 31536000  # el navegador exige HTTPS en este dominio durante un año
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    # Sin SECURE_HSTS_PRELOAD: la lista de precarga exige el dominio raíz, y el backend vive en un subdominio de onrender.com.
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'same-origin'
 X_FRAME_OPTIONS = 'DENY'
