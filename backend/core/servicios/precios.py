@@ -9,7 +9,9 @@ import re
 import logging
 import threading
 import time
+import unicodedata
 from decimal import Decimal
+from urllib.parse import urlsplit
 
 from django.db import connection
 from django.db.models import Max
@@ -61,6 +63,44 @@ def proveedor_de(url: str) -> Proveedor:
     return Proveedor.objects.get_or_create(rut_empresa=rut, defaults={"razon_social": nombre})[0]
 
 
+def _sitio(url: str) -> str:
+    """Dominio de una dirección, sin «www.» (tienda.cl)."""
+    host = (urlsplit(url or "").hostname or "").lower()
+    return host[4:] if host.startswith("www.") else host
+
+
+def _compacto(texto: str) -> str:
+    """Nombre sin tildes, espacios ni sufijos de sociedad, para buscarlo en un dominio: «Maderas del Sur SpA» → maderasdelsur."""
+    t = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode().lower()
+    t = re.sub(r"\b(spa|ltda|limitada|sa|eirl|y cia)\b", " ", t.replace(".", ""))
+    return re.sub(r"[^a-z0-9]", "", t)
+
+
+def detectar_proveedor(url: str) -> Proveedor | None:
+    """Proveedor dueño de la ficha. Las tiendas conocidas se crean solas; para otras se busca, en orden, un material
+    ya registrado del mismo sitio, un proveedor activo cuyo correo sea de ese dominio o cuyo nombre aparezca en él."""
+    if scraper.tienda_conocida(url):
+        return proveedor_de(url)
+    sitio = _sitio(url)
+    if not sitio:
+        return None
+    for fuente, pid in (CatalogoTipo.objects.filter(proveedor__activo=True, fuente_url__icontains=sitio)
+                        .values_list("fuente_url", "proveedor_id")):
+        if _sitio(fuente) == sitio:
+            return Proveedor.objects.get(pk=pid)
+    activos = list(Proveedor.objects.filter(activo=True))
+    for p in activos:
+        dominio = (p.email or "").rpartition("@")[2].lower()
+        if dominio and (sitio == dominio or sitio.endswith("." + dominio)):
+            return p
+    etiquetas = sitio.split(".")
+    for p in activos:
+        nombre = _compacto(p.razon_social)
+        if len(nombre) >= 4 and any(nombre == e or (len(e) >= 4 and nombre in e) for e in etiquetas):
+            return p
+    return None
+
+
 def aplicar_lectura(item: CatalogoTipo, lectura: dict, ahora) -> None:
     """Vuelca en el ítem lo leído de la ficha (no guarda). `precio_base_unitario` queda por unidad de cotización
     (m² en revestimientos) y SIN el descuento de la empresa: el motor de cálculo aplica `descuento_pct`, que esta lectura no toca."""
@@ -79,14 +119,14 @@ def completar_desde_ficha(item: CatalogoTipo, extractor=None) -> None:
     """Lee la ficha de un ítem nuevo o editado y completa proveedor, nombre, medidas y precios (no guarda).
     Lanza ValueError con un mensaje para el usuario si la ficha no se puede leer."""
     extractor = extractor or scraper.extraer
-    if not item.proveedor_id and not scraper.tienda_conocida(item.fuente_url):
-        raise ValueError("Elija el proveedor de este material: la ficha no es de Easy, Sodimac, MCT ni Ferrelan.")
+    if not item.proveedor_id:
+        item.proveedor = detectar_proveedor(item.fuente_url)
+        if item.proveedor is None:
+            raise ValueError("No se reconoció el proveedor de esta ficha: elíjalo en «Empresa» (o registre su correo con el dominio de su página).")
     try:
         lectura = extractor(item.fuente_url)
     except scraper.ErrorExtraccion as e:
         raise ValueError(str(e))
-    if not item.proveedor_id:
-        item.proveedor = proveedor_de(item.fuente_url)
     if not item.nombre:
         item.nombre = lectura["nombre"][:150]
     if item.categoria == "REVESTIMIENTO" and not item.m2_por_unidad:

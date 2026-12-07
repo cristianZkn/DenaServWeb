@@ -8,6 +8,7 @@ import { Archivo } from "next/font/google";
 import { PermisosContext, RolContext, type Permiso, type Rol } from "@/lib/rol";
 import { useCierreConEsc } from "@/hooks/useCierreConEsc";
 import Migas from "@/components/ui/Migas";
+import { useDialogo } from "@/components/ui/ConfirmDialog";
 
 // Fuente solo del panel (el sitio público conserva la suya), ancho normal.
 const archivo = Archivo({ subsets: ["latin"], weight: ["400", "500", "600", "700"], display: "swap", variable: "--font-archivo" });
@@ -48,6 +49,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const { preguntar, dialogo } = useDialogo();
   const pathname = usePathname();
   const [userEmail, setUserEmail] = useState<string>("");
   const [userNombre, setUserNombre] = useState<string>("");
@@ -92,6 +94,7 @@ export default function DashboardLayout({
   }, [pathname]);
 
   const handleLogout = async () => {
+    if (!(await preguntar({ titulo: "¿Está seguro de cerrar sesión?", mensaje: "Tendrá que volver a ingresar para usar el sistema.", textoConfirmar: "Cerrar sesión" }))) return;
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     router.push("/"); // al cerrar sesión se vuelve al portafolio público
   };
@@ -212,6 +215,8 @@ export default function DashboardLayout({
           </button>
         </div>
       </aside>
+
+      {dialogo}
 
       {/* Contenido: los bloques de cada sección aparecen con un breve escalonado (ver .panel-anim en globals.css) */}
       <main id="contenido" tabIndex={-1} className={`outline-none pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0 ${colapsado ? "lg:pl-[4.5rem]" : "lg:pl-64"} transition-[padding] duration-300`}>

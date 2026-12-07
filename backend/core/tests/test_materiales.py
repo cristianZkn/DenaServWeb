@@ -384,11 +384,27 @@ class OtroProveedorTests(TestCase):
         with mock.patch("core.servicios.precios.scraper.extraer", return_value=ficha) as leer:
             r = Client().post("/api/catalogo-tipos/", datos, content_type="application/json", **h)
             self.assertEqual(r.status_code, 400)
-            self.assertIn("Elija el proveedor", r.json()["message"])
+            self.assertIn("No se reconoció el proveedor", r.json()["message"])
             leer.assert_not_called()  # sin proveedor ni siquiera se pide la página
             r = Client().post("/api/catalogo-tipos/", {**datos, "proveedor_id": prov.id}, content_type="application/json", **h)
         self.assertEqual(r.status_code, 200, r.content)
         self.assertEqual((r.json()["proveedor"]["razon_social"], r.json()["precio_lista"]), ("Maderas del Sur", 3990))
+
+
+    def test_detecta_el_proveedor_por_el_sitio_de_la_ficha(self):
+        from core.servicios.precios import detectar_proveedor
+        sur = Proveedor.objects.create(rut_empresa="76.123.456-0", razon_social="Maderas del Sur SpA")
+        fierro = Proveedor.objects.create(rut_empresa="77.1-1", razon_social="Comercial XY", email="ventas@fierros.cl")
+        self.assertEqual(detectar_proveedor("https://www.maderasdelsur.cl/p/1"), sur)  # por el nombre
+        self.assertEqual(detectar_proveedor("https://tienda.fierros.cl/p/2"), fierro)  # por el correo
+        otro = Proveedor.objects.create(rut_empresa="78.1-1", razon_social="Distribuidora Z")
+        CatalogoTipo.objects.create(categoria="INSUMO", nombre="Clavo", unidad_medida="UN", proveedor=otro,
+                                    fuente_url="https://www.clavosya.cl/p/9")
+        self.assertEqual(detectar_proveedor("https://clavosya.cl/p/10"), otro)  # por otro material del mismo sitio
+        self.assertIsNone(detectar_proveedor("https://desconocida.cl/p/1"))
+        sur.activo = False
+        sur.save()
+        self.assertIsNone(detectar_proveedor("https://maderasdelsur.cl/p/1"))  # los inactivos no cuentan
 
 
 class CargarMaterialesTests(TestCase):

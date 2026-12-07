@@ -125,7 +125,7 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
               <div>
                 <label className={etiqueta} htmlFor="m-prov">Empresa (proveedor){manual ? " *" : ""}</label>
                 <select {...props("m-prov")} required={manual} value={f.proveedor_id} onChange={(e) => { set("proveedor_id", e.target.value); limpiar("m-prov"); }}>
-                  <option value="">{manual ? "Elija una empresa…" : "Detectar por la ficha (Easy, Sodimac, MCT o Ferrelan)"}</option>
+                  <option value="">{manual ? "Elija una empresa…" : "Detectar por la ficha"}</option>
                   {proveedores.filter((p) => p.activo !== false).map((p) => <option key={p.id} value={p.id}>{p.razon_social}</option>)}
                 </select>
                 <ErrorCampo id="m-prov" texto={errores["m-prov"]} />
@@ -154,7 +154,7 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
                   <input {...props("m-url")} type="url" required value={f.fuente_url} onChange={(e) => { set("fuente_url", e.target.value); limpiar("m-url"); }}
                     placeholder="https://www.sodimac.cl/sodimac-cl/product/…" />
                   <ErrorCampo id="m-url" texto={errores["m-url"]} />
-                  <p className={ayuda}>El nombre y el precio salen de esa página y se actualizan cada semana; el descuento lo pone la empresa. Easy, Sodimac, MCT y Ferrelan se reconocen solas; si la ficha es de otro proveedor, elíjalo arriba en «Empresa».</p>
+                  <p className={ayuda}>El nombre y el precio salen de esa página y se actualizan cada semana; el descuento lo pone la empresa. El proveedor se reconoce por la página (su nombre o el dominio de su correo); si no se reconoce, elíjalo arriba en «Empresa».</p>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
