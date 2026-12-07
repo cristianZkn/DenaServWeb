@@ -178,6 +178,11 @@ html { scroll-behavior: smooth; }
 
 /* Formularios y ventanas de los CRUD (crear, editar, confirmar): fundido corto del fondo y de la ventana */
 [role="dialog"], [role="alertdialog"] { animation: aparecer 0.15s ease-out backwards; }
+/* Ventana de confirmación: la tarjeta sube con un leve rebote y el ícono de alerta "salta" y late dos veces. */
+@keyframes dialogo-entrar { 0% { opacity: 0; transform: translateY(16px) scale(0.92); } 60% { opacity: 1; transform: translateY(-2px) scale(1.02); } 100% { transform: none; } }
+@keyframes dialogo-icono { 0% { transform: scale(0.4) rotate(-12deg); } 55% { transform: scale(1.15) rotate(6deg); } 75% { transform: rotate(-4deg); } 100% { transform: none; } }
+.dialogo-tarjeta { animation: dialogo-entrar 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.dialogo-icono { animation: dialogo-icono 0.5s 0.1s cubic-bezier(0.34, 1.56, 0.64, 1) both, pulso-anillo 1.2s 0.5s ease-out 2; }
 [role="dialog"] > *, [role="alertdialog"] > * { animation: panel-entrar 0.18s ease-out backwards; }
 /* Avisos de guardado, éxito o error: se deslizan al aparecer */
 [role="status"], [role="alert"] { animation: panel-lado 0.4s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
@@ -190,6 +195,8 @@ input:focus, select:focus, textarea:focus { box-shadow: 0 0 0 4px rgb(31 97 89 /
 @media (prefers-reduced-motion: reduce) {
   .btn:hover, .kpi-tarjeta:hover, .tarjeta-blanca:hover { transform: none; }
   .animate-flotar, .animate-flotar-lento, .animate-brillo-texto, .animate-cinta, .animate-pulso-anillo { animation: none !important; }
+  .dialogo-icono { animation: none; }
+  @keyframes dialogo-entrar { from { opacity: 0; } to { opacity: 1; } }
   @keyframes entrar-arriba { from { opacity: 0; } to { opacity: 1; } }
   @keyframes panel-entrar { from { opacity: 0; } to { opacity: 1; } }
   @keyframes panel-lado { from { opacity: 0; } to { opacity: 1; } }

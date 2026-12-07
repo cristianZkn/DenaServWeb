@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Icono from "@/components/ui/Icono";
 
 /** Opciones de la ventana: `peligro` pinta el botón en rojo (eliminar); `soloAviso` muestra únicamente «Entendido». */
 interface OpcionesDialogo {
@@ -57,18 +58,18 @@ function Dialogo({ titulo, mensaje, textoConfirmar, peligro, soloAviso, onCerrar
       aria-describedby={mensaje ? "dialogo-mensaje" : undefined}
       onClick={(e) => e.target === e.currentTarget && onCerrar(false)}
     >
-      <div className="w-full max-w-sm rounded-[10px] bg-white p-5 sm:p-6 shadow-lg border border-slate-300 text-left">
+      <div className="dialogo-tarjeta w-full max-w-sm rounded-[10px] bg-white p-5 sm:p-6 shadow-lg border border-slate-300 text-center">
         <div
           aria-hidden
-          className={`mb-3 flex h-10 w-10 items-center justify-center rounded-md text-xl font-black ${
-            peligro ? "bg-red-100 text-red-800" : soloAviso ? "bg-amber-100 text-amber-800" : "bg-papel text-slate-800 border border-slate-300"
+          className={`dialogo-icono mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full ${
+            peligro ? "bg-red-100 text-red-700" : "bg-amber-100 text-amber-700"
           }`}
         >
-          {peligro ? "!" : soloAviso ? "i" : "?"}
+          {soloAviso ? <span className="text-2xl font-black">i</span> : <Icono nombre="alerta" className="h-7 w-7" />}
         </div>
         <h2 id="dialogo-titulo" className="text-lg font-bold text-slate-900">{titulo}</h2>
         {mensaje && <p id="dialogo-mensaje" className="mt-2 text-sm text-slate-600">{mensaje}</p>}
-        <div className="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-end">
+        <div className="mt-5 flex flex-col-reverse sm:flex-row gap-2 sm:justify-center">
           {!soloAviso && (
             <button type="button" onClick={() => onCerrar(false)} className="btn btn-secundario">
               Cancelar
