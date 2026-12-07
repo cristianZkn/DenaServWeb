@@ -1,12 +1,15 @@
-"""Lectura del precio de lista desde la ficha exacta de un producto (Easy, Sodimac, MCT).
+"""Lectura del precio de lista desde la ficha exacta de un producto (Easy, Sodimac, MCT, Ferrelan u otro proveedor).
 
 No usa buscadores: cada producto del catálogo guarda la URL de su ficha. En Easy y Sodimac el precio sale del
-JSON-LD (schema.org/Product) incrustado en la página; MCT no lo publica y se lee del HTML de la ficha.
+JSON-LD (schema.org/Product) incrustado en la página; MCT no lo publica y se lee del HTML de la ficha. En la ficha
+de cualquier otro proveedor se prueba el JSON-LD y luego los metadatos de precio, solo si el sitio es público.
 Ante bloqueos anti-bot (403/429/503) se reintenta con `cloudscraper`, si está instalado.
 """
 import html as html_lib
+import ipaddress
 import json
 import re
+import socket
 import tempfile
 import time
 from decimal import Decimal, InvalidOperation
@@ -42,15 +45,48 @@ def tienda_de(url: str) -> str:
     raise ErrorExtraccion("La dirección no es de una tienda conocida (Easy, Sodimac, MCT o Ferrelan).")
 
 
+def tienda_conocida(url: str) -> str | None:
+    """Como `tienda_de`, pero None si la ficha es de otro proveedor (se lee con el método genérico)."""
+    try:
+        return tienda_de(url)
+    except ErrorExtraccion:
+        return None
+
+
+def _host_publico(host: str) -> None:
+    """La ficha de un proveedor que no es una tienda conocida solo se pide si su dominio apunta a internet:
+    nunca a la red interna, al propio servidor ni a los metadatos de la nube (SSRF).
+    shortcut: valida la IP al momento de revisar; un DNS que cambie justo antes de la descarga no se detecta."""
+    if not host:
+        raise ErrorExtraccion("La dirección de la ficha no es válida.")
+    try:
+        ips = {info[4][0] for info in socket.getaddrinfo(host, 443, proto=socket.IPPROTO_TCP)}
+    except (socket.gaierror, UnicodeError):
+        raise ErrorExtraccion("No se encontró el sitio de la ficha: revise la dirección.")
+    if not ips or not all(ipaddress.ip_address(ip.split("%")[0]).is_global for ip in ips):
+        raise ErrorExtraccion("La dirección de la ficha no es un sitio público de internet.")
+
+
 def url_segura(url: str) -> str:
-    """URL lista para pedirla: https y de una tienda conocida. Una ficha guardada con http:// se pide por https."""
+    """URL lista para pedirla: https, y de una tienda conocida o de un sitio público. Una ficha guardada con http://
+    se pide por https."""
     url = (url or "").strip()
     if url.startswith("http://"):
         url = "https://" + url[len("http://"):]
     if not url.startswith("https://"):
         raise ErrorExtraccion("La dirección de la ficha debe comenzar con https://")
-    tienda_de(url)
+    if not tienda_conocida(url):
+        _host_publico(urlsplit(url).hostname or "")
     return url
+
+
+def _mismo_sitio(origen: str, destino: str) -> bool:
+    """Un salto solo vale dentro de la misma tienda o del mismo sitio del proveedor (con o sin «www.»)."""
+    t = tienda_conocida(origen)
+    if t:
+        return tienda_conocida(destino) == t
+    base = lambda u: (urlsplit(u).hostname or "").lower().removeprefix("www.")
+    return base(origen) == base(destino)
 
 
 def _pedir(obtener, url: str, verify):
@@ -60,7 +96,10 @@ def _pedir(obtener, url: str, verify):
         r = obtener(url, headers=HEADERS, timeout=TIMEOUT, verify=verify, allow_redirects=False)
         if r.status_code not in REDIRECCION or not r.headers.get("Location"):
             return r
-        url = url_segura(urljoin(url, r.headers["Location"]))  # lanza ErrorExtraccion si sale de las tiendas
+        destino = url_segura(urljoin(url, r.headers["Location"]))  # lanza ErrorExtraccion si apunta a la red interna
+        if not _mismo_sitio(url, destino):
+            raise ErrorExtraccion("La ficha redirige a otro sitio: revise la dirección.")
+        url = destino
     raise ErrorExtraccion("La tienda redirige demasiadas veces: revise la dirección de la ficha.")
 
 
@@ -88,7 +127,7 @@ def _con_cloudscraper(url: str, verify):
 def descargar(url: str, pausa=time.sleep) -> str:
     """HTML de la ficha. Reintenta ante caídas de red; si la tienda bloquea, prueba con cloudscraper."""
     url = url_segura(url)
-    verify = _ca_mct() if tienda_de(url) == "mct" else True
+    verify = _ca_mct() if tienda_conocida(url) == "mct" else True
     ultimo = "sin respuesta"
     for intento in range(INTENTOS):
         try:
@@ -199,6 +238,17 @@ def parsear_meta(html: str) -> dict:
                        _precio_meta(meta("product:original_price:amount")))
 
 
+def parsear_generico(html: str) -> dict:
+    """Ficha de otro proveedor: primero los datos de producto (JSON-LD), luego los metadatos de precio."""
+    for parsear in (parsear_json_ld, parsear_meta):
+        try:
+            return parsear(html)
+        except ErrorExtraccion:
+            continue
+    raise ErrorExtraccion("La página del proveedor no publica el precio en un formato legible: "
+                          "marque que no tiene ficha en línea e ingrese el precio a mano.")
+
+
 def _normal_easy(html: str, vigente: Decimal) -> Decimal | None:
     """Easy publica en la página {normalPrice, offerPrice}: hay descuento cuando el precio de oferta es el vigente."""
     for m in re.finditer(r'"normalPrice":(\d+),"currency":"CLP","offerPrice":(null|\d+)|"normalPrice":(\d+),"offerPrice":(null|\d+)', html):
@@ -228,8 +278,10 @@ def _con_normal(lectura: dict, normal) -> dict:
 def extraer(url: str) -> dict:
     """{'nombre', 'sku', 'precio'(vigente, Decimal CLP) y, si la tienda muestra un descuento, 'precio_normal'} de la ficha.
     Lanza ErrorExtraccion con un mensaje claro."""
-    tienda = tienda_de(url)
+    tienda = tienda_conocida(url)
     html = descargar(url)
+    if tienda is None:
+        return parsear_generico(html)
     if tienda == "mct":
         return parsear_mct(html, url)
     if tienda == "ferrelan":

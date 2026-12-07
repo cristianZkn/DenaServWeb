@@ -96,34 +96,24 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-if os.getenv('DB_HOST'):
-    # Producción / Supabase (o cualquier PostgreSQL configurado en .env)
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.getenv('DB_NAME', 'postgres'),
-            'USER': os.getenv('DB_USER', 'postgres'),
-            'PASSWORD': os.getenv('DB_PASSWORD', ''),
-            'HOST': os.getenv('DB_HOST'),
-            'PORT': os.getenv('DB_PORT', '5432'),
-            # Supabase exige TLS; en desarrollo local se permite sin él.
-            'OPTIONS': {'sslmode': os.getenv('DB_SSLMODE', 'prefer' if DEBUG else 'require')},
-            'DISABLE_SERVER_SIDE_CURSORS': True,  # necesario con el pooler de Supabase en modo transacción
-            'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '60')),  # reutiliza la conexión 60 s (0 = una por petición)
-            'CONN_HEALTH_CHECKS': True,  # si el pooler cerró una conexión ociosa, abre otra sin dar error
-        }
+# El único motor del sistema es PostgreSQL (Supabase en producción; uno local o de prueba en desarrollo).
+if not os.getenv('DB_HOST'):
+    raise RuntimeError('Falta DB_HOST en el entorno: el sistema usa PostgreSQL (configure DB_HOST, DB_NAME, DB_USER y DB_PASSWORD).')
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.getenv('DB_NAME', 'postgres'),
+        'USER': os.getenv('DB_USER', 'postgres'),
+        'PASSWORD': os.getenv('DB_PASSWORD', ''),
+        'HOST': os.getenv('DB_HOST'),
+        'PORT': os.getenv('DB_PORT', '5432'),
+        # Supabase exige TLS; en desarrollo local se permite sin él.
+        'OPTIONS': {'sslmode': os.getenv('DB_SSLMODE', 'prefer' if DEBUG else 'require')},
+        'DISABLE_SERVER_SIDE_CURSORS': True,  # necesario con el pooler de Supabase en modo transacción
+        'CONN_MAX_AGE': int(os.getenv('DB_CONN_MAX_AGE', '60')),  # reutiliza la conexión 60 s (0 = una por petición)
+        'CONN_HEALTH_CHECKS': True,  # si el pooler cerró una conexión ociosa, abre otra sin dar error
     }
-else:
-    # Desarrollo local: SQLite (archivo db.sqlite3), sin tocar la base real.
-    # Fuera de desarrollo se exige PostgreSQL: en un servidor el archivo SQLite se perdería en cada despliegue.
-    if not DEBUG:
-        raise RuntimeError('Falta DB_HOST en el entorno (en producción se requiere PostgreSQL).')
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': BASE_DIR / 'db.sqlite3',
-        }
-    }
+}
 
 
 # Password validation

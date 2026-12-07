@@ -79,6 +79,8 @@ def completar_desde_ficha(item: CatalogoTipo, extractor=None) -> None:
     """Lee la ficha de un ítem nuevo o editado y completa proveedor, nombre, medidas y precios (no guarda).
     Lanza ValueError con un mensaje para el usuario si la ficha no se puede leer."""
     extractor = extractor or scraper.extraer
+    if not item.proveedor_id and not scraper.tienda_conocida(item.fuente_url):
+        raise ValueError("Elija el proveedor de este material: la ficha no es de Easy, Sodimac, MCT ni Ferrelan.")
     try:
         lectura = extractor(item.fuente_url)
     except scraper.ErrorExtraccion as e:

@@ -341,6 +341,56 @@ class FerrelanTests(TestCase):
         self.assertEqual((r.json()["proveedor"]["razon_social"], r.json()["precio_lista"]), ("Ferrelan", 15790))
 
 
+class OtroProveedorTests(TestCase):
+    """Fichas de proveedores que no son Easy, Sodimac, MCT ni Ferrelan: se leen solas si el sitio es público."""
+    PUBLICA = [(2, 1, 6, "", ("200.1.2.3", 443))]
+    INTERNA = [(2, 1, 6, "", ("10.0.0.5", 443))]
+
+    def test_solo_se_piden_sitios_publicos(self):
+        with mock.patch("core.servicios.scraper.socket.getaddrinfo", return_value=self.PUBLICA):
+            self.assertEqual(scraper.url_segura("http://maderas.cl/p/1"), "https://maderas.cl/p/1")
+        with mock.patch("core.servicios.scraper.socket.getaddrinfo", return_value=self.INTERNA):
+            with self.assertRaises(scraper.ErrorExtraccion):
+                scraper.url_segura("https://intranet.maderas.cl/p/1")
+        for interna in ("https://127.0.0.1/x", "https://169.254.169.254/latest/meta-data/", "https://[::1]/x"):
+            with self.assertRaises(scraper.ErrorExtraccion):
+                scraper.url_segura(interna)
+
+    def test_no_sigue_una_redireccion_a_otro_sitio(self):
+        salto = mock.Mock(status_code=302, headers={"Location": "https://otro-sitio.cl/x"})
+        with mock.patch("core.servicios.scraper.socket.getaddrinfo", return_value=self.PUBLICA), \
+                mock.patch("core.servicios.scraper.requests.get", return_value=salto) as g:
+            with self.assertRaises(scraper.ErrorExtraccion):
+                scraper.descargar("https://maderas.cl/p/1", pausa=lambda s: None)
+        self.assertTrue(all(c.args[0] == "https://maderas.cl/p/1" for c in g.call_args_list))
+
+    def test_lectura_generica_con_json_ld_o_metadatos(self):
+        ld = '<script type="application/ld+json">{"@type":"Product","name":"Pino 2x4","sku":"9","offers":{"price":"3990"}}</script>'
+        meta = '<meta property="og:title" content="OSB 11 mm"><meta property="product:price:amount" content="15.490">'
+        with mock.patch("core.servicios.scraper.descargar", return_value=ld):
+            self.assertEqual(scraper.extraer("https://maderas.cl/p/1")["precio"], 3990)
+        with mock.patch("core.servicios.scraper.descargar", return_value=meta):
+            self.assertEqual(scraper.extraer("https://maderas.cl/p/2")["precio"], 15490)
+        with mock.patch("core.servicios.scraper.descargar", return_value="<h1>Sin precio</h1>"):
+            with self.assertRaises(scraper.ErrorExtraccion):
+                scraper.extraer("https://maderas.cl/p/3")
+
+    def test_alta_exige_elegir_el_proveedor_y_lee_la_ficha(self):
+        u = Usuario.objects.create(rut="4-4", nombre_completo="G", email="g@d.cl")
+        h = {"HTTP_AUTHORIZATION": f"Bearer {create_jwt_token(u)}"}
+        prov = Proveedor.objects.create(rut_empresa="76.123.456-0", razon_social="Maderas del Sur")
+        datos = {"categoria": "TABIQUERIA", "fuente_url": "https://maderas.cl/p/1", "unidad_medida": "UN"}
+        ficha = {"nombre": "Pino 2x4", "sku": "9", "precio": Decimal(3990)}
+        with mock.patch("core.servicios.precios.scraper.extraer", return_value=ficha) as leer:
+            r = Client().post("/api/catalogo-tipos/", datos, content_type="application/json", **h)
+            self.assertEqual(r.status_code, 400)
+            self.assertIn("Elija el proveedor", r.json()["message"])
+            leer.assert_not_called()  # sin proveedor ni siquiera se pide la página
+            r = Client().post("/api/catalogo-tipos/", {**datos, "proveedor_id": prov.id}, content_type="application/json", **h)
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual((r.json()["proveedor"]["razon_social"], r.json()["precio_lista"]), ("Maderas del Sur", 3990))
+
+
 class CargarMaterialesTests(TestCase):
     def test_carga_es_repetible_y_crea_proveedor(self):
         archivo = Path(__file__).parent.parent / "fixtures" / "materiales_ejemplo.json"

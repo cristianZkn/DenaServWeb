@@ -1,4 +1,5 @@
 """Pruebas automáticas del backend, un archivo por tema.
 
-Correr con la base local (SQLite):  DB_HOST= DJANGO_DEBUG=1 python manage.py test core
-Las pruebas de vistas de reportes solo pasan en PostgreSQL."""
+Corren sobre PostgreSQL (el único motor del sistema). Django crea y borra su propia base de prueba (test_<nombre>),
+así que DB_HOST debe apuntar a un PostgreSQL local o de prueba, nunca al de producción:
+    DJANGO_DEBUG=1 DB_HOST=localhost DB_USER=postgres DB_PASSWORD=... python manage.py test core"""

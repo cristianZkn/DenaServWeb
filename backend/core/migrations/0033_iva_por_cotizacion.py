@@ -24,7 +24,7 @@ ATRAS = VISTA.format(divisor="1.19")  # deja la vista como en 0030, antes de qui
 
 def _ejecutar(sentencia):
     def run(apps, schema_editor):
-        if schema_editor.connection.vendor == "postgresql":  # en SQLite (desarrollo) no hay vistas
+        if schema_editor.connection.vendor == "postgresql":  # las vistas son SQL de PostgreSQL
             schema_editor.execute(sentencia)
     return run
 
