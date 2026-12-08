@@ -4,9 +4,10 @@ const dev = process.env.NODE_ENV !== "production";
 
 // Política de contenido: solo se ejecuta código de este sitio y del inicio de sesión de Google; no se permite incrustar la página en otros sitios.
 // 'unsafe-inline' en scripts lo exige Next.js para sus datos de hidratación (no hay nonce); 'unsafe-eval' solo en desarrollo.
+// 'wasm-unsafe-eval' permite solo WebAssembly (no eval de JS): react-pdf calcula el diseño de los PDF con yoga, que es wasm.
 const csp = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${dev ? "'unsafe-eval' " : ""}https://accounts.google.com https://www.googletagmanager.com`,
+  `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' ${dev ? "'unsafe-eval' " : ""}https://accounts.google.com https://www.googletagmanager.com`,
   "style-src 'self' 'unsafe-inline' https://accounts.google.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
