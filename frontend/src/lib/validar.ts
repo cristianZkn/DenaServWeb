@@ -1,6 +1,6 @@
 // Validaciones de datos de contacto chilenos (espejo de backend/core/dominio/validadores.py).
 
-/** Da formato 12.345.678-5 mientras se escribe. Solo admite números; la K únicamente puede ser el dígito verificador (el último). */
+/** Da formato 12.345.678-5 mientras se escribe. */
 export function formatearRut(valor: string): string {
   const limpio = valor.replace(/[^0-9kK]/g, "").toUpperCase().slice(0, 9);
   if (limpio.length <= 1) return limpio === "K" ? "" : limpio;
@@ -62,7 +62,7 @@ export function errorCorreo(correo: string): string {
 /** Mensaje de error del teléfono, o "" si es válido. */
 export const errorTelefono = (tel: string) => (telefonoValido(tel) ? "" : "El teléfono debe tener 9 dígitos. Ejemplo: +56 9 8765 4321");
 
-/** Errores de los datos del cliente por campo (nombre, rut, telefono, direccion); vacío si todo está bien. RUN y teléfono son opcionales. */
+/** Errores de los datos del cliente por campo (nombre, rut, telefono, direccion); vacío si todo está bien. */
 export function erroresDatosCliente(d: { nombre: string; telefono: string; rut: string; direccion: string }): Record<string, string> {
   const e: Record<string, string> = {};
   const nombre = d.nombre.trim().replace(/\s+/g, " ");

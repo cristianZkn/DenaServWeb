@@ -1,6 +1,6 @@
 "use client";
 
-/** Sección «Datos del cliente»: nombre, RUN, teléfono y dirección del terreno. Cambiarlos no altera el valor de la obra. */
+/** Sección «Datos del cliente»: nombre, RUN, teléfono y dirección del terreno. */
 import type { Dispatch, SetStateAction } from "react";
 import ErrorCampo, { type useErrores } from "@/components/ui/ErrorCampo";
 import { BTN_PRIMARIO } from "@/components/ui/ControlesLista";

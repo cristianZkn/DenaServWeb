@@ -18,15 +18,15 @@ export type Permiso =
   | "editar_casas"
   | "reporte_gerencial";
 
-/** Rol de quien tiene la sesión abierta (lo entrega el panel). El servidor es quien manda: esto solo oculta lo que daría 403. */
+/** Rol de quien tiene la sesión abierta (lo entrega el panel). */
 export const RolContext = createContext<Rol>("OPERADOR");
 
-/** Permisos de la sesión, según /api/auth/me. Mientras no llegan, todo queda oculto. */
+/** Permisos de la sesión, según /api/auth/me. */
 export const PermisosContext = createContext<Partial<Record<Permiso, boolean>>>({});
 
 const useEsAdmin = () => useContext(RolContext) === "ADMIN";
 
-/** ¿Puede la sesión hacer esta acción? El Admin siempre puede. */
+/** ¿Puede la sesión hacer esta acción? */
 export function usePermiso(clave: Permiso) {
   const admin = useEsAdmin();
   const permisos = useContext(PermisosContext);

@@ -14,8 +14,8 @@ function Valor({ i, animar }: { i: Indicador; animar: boolean }) {
   return <>{formato(i, animar && i.unidad !== "%" ? v : i.valor)}</>;
 }
 
-/** Cifras del período en una cuadrícula de tarjetas iguales: el nombre ocupa siempre dos líneas y la cifra queda a la misma altura
- *  en todas. El ícono de ayuda abre un solo panel bajo la cuadrícula con la pregunta y la fórmula. */
+/** Cifras del período en una cuadrícula de tarjetas iguales: el nombre ocupa siempre dos líneas y la cifra queda a la
+ *  misma altura en todas. */
 export default function Cifras({ indicadores, animar }: { indicadores: Indicador[]; animar: boolean }) {
   const [abierto, setAbierto] = useState<string | null>(null);
   const panel = useId();

@@ -1,9 +1,4 @@
-"""Capa de servicios de negocio: pagos y avance de obra. No conocen HTTP ni el ORM.
-
-- Reciben sus repositorios por constructor (inyección de dependencias), de modo que se prueban con repositorios en memoria.
-- Cada operación es una unidad de trabajo: `unidad_de_trabajo` (por defecto transaction.atomic) la envuelve y, si lanza
-  una excepción, se deshace todo lo hecho.
-- Los errores de negocio se lanzan como ErrorDeNegocio / ConfirmacionRequerida; la capa de la API los traduce a 400/409."""
+"""Capa de servicios de negocio: pagos y avance de obra."""
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -15,7 +10,7 @@ from .repositorios import BitacoraRepositorio, CotizacionRepositorio, HitoReposi
 
 
 class ErrorDeNegocio(Exception):
-    """Una regla del negocio impide la operación. `estado` es el código HTTP con que la API responde (400 por defecto)."""
+    """Una regla del negocio impide la operación."""
 
     def __init__(self, mensaje, estado=400):
         super().__init__(mensaje)
@@ -41,9 +36,7 @@ class ServicioPagos:
 
     # --- coherencia entre pagos, estado y avance ---
     def reconciliar(self, cotizacion, forzar=False):
-        """Deja el estado y el avance coherentes con los pagos. Si el cambio de pagos contradice el avance ya registrado devuelve
-        un mensaje (quien llama debe revertirlo y pedir confirmación); con `forzar` el avance de la obra baja al máximo que
-        permiten los pagos y los registros de la bitácora se conservan como historial."""
+        """Deja el estado y el avance coherentes con los pagos."""
         hitos = self.hitos.de_cotizacion(cotizacion)
         obra = self.obras.de_cotizacion(cotizacion)
         minimo, maximo = reglas.limites_avance(hitos)
@@ -87,7 +80,7 @@ class ServicioPagos:
 
     # --- operaciones ---
     def registrar_abono(self, hito_id, monto, metodo, fecha, nota, comprobante, usuario):
-        """Anota un abono en el libro de pagos. `comprobante` es (mime, bytes, nombre) o None. No puede superar lo que falta del hito."""
+        """Anota un abono en el libro de pagos."""
         with self.unidad():
             # Se bloquea la cotización y luego el hito, y el saldo se lee dentro de la transacción: dos abonos simultáneos no pueden pasarse del total.
             hito = self._bloquear_hito(hito_id)
@@ -100,7 +93,7 @@ class ServicioPagos:
             return self._confirmar_cambio(hito)
 
     def anular_abono(self, registro_id, forzar=False):
-        """Elimina un abono mal ingresado y recalcula el hito. Si respalda un avance ya registrado pide confirmación (`forzar`)."""
+        """Elimina un abono mal ingresado y recalcula el hito."""
         with self.unidad():
             registro = self.registros.obtener(registro_id)
             if registro is None:
@@ -120,8 +113,8 @@ class ServicioPagos:
         return self.hitos.refrescar(registro.hito_id)
 
     def fijar_total_pagado(self, hito_id, objetivo, metodo, fecha, usuario, comprobante_ref=None):
-        """Lleva lo pagado de un hito a `objetivo`: 0 borra todos los abonos y un total mayor anota la diferencia como un abono.
-        No admite bajar un total a una cifra intermedia (para eso se anula el abono equivocado)."""
+        """Lleva lo pagado de un hito a `objetivo`: 0 borra todos los abonos y un total mayor anota la diferencia como
+        un abono."""
         with self.unidad():
             hito = self._bloquear_hito(hito_id)
             if not 0 <= objetivo <= hito.monto_pago:
@@ -138,7 +131,7 @@ class ServicioPagos:
             return self._confirmar_cambio(hito)
 
     def repartir_en_hitos(self, cotizacion, delta):
-        """Reparte un cambio del monto total entre los hitos pendientes. Devuelve None si se pudo, o el motivo si no (no guarda nada)."""
+        """Reparte un cambio del monto total entre los hitos pendientes."""
         if not delta:
             return None
         pendientes = self.hitos.pendientes(cotizacion)
@@ -169,7 +162,7 @@ class ServicioObra:
             raise ErrorDeNegocio(error, 409)
 
     def registrar_avance(self, cotizacion, porcentaje, comentario, usuario, guardar_fotos):
-        """Registra un avance en la bitácora y lo lleva a la obra. `guardar_fotos(bitacora)` adjunta las fotos dentro de la misma transacción."""
+        """Registra un avance en la bitácora y lo lleva a la obra."""
         obra = self.obras.de_cotizacion(cotizacion)
         self.verificar_avance(cotizacion, porcentaje, obra.porcentaje_avance_real)
         with self.unidad():

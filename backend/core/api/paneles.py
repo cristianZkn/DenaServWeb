@@ -1,7 +1,4 @@
-"""Datos del panel principal (gráficos e indicadores) y reportes descargables.
-
-Estas rutas van antes que las de cotizaciones: `/cotizaciones/progreso/` y `/cotizaciones/estadisticas/` deben
-registrarse antes de `/cotizaciones/{cotizacion_id}/`, que de otro modo las capturaría."""
+"""Datos del panel principal (gráficos e indicadores) y reportes descargables."""
 from datetime import date, datetime
 from decimal import Decimal
 from typing import List, Optional
@@ -40,8 +37,7 @@ def _trimestre(fecha) -> tuple:
 @router.get("/cotizaciones/progreso/", response={200: List[ProgresoObraSchema], 400: MessageSchema}, auth=AuthBearer())
 def progreso_obras(request, buscar: Optional[str] = Query(None, max_length=60), pct_min: Optional[int] = Query(None, ge=0, le=100),
                    pct_max: Optional[int] = Query(None, ge=0, le=100)):
-    """Avance físico de cada obra en ejecución (cotizaciones aceptadas), para el gráfico del panel.
-    Filtros opcionales: buscar (cliente o código) y rango de avance pct_min..pct_max (ambos incluidos)."""
+    """Avance físico de cada obra en ejecución (cotizaciones aceptadas), para el gráfico del panel."""
     if error := _pct_invalido(pct_min, pct_max):
         return 400, error
     vigencia.purgar_si_toca()
@@ -58,9 +54,8 @@ def progreso_obras(request, buscar: Optional[str] = Query(None, max_length=60), 
 
 @router.get("/cotizaciones/estadisticas/", response={200: EstadisticasSchema, 400: MessageSchema}, auth=AuthBearer())
 def estadisticas_panel(request, anio: Optional[int] = None, buscar: Optional[str] = Query(None, max_length=60)):
-    """Cifras del panel principal: proyectos por estado y, en los últimos 4 trimestres (o T1..T4 de `anio`), cuántos se cotizaron,
-    cuántos se terminaron y cuánta ganancia suman las cotizaciones creadas en cada uno. Un proyecto se da por terminado en la fecha de su
-    último pago. `buscar` limita todo a las cotizaciones cuyo cliente o código lo contengan."""
+    """Cifras del panel principal: proyectos por estado y, en los últimos 4 trimestres (o T1..T4 de `anio`), cuántos se
+    cotizaron, cuántos se terminaron y cuánta ganancia suman las cotizaciones creadas en cada uno."""
     vigencia.purgar_si_toca()
     hoy = timezone.localdate()
     if anio is not None and not 2000 <= anio <= hoy.year + 1:
@@ -87,9 +82,7 @@ def estadisticas_panel(request, anio: Optional[int] = None, buscar: Optional[str
     inicio = timezone.make_aware(datetime(a0, 3 * t0 - 2, 1))
     fin = timezone.make_aware(datetime(a1 + 1, 1, 1) if t1 == 4 else datetime(a1, 3 * t1 + 1, 1))
 
-    # Ganancia por trimestre de creación. Se calcula en Python con calculo.ganancia_neta (la misma cuenta que la ficha y los
-    # reportes: sin IVA, una pérdida resta) para no duplicar la fórmula en SQL; son solo las filas de 4 trimestres.
-    # Todo campo que lea ganancia_neta debe estar aquí: uno diferido se pide con una consulta por fila (N+1).
+    # Ganancia por trimestre de creación.
     campos = ("estado", "fecha_creacion", "costo_total", "costo_materiales", "costo_mano_obra", "costo_flete", "costo_nivelacion", "iva_pct")
     for c in cotizaciones.filter(fecha_creacion__gte=inicio, fecha_creacion__lt=fin).only(*campos):
         creada = _trimestre(timezone.localtime(c.fecha_creacion).date())
@@ -97,7 +90,7 @@ def estadisticas_panel(request, anio: Optional[int] = None, buscar: Optional[str
             filas[creada]["creados"] += 1
             filas[creada][clave_ganancia[c.estado]] += calculo.ganancia_neta(c)
 
-    # Terminadas por trimestre de cierre (fecha del último pago; sin pagos con fecha, la de creación). La fecha sale de SQL.
+    # Terminadas por trimestre de cierre (fecha del último pago; sin pagos con fecha, la de creación).
     terminadas = (cotizaciones.filter(estado="FINALIZADA").annotate(cierre=Max("hitos_pago__fecha_pago"))
                   .filter(Q(cierre__gte=inicio.date(), cierre__lt=fin.date())
                           | Q(cierre__isnull=True, fecha_creacion__gte=inicio, fecha_creacion__lt=fin))
@@ -114,8 +107,8 @@ def estadisticas_panel(request, anio: Optional[int] = None, buscar: Optional[str
 def dashboard_analisis(request, desde: Optional[date] = None, hasta: Optional[date] = None, estado: Optional[str] = None,
                        buscar: Optional[str] = Query(None, max_length=60), pct_min: Optional[int] = Query(None, ge=0, le=100),
                        pct_max: Optional[int] = Query(None, ge=0, le=100)):
-    """Indicadores (con su fórmula y la pregunta de negocio que responden) y series para los gráficos, con filtros de fecha, estado,
-    texto (cliente o código) y avance de obra (%)."""
+    """Indicadores (con su fórmula y la pregunta de negocio que responden) y series para los gráficos, con filtros de
+    fecha, estado, texto (cliente o código) y avance de obra (%)."""
     if estado and estado not in reportes.ESTADOS:
         return 400, {"message": "Estado no válido."}
     if desde and hasta and desde > hasta:
@@ -141,8 +134,8 @@ def _json_reporte(r, pagina, por_pagina):
 @router.get("/reportes/{tipo}/", response={200: dict, 400: MessageSchema, 404: MessageSchema}, auth=AuthBearer(), throttle=[AuthRutaThrottle("30/m")])
 def reporte(request, tipo: str, formato: str = "json", desde: Optional[date] = None, hasta: Optional[date] = None, estado: Optional[str] = None,
             buscar: Optional[str] = Query(None, max_length=60), pagina: int = 1, por_pagina: int = Query(25, ge=1, le=100)):
-    """Reporte operativo, gerencial o por período, en pantalla (json, paginado) o para descargar (csv, xlsx, pdf) con los mismos
-    filtros. El gerencial muestra ganancias y es solo Admin. Cada descarga queda registrada en la auditoría con quién la pidió."""
+    """Reporte operativo, gerencial o por período, en pantalla (json, paginado) o para descargar (csv, xlsx, pdf) con
+    los mismos filtros."""
     if tipo not in reportes.TIPOS:
         return 404, {"message": "Reporte no encontrado."}
     if tipo in reportes.SOLO_ADMIN and not permisos.permitido(request.auth, "reporte_gerencial"):

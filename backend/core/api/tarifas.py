@@ -63,7 +63,7 @@ def restablecer_tarifa(request, clave: str):
 # ==============================================================================
 @router.get("/combustibles/", response={200: List[dict], 503: MessageSchema}, auth=AuthBearer())
 def precios_combustibles(request):
-    """Precio por litro de 93, 95, 97 y diésel. Se consulta a la CNE si los guardados tienen más de 6 horas."""
+    """Precio por litro de 93, 95, 97 y diésel."""
     try:
         return 200, combustibles.listar()
     except ValueError as e:

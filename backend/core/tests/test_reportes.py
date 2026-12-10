@@ -1,4 +1,4 @@
-"""Reportes (operativo, gerencial, por período), exportación a CSV/Excel/PDF y análisis del dashboard. Requieren PostgreSQL (vistas SQL)."""
+"""Reportes (operativo, gerencial, por período), exportación a CSV/Excel/PDF y análisis del dashboard."""
 import io
 from datetime import timedelta
 

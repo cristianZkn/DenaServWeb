@@ -1,6 +1,4 @@
-"""Schemas de la API (qué datos entran y salen de cada ruta, y cómo se validan). Un archivo por tema, igual que core/api.
-
-Se reexportan aquí para importarlos como `from core.schemas import CotizacionSchema`."""
+"""Schemas de la API (qué datos entran y salen de cada ruta, y cómo se validan)."""
 from .comun import ConfirmarSchema, ContactoMixin, MessageSchema
 from .cotizaciones import (CalculoInSchema, CambioCotizacionSchema, CotizacionDetalladaSchema, CotizacionEditSchema, CotizacionesPaginaSchema,
                            CotizacionEstadoUpdateSchema, CotizacionInSchema, CotizacionPublicaSchema, CotizacionSchema,

@@ -37,7 +37,7 @@ function activarAnalytics() {
   document.head.appendChild(s);
 }
 
-/** Aviso de cookies: la medición de visitas solo se activa si la persona acepta. Se puede cambiar la decisión desde el pie de página. */
+/** Aviso de cookies: la medición de visitas solo se activa si la persona acepta. */
 export default function BannerCookies() {
   const pathname = usePathname();
   const publica = RUTAS_PUBLICAS.includes(pathname);

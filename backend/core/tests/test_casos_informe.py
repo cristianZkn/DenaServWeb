@@ -1,7 +1,5 @@
-"""Casos de prueba del informe técnico (capítulo 7.3), ejecutados de verdad contra la API: cada TC<ejercicio>-<n> corresponde a una fila
-de las tablas del informe y su resultado esperado es el que el sistema entrega.
-
-Ejercicio 1 Usuarios · 2 Proveedores · 3 Materiales y precios · 4 Pagos y avance · 5 Roles y auditoría · 6 Reportes · 7 Resumen con IA."""
+"""Casos de prueba del informe técnico (capítulo 7.3), ejecutados de verdad contra la API: cada TC<ejercicio>-<n>
+corresponde a una fila de las tablas del informe y su resultado esperado es el que el sistema entrega."""
 import base64
 from datetime import timedelta
 from decimal import Decimal as D

@@ -27,7 +27,7 @@ const Mensaje = ({ alto, children }: { alto: number; children: ReactNode }) => (
   <div className="flex flex-col items-start justify-center gap-2 text-sm" style={{ minHeight: alto, color: INK2 }}>{children}</div>
 );
 
-/** Marco de un gráfico: título, filtros, estados y tabla accesible. Un marco de papel por gráfico. */
+/** Marco de un gráfico: título, filtros, estados y tabla accesible. */
 export function Grafico({ titulo, descripcion, estado, onReintentar, alto, tabla, tipo = "barras", textoCargando = "Cargando gráfico…", filtros, children }: Props) {
   const hayGrafico = estado === "listo" || estado === "refrescando";
   return (

@@ -1,4 +1,4 @@
-"""Motor de cálculo DenaServ (fórmulas del informe, sección 2.8 + tarifas reales de la empresa). Todo en Decimal."""
+"""Motor de cálculo DenaServ (fórmulas del informe, sección 2.8 + tarifas reales de la empresa)."""
 import math
 from decimal import Decimal as D, ROUND_HALF_UP
 
@@ -50,8 +50,8 @@ TARIFAS_META = [
 IVA_MAXIMO = 100  # tope del porcentaje de IVA editable en Tarifas
 
 
-# Tarifas que una cotización puede cambiar solo para sí misma (el resto del cálculo no se toca): clave -> (mínimo, máximo, entero).
-# La ganancia por m² ya tiene su propio campo en la cotización; el valor del radier se elige en el formulario.
+# Tarifas que una cotización puede cambiar solo para sí misma (el resto del cálculo no se toca): clave -> (mínimo,
+# máximo, entero).
 TARIFAS_POR_COTIZACION = {
     "mano_obra_m2": (0, 10_000_000, False),         # por trabajador y por m² de casa
     "mo_viga_vista_m2": (0, 10_000_000, False),     # por trabajador y por m² con vigas a la vista
@@ -61,7 +61,7 @@ TARIFAS_POR_COTIZACION = {
 
 
 def validar_tarifas_personalizadas(tarifas) -> dict:
-    """Solo claves conocidas y valores dentro de su rango; devuelve {clave: float}. Lanza ValueError con un mensaje claro."""
+    """Solo claves conocidas y valores dentro de su rango; devuelve {clave: float}."""
     limpio = {}
     for clave, valor in (tarifas or {}).items():
         if clave not in TARIFAS_POR_COTIZACION:
@@ -117,7 +117,7 @@ def costo_flete(m2, km, p) -> D:
 
 
 def tabiqueria(m2: D, separacion_cm: int = 40, p=None) -> dict:
-    """Piezas estimadas. Supuesto: casa cuadrada (valores en DEFAULTS)."""
+    """Piezas estimadas."""
     p = p or vigentes()
     if separacion_cm not in (40, 60):
         raise ValueError("separacion_cm debe ser 40 o 60")
@@ -155,15 +155,13 @@ def lineas_adicionales(adicionales) -> list:
 
 
 def lineas_mano_obra(maestros) -> list:
-    """Mano de obra de la lista: {cantidad, cobro} -> se agrega el subtotal (cantidad x cobro).
-    `cobro` es lo que recibe cada trabajador por toda la obra; si no todos cobran lo mismo se ingresan varias líneas."""
+    """Mano de obra de la lista: {cantidad, cobro} -> se agrega el subtotal (cantidad x cobro)."""
     return [{**m, "cantidad": D(str(m["cantidad"])), "cobro": D(str(m["cobro"])),
              "subtotal": _clp(D(str(m["cantidad"])) * D(str(m["cobro"])))} for m in maestros]
 
 
 def traslado_combustible(km, dias, precio_litro, km_por_litro) -> dict:
-    """Traslado por combustible. `km` es el recorrido total de cada día (ida y vuelta): litros = km / 10 x días.
-    Ej.: 50 km, 25 días, $1.650 el litro -> 5 L por día x 25 = 125 L -> $206.250."""
+    """Traslado por combustible."""
     km, dias = D(str(km)), D(str(dias))
     litros_dia = km / km_por_litro
     litros = litros_dia * dias
@@ -187,11 +185,8 @@ TRASLADO_CAMION = "CAMION"  # no usa combustible: cuesta una tarifa fija por dí
 
 
 def traslados_combustible(km, traslados, km_por_litro, dias_extra_maestros=0) -> dict:
-    """Traslados (maestros, materiales, flete y camión) con la misma distancia, pero cada uno con su combustible y sus días.
-    El traslado en camión no usa combustible: cuesta `precio_litro` (la tarifa diaria del camión que regía al cotizar) por día.
-    `km` es el recorrido total de un día (ida y vuelta): litros por día = km / 10 y costo = litros x precio x días.
-    Ej.: 30 km a $1.000 el litro -> 3 L = $3.000 por día; flete 2 días = $6.000.
-    Si hay que fabricar el radier o la base (el terreno no la tiene), los maestros suman `dias_extra_maestros` (4) días."""
+    """Traslados (maestros, materiales, flete y camión) con la misma distancia, pero cada uno con su combustible y sus
+    días."""
     km = D(str(km))
     lineas = []
     for t in traslados:
@@ -211,9 +206,7 @@ def traslados_combustible(km, traslados, km_por_litro, dias_extra_maestros=0) ->
 
 
 def lineas_mano_obra_tarifas(m2, n_trabajadores, vigas_m2, tipo_proyecto, adicionales, lleva_radier, tarifa_radier, p) -> list:
-    """Mano de obra por tarifa. Cada trabajador cobra: casa $25.000/m², vigas a la vista $8.000/m², radier o base
-    $35.000-$38.000/m² y, por cada material que lo indique (p. ej. OSB Smartside Lap), $2.000 por m² instalado.
-    subtotal = m² x tarifa x cantidad de trabajadores."""
+    """Mano de obra por tarifa."""
     n = D(int(n_trabajadores))
     lineas = []
 
@@ -236,10 +229,7 @@ def lineas_mano_obra_tarifas(m2, n_trabajadores, vigas_m2, tipo_proyecto, adicio
 
 def _por_tarifas(m2: D, km: D, p, adicionales, vigas_m2, tipo_proyecto, separacion_cm, n_trabajadores, dias_obra,
                  lleva_radier, tarifa_radier, traslados=()) -> dict:
-    """Cotización por tarifas (modo vigente).
-
-    Valor = materiales de la lista + mano de obra por tarifa + traslado por combustible + ganancia por m².
-    Los montos se tratan como IVA incluido y el IVA se desglosa. Un radier suma 4 días de fabricación."""
+    """Cotización por tarifas (modo vigente)."""
     lleva_radier = lleva_radier or tipo_proyecto == "SOLO_RADIER"
     mat = lineas_adicionales(adicionales)
     materiales = sum((l["subtotal"] for l in mat), D(0))
@@ -268,10 +258,7 @@ def _por_tarifas(m2: D, km: D, p, adicionales, vigas_m2, tipo_proyecto, separaci
 
 
 def _por_lista(m2: D, km: D, p, adicionales, maestros, vigas_m2, tipo_proyecto, separacion_cm) -> dict:
-    """Cotización por lista (modo vigente).
-
-    Valor = materiales de la lista + mano de obra + traslado por distancia + vigas a la vista + ganancia por m².
-    No se estima nada con tarifas de referencia. Los montos se tratan como IVA incluido y el IVA se desglosa."""
+    """Cotización por lista (modo vigente)."""
     mat = lineas_adicionales(adicionales)
     mo = lineas_mano_obra(maestros)
     materiales = sum((l["subtotal"] for l in mat), D(0))
@@ -308,8 +295,7 @@ def _solo_radier(m2: D, km: D, p) -> dict:
 
 
 def nivelacion(m2, espesor_cm, arido_empresa=True, p=None) -> dict:
-    """Relleno de estabilizado. NO va en la cotización inicial: se cubica en la visita al terreno y el cliente
-    lo compra directamente o la empresa lo suma al valor ya informado."""
+    """Relleno de estabilizado."""
     p = p or vigentes()
     m3 = volumen_estabilizado(D(str(m2)), D(str(espesor_cm)))
     costo = m3 * p["estabilizado_m3"] if arido_empresa else D(0)
@@ -320,12 +306,7 @@ def calcular(m2, km, precio_base_m2=0, precio_revest_m2=0, base_min_m2=None, rev
              separacion_cm=40, insumos=(), m2_vigas_vista=0, tipo_proyecto="CASA", adicionales=(), maestros=(),
              modo_lista=False, modo_tarifas=False, n_trabajadores=0, dias_obra=0, lleva_radier=False,
              tarifa_radier_m2=None, precio_litro=None, traslados=(), **over) -> dict:
-    """Punto de entrada del motor de cálculo.
-
-    modo_lista=True: cotización por lista (materiales + maestros), ver `_por_lista`.
-    modo_lista=False: modo antiguo por m², solo para reajustar cotizaciones emitidas antes de la lista. Allí los
-    materiales = referencia ($135.000/m²) + diferencia de la base y el revestimiento elegidos respecto de los más
-    económicos del catálogo, y la lista de insumos (BOM) solo desglosa esos materiales para las compras."""
+    """Punto de entrada del motor de cálculo."""
     p = {**vigentes(), **{k: D(str(v)) for k, v in over.items() if v is not None}}
     m2, km = D(str(m2)), D(str(km))
     if tipo_proyecto not in ("CASA", "SOLO_RADIER"):

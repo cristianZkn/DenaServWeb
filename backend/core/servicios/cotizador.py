@@ -1,6 +1,4 @@
-"""Cotizador: arma los datos del cálculo desde el catálogo de materiales y llama al motor (core/dominio/calculo.py).
-
-El backend siempre recalcula con los precios de la base: nunca confía en los montos que manda el navegador."""
+"""Cotizador: arma los datos del cálculo desde el catálogo de materiales y llama al motor (core/dominio/calculo.py)."""
 from decimal import Decimal
 
 from ..dominio import calculo
@@ -24,7 +22,7 @@ def precio_minimo(categoria):
 
 
 def calcular_desde_catalogo(data):
-    """Resuelve precios e insumos desde la base y ejecuta el motor de cálculo. `data` tiene los campos de CalculoInSchema."""
+    """Resuelve precios e insumos desde la base y ejecuta el motor de cálculo."""
     get = lambda i: CatalogoTipo.objects.select_related('proveedor').filter(id=i).first() if i else None
     insumos_db = list(CatalogoTipo.objects.select_related('proveedor').filter(
         categoria__in=CATEGORIAS_INSUMO, activo=True, rendimiento_m2__gt=0))

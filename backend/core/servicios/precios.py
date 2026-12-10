@@ -1,12 +1,4 @@
-"""Actualización de precios de mercado del catálogo.
-
-Cada producto guarda la URL exacta de su ficha en la tienda (mapeo 1 a 1, sin buscadores). Al actualizar se lee de la
-ficha el precio vigente (con la oferta de la tienda, si hay) y pasa a ser el precio de lista; si la tienda muestra un precio
-tachado, se guarda como precio normal para mostrar su oferta. El descuento del material es el convenio de la empresa y la
-lectura nunca lo pisa:
-    precio_lista = precio vigente · precio_normal = precio tachado o None · costo_neto = precio_lista × (1 − descuento_pct / 100)
-Si la tienda lo muestra agotado, el material deja de estar disponible para cotizar (`activo`) hasta que vuelva a tener stock.
-"""
+"""Actualización de precios de mercado del catálogo."""
 import re
 import logging
 import threading
@@ -80,8 +72,7 @@ def _compacto(texto: str) -> str:
 
 
 def detectar_proveedor(url: str) -> Proveedor | None:
-    """Proveedor dueño de la ficha. Las tiendas conocidas se crean solas; para otras se busca, en orden, un material
-    ya registrado del mismo sitio, un proveedor activo cuyo correo sea de ese dominio o cuyo nombre aparezca en él."""
+    """Proveedor dueño de la ficha."""
     if scraper.tienda_conocida(url):
         return proveedor_de(url)
     sitio = _sitio(url)
@@ -105,8 +96,8 @@ def detectar_proveedor(url: str) -> Proveedor | None:
 
 
 def aplicar_stock(item: CatalogoTipo, agotado: bool) -> None:
-    """Un material activo que se agota deja de estar disponible para cotizar; al volver el stock se reactiva solo si
-    fue la lectura la que lo desactivó (`sin_stock`). Si alguien lo reactiva a mano estando agotado, se respeta."""
+    """Un material activo que se agota deja de estar disponible para cotizar; al volver el stock se reactiva solo si fue
+    la lectura la que lo desactivó (`sin_stock`)."""
     if agotado and item.activo and not item.sin_stock:
         item.activo, item.sin_stock = False, True
     elif not agotado and item.sin_stock:
@@ -114,9 +105,7 @@ def aplicar_stock(item: CatalogoTipo, agotado: bool) -> None:
 
 
 def aplicar_lectura(item: CatalogoTipo, lectura: dict, ahora) -> None:
-    """Vuelca en el ítem lo leído de la ficha (no guarda). `precio_base_unitario` queda por unidad de cotización
-    (m² en revestimientos) y SIN el descuento de la empresa: el motor de cálculo aplica `descuento_pct`, que esta lectura no toca.
-    Un producto agotado que ya no muestra precio conserva el último precio leído."""
+    """Vuelca en el ítem lo leído de la ficha (no guarda)."""
     lista = lectura["precio"]  # precio que se paga hoy en la tienda (incluye su oferta)
     if lista is not None:
         m2 = Decimal(str(item.m2_por_unidad or 0))
@@ -132,8 +121,7 @@ def aplicar_lectura(item: CatalogoTipo, lectura: dict, ahora) -> None:
 
 
 def completar_desde_ficha(item: CatalogoTipo, extractor=None) -> None:
-    """Lee la ficha de un ítem nuevo o editado y completa proveedor, nombre, medidas y precios (no guarda).
-    Lanza ValueError con un mensaje para el usuario si la ficha no se puede leer."""
+    """Lee la ficha de un ítem nuevo o editado y completa proveedor, nombre, medidas y precios (no guarda)."""
     extractor = extractor or scraper.extraer
     if not item.proveedor_id:
         item.proveedor = detectar_proveedor(item.fuente_url)
@@ -156,8 +144,7 @@ def completar_desde_ficha(item: CatalogoTipo, extractor=None) -> None:
 
 
 def actualizar_item(item: CatalogoTipo, extractor=None, ahora=None) -> str:
-    """Actualiza un ítem desde su ficha. Devuelve 'actualizado', 'sin_cambio', 'revision' o 'error'. Nunca lanza:
-    un fallo deja el precio anterior y anota el motivo en `ultimo_error`."""
+    """Actualiza un ítem desde su ficha."""
     extractor = extractor or scraper.extraer
     try:
         lectura = extractor(item.fuente_url)
@@ -192,9 +179,7 @@ LECTORES = 4  # fichas que se leen a la vez: con una por vez, ~100 productos tar
 
 
 def actualizar_precios_mercado(extractor=None, pausa=1.0) -> dict:
-    """Recorre todos los productos con URL y refresca sus precios. Un producto caído no detiene a los demás.
-    Las fichas se descargan en paralelo (LECTORES a la vez, con `pausa` entre las de cada lector) y los precios se
-    guardan después, en este hilo, para no repartir la escritura en la base entre hilos."""
+    """Recorre todos los productos con URL y refresca sus precios."""
     extractor = extractor or scraper.extraer
     items = list(CatalogoTipo.objects.select_related("proveedor").exclude(fuente_url="").order_by("id"))
     res = {"revisados": len(items), "actualizados": 0, "sin_cambio": 0, "errores": [], "a_revisar": []}
@@ -250,8 +235,8 @@ def resumen_actualizacion(r: dict) -> str:
 
 
 def ejecutar_actualizacion(tarea=actualizar_precios_mercado, usuario=None):
-    """Corre la actualización, deja el estado para la pantalla y la anota en la auditoría a nombre de `usuario`
-    (o del planificador semanal si no hay usuario)."""
+    """Corre la actualización, deja el estado para la pantalla y la anota en la auditoría a nombre de `usuario` (o del
+    planificador semanal si no hay usuario)."""
     try:
         resultado = tarea()
         _estado.update(estado="done", resultado=resultado)
@@ -266,7 +251,7 @@ def ejecutar_actualizacion(tarea=actualizar_precios_mercado, usuario=None):
 
 
 def iniciar_actualizacion(tarea=actualizar_precios_mercado, usuario=None) -> bool:
-    """Lanza la actualización en un hilo. False si ya hay una en curso."""
+    """Lanza la actualización en un hilo."""
     global _hilo
     with _lock:
         if _estado["estado"] == "running" and _hilo is not None and _hilo.is_alive():
@@ -286,8 +271,7 @@ def iniciar_actualizacion(tarea=actualizar_precios_mercado, usuario=None) -> boo
 
 
 def estado_actualizacion() -> dict:
-    """Copia del avance de la actualización en curso (para mostrarlo en pantalla). Si el hilo murió sin dejar
-    resultado, se informa como error en vez de quedar «en curso» para siempre."""
+    """Copia del avance de la actualización en curso (para mostrarlo en pantalla)."""
     with _lock:
         if _estado["estado"] == "running" and (_hilo is None or not _hilo.is_alive()):
             _estado.update(estado="error", resultado={"message": "La actualización se interrumpió. Vuelva a sincronizar."})

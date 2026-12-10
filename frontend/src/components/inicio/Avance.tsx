@@ -15,7 +15,7 @@ import { contiene, normalizar } from "@/lib/buscar";
 interface Obra { id: number; codigo_cotizacion: string; cliente_nombre: string; avance: number }
 const OPCIONES = [10, 20, 50];
 
-// Tramos de avance [desde, hasta): el último incluye el 100 %. Cubren todos los valores, también los con decimales.
+// Tramos de avance [desde, hasta): el último incluye el 100 %.
 const TRAMOS = [
   { k: "TODAS", t: "Todas", desde: 0, hasta: Infinity },
   { k: "INICIO", t: "Menos de 25 %", desde: 0, hasta: 25 },
@@ -24,7 +24,7 @@ const TRAMOS = [
 ] as const;
 type Tramo = (typeof TRAMOS)[number]["k"];
 
-/** Avance de obras: la API entrega todas las obras en ejecución; la búsqueda, el tramo y la paginación se aplican aquí. Requiere <Suspense> arriba. */
+/** Avance de obras: la API entrega todas las obras en ejecución; la búsqueda, el tramo y la paginación se aplican aquí. */
 export default function Avance() {
   const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl(OPCIONES, 10);
   const { params } = useParamsUrl();

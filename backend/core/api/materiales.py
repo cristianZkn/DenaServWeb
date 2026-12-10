@@ -79,7 +79,7 @@ def listar_catalogo_tipos(request, categoria: Optional[str] = None, activo: Opti
 
 @router.post("/catalogo-tipos/", response={200: CatalogoTipoSchema, 400: MessageSchema}, auth=AuthPermiso("editar_materiales"))
 def crear_catalogo_tipo(request, data: CatalogoTipoInSchema):
-    """Agrega un material. Si trae la URL de la tienda, el precio, el proveedor y las medidas se leen de la ficha."""
+    """Agrega un material."""
     try:
         item = CatalogoTipo(**data.dict())
         if item.fuente_url:  # el precio, el proveedor y las medidas salen de la ficha de la tienda
@@ -94,7 +94,7 @@ def crear_catalogo_tipo(request, data: CatalogoTipoInSchema):
 
 @router.put("/catalogo-tipos/{catalogo_id}", response={200: CatalogoTipoSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthPermiso("editar_materiales"))
 def actualizar_catalogo_tipo(request, catalogo_id: int, data: CatalogoTipoInSchema):
-    """Edita un material. Si cambia la ficha de la tienda (o se confirma el producto), se vuelve a leer."""
+    """Edita un material."""
     try:
         item = CatalogoTipo.objects.get(id=catalogo_id)
         url_antes, verificado_antes = item.fuente_url, item.verificado

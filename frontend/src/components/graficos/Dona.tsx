@@ -23,11 +23,7 @@ export type DonaProps = {
 const color = (i: number) => `var(--color-serie-${(i % 5) + 1})`;
 const pct = (v: number, total: number) => (total > 0 ? Math.round((v / total) * 100) : 0);
 
-/**
- * Dona para partes de un total (pocas categorías), centrada con su leyenda al lado (debajo en móvil).
- * La dona tiene tamaño fijo y el centro usa un formato corto: así el total cabe siempre dentro del hueco.
- * Al pasar el mouse por una parte o por su fila de la leyenda, esa parte crece y las demás se atenúan.
- */
+/** Dona para partes de un total (pocas categorías), centrada con su leyenda al lado (debajo en móvil). */
 export function Dona({ datos, claveNombre, claveValor, formato, formatoCentro = pesosCompacto, etiquetaTotal = "Total" }: DonaProps) {
   const montado = useMontadoGrafico();
   const sinMov = useSinMovimiento();
@@ -64,7 +60,7 @@ export function Dona({ datos, claveNombre, claveValor, formato, formatoCentro = 
             </PieChart>
           </ResponsiveContainer>
         )}
-        {/* Centro: el total, o la parte bajo el mouse. No capta el mouse para no tapar el tooltip. */}
+        {/* Centro: el total, o la parte bajo el mouse. */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-12 text-center" aria-hidden>
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-600">{sel ? sel.nombre : etiquetaTotal}</span>
           <span className="mt-0.5 text-2xl font-extrabold leading-7 text-slate-900" style={{ fontVariantNumeric: "tabular-nums" }}>{formatoCentro(sel ? sel.valor : total)}</span>

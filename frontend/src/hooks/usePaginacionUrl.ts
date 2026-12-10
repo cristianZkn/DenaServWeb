@@ -5,7 +5,7 @@ import { useParamsUrl } from "./useParamsUrl";
 
 const OPCIONES = [10, 20, 50, 100];
 
-/** Página y filas por página guardadas en la URL (`pagina`, `por_pagina`). Valores inválidos caen al predeterminado. Requiere un <Suspense> arriba. */
+/** Página y filas por página guardadas en la URL (`pagina`, `por_pagina`). */
 export function usePaginacionUrl(opciones: number[] = OPCIONES, porPaginaInicial: number = opciones[0]) {
   const { params, escribir } = useParamsUrl();
 

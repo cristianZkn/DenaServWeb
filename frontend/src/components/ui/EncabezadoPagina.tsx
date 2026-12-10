@@ -1,9 +1,7 @@
 import Icono, { type NombreIcono } from "@/components/ui/Icono";
 
-/**
- * Encabezado común de las pantallas del panel: tarjeta verde (como el menú lateral) con título, descripción,
- * resumen en cifras y acciones a la derecha. Los botones dentro toman colores claros vía .encabezado-verde (globals.css).
- */
+/** Encabezado común de las pantallas del panel: tarjeta verde (como el menú lateral) con título, descripción, resumen
+ *  en cifras y acciones a la derecha. */
 export default function EncabezadoPagina({ icono, titulo, descripcion, acciones, resumen }: {
   icono: NombreIcono; titulo: string; descripcion: React.ReactNode; acciones?: React.ReactNode; resumen?: { texto: string; valor: string | number }[];
 }) {

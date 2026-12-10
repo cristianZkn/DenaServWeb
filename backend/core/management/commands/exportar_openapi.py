@@ -1,4 +1,4 @@
-"""Exporta el contrato OpenAPI de la API a un archivo JSON (por defecto docs/openapi.json). No usa la base de datos."""
+"""Exporta el contrato OpenAPI de la API a un archivo JSON (por defecto docs/openapi.json)."""
 import json
 from pathlib import Path
 

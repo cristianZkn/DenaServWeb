@@ -90,7 +90,7 @@ class CatalogoTipoSchema(Schema):
 
 
 class CatalogoTipoInSchema(Schema):
-    """Alta o edición de un material. Con `fuente_url`, el precio y las medidas se leen de la ficha de la tienda."""
+    """Alta o edición de un material."""
     categoria: str = Field(min_length=2, max_length=50)
     nombre: str = Field('', max_length=150)
     descripcion: Optional[str] = Field(None, max_length=2000)

@@ -1,7 +1,6 @@
 from django.db import migrations
 
-# Ganancia neta sin piso en 0 (una pérdida se muestra negativa). ROUND de Postgres redondea half-away-from-zero, igual que ROUND_HALF_UP de Decimal.
-# Mismas columnas y orden que 0027 (CREATE OR REPLACE VIEW lo exige); vista_ganancia_trimestral depende de esta y no cambia.
+# Ganancia neta sin piso en 0 (una pérdida se muestra negativa).
 VISTA = """
     CREATE OR REPLACE VIEW vista_cotizacion_resumen AS
     SELECT c.id AS cotizacion_id, c.codigo_cotizacion, c.cliente_nombre, c.estado, c.tipo_proyecto, c.superficie_m2,

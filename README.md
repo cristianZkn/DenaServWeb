@@ -25,7 +25,7 @@ Plataforma web de **DenaServ**, empresa de construcción de casas prefabricadas 
 | **Portafolio** | Obras finalizadas con hasta 10 fotos, que se pueden publicar u ocultar de la web. |
 | **Ficha del cliente** | Página pública por enlace con el resumen de la cotización y descarga en PDF. |
 | **Roles y auditoría** | Dos roles: **Admin** (todo) y **Operador** (cotiza y registra pagos y avances; no gestiona usuarios ni proveedores, no edita materiales y solo oculta o publica el portafolio). Cada alta, cambio o baja de las entidades principales y cada exportación queda registrada con quién la hizo (pantalla *Auditoría*, solo Admin). |
-| **Dashboard y reportes** | Indicadores con su fórmula, gráficos con filtros de fecha y estado, y tres reportes (operativo, gerencial, por período) con exportación a Excel, PDF y CSV e impresión. Ver el [manual por rol](docs/manual-de-usuario.md). |
+| **Dashboard y reportes** | Indicadores con su fórmula, gráficos con filtros de fecha y estado, y tres reportes (operativo, gerencial, por período) con exportación a Excel, PDF y CSV e impresión. |
 | **Resumen con IA** | Resumen en lenguaje simple de cada proyecto (Groq, capa gratuita). Si el servicio falla o no hay clave, se entrega un resumen armado por reglas. |
 
 ### Arquitectura
@@ -202,7 +202,6 @@ La aplicación queda en `http://localhost:3000/`. El panel interno está en `/da
 - **Datos sintéticos** (para demostrar el dashboard y los reportes): `python manage.py sembrar_datos --base-de-pruebas` crea 520 cotizaciones con 12 meses de historia, hitos, abonos y avance. Todo es inventado y queda marcado (`SIM-…`); `--limpiar` lo borra. Exige el indicador `--base-de-pruebas` porque el `.env` puede apuntar a producción: **córralo solo contra una base de pruebas**.
 - **Respaldo y restauración:** `python manage.py respaldar_bd --salida respaldo.json.gz` y `python manage.py restaurar_bd respaldo.json.gz --reemplazar` (detalle en [DEPLOY.md](DEPLOY.md)).
 - **Contrato OpenAPI:** [docs/openapi.json](docs/openapi.json). Se regenera con el script de [docs/README.md](docs/README.md) cuando cambia la API.
-- **Manual de usuario por rol:** [docs/manual-de-usuario.md](docs/manual-de-usuario.md).
 
 ## Uso de herramientas de IA
 

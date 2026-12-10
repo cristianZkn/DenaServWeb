@@ -1,7 +1,7 @@
 from django.db import migrations
 
-# Vistas SQL que alimentan los reportes y el dashboard (la lógica de agregación vive en la base, no se repite en cada consulta).
-# Solo PostgreSQL (la base de producción); en otro motor no se crean y los reportes no están disponibles.
+# Vistas SQL que alimentan los reportes y el dashboard (la lógica de agregación vive en la base, no se repite en cada
+# consulta).
 CREAR = [
     """
     CREATE OR REPLACE VIEW vista_cotizacion_resumen AS

@@ -1,6 +1,4 @@
-"""Tablas de la base de datos. Cada modelo indica su tabla real en Meta.db_table.
-
-Orden: usuarios, proveedores y materiales; cotización y sus partes; pagos; obra; portafolio; tarifas, permisos y auditoría."""
+"""Tablas de la base de datos."""
 import uuid
 from datetime import date, timedelta
 
@@ -17,8 +15,7 @@ class Usuario(models.Model):
     email = models.EmailField(max_length=150, unique=True)
     google_id = models.CharField(max_length=255, null=True, blank=True)
     activo = models.BooleanField(default=True)
-    # Admin: todo. Operador: no gestiona usuarios ni proveedores, no edita materiales ni portafolio (solo lo oculta).
-    # Los usuarios que ya existían quedan como Admin para no perder acceso.
+    # Admin: todo.
     rol = models.CharField(max_length=10, choices=[('ADMIN', 'Admin'), ('OPERADOR', 'Operador')], default='ADMIN')
 
     class Meta:
@@ -70,9 +67,7 @@ class CatalogoTipo(models.Model):
     # >0: la tienda vende por unidad (plancha/tira) y precio_base_unitario se expresa por m² = precio unidad / m2_por_unidad.
     m2_por_unidad = models.DecimalField(max_digits=10, decimal_places=4, default=0)
     # Registro de la última lectura de la ficha: precio de lista = lo que cobra hoy la tienda (con su oferta, si hay;
-    # por unidad de venta) y precio_normal = su precio tachado cuando tiene oferta (null = sin oferta). Ambos los
-    # escribe cada lectura. costo_neto = precio_lista * (1 - descuento_pct / 100): el descuento es el convenio de la
-    # empresa en ese producto, lo escribe la empresa y la lectura de la tienda nunca lo pisa. 0 = sin descuento.
+    # por unidad de venta) y precio_normal = su precio tachado cuando tiene oferta (null = sin oferta).
     precio_lista = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     precio_normal = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     descuento_pct = models.DecimalField(max_digits=5, decimal_places=2, default=0)
@@ -83,12 +78,10 @@ class CatalogoTipo(models.Model):
     ultimo_error = models.CharField(max_length=300, blank=True, default='')  # por qué falló la última lectura
     etapa_obra = models.CharField(max_length=50, blank=True, default='')
     rendimiento_m2 = models.DecimalField(max_digits=10, decimal_places=4, default=0)
-    # Mano de obra por m² instalado que se paga a cada trabajador por este material (ej.: OSB Smartside Lap = 2.000).
-    # 0 = el material no paga mano de obra aparte. La cantidad de estos materiales se ingresa en m².
+    # Mano de obra por m² instalado que se paga a cada trabajador por este material (0 = no paga mano de obra aparte).
     mano_obra_m2 = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     activo = models.BooleanField(default=True)
-    # La tienda lo mostró agotado en la última lectura y por eso la lectura lo desactivó; cuando vuelve a tener stock se
-    # reactiva solo. Un material que la empresa desactivó a mano no se marca ni se reactiva.
+    # La lectura lo desactivó por estar agotado; se reactiva solo cuando vuelve a tener stock.
     sin_stock = models.BooleanField(default=False)
 
     class Meta:
@@ -106,7 +99,7 @@ class CatalogoTipo(models.Model):
 
 
 class Cotizacion(models.Model):
-    """Presupuesto de una casa o radier para un cliente. Guarda los parámetros con que se calculó para poder reajustarlo."""
+    """Presupuesto de una casa o radier para un cliente."""
     codigo_cotizacion = models.CharField(max_length=50, unique=True)
     # Llave aleatoria de la ficha pública del cliente (el folio es visible y adivinable, esta no).
     token_publico = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
@@ -149,8 +142,8 @@ class Cotizacion(models.Model):
     costo_nivelacion = models.DecimalField(max_digits=18, decimal_places=2, default=0)
     # True = el valor sale de la lista (materiales + maestros) y no de tarifas por m²; las cotizaciones antiguas son False.
     modo_lista = models.BooleanField(default=False)
-    # Cotizaciones nuevas: mano de obra por tarifa por m² x trabajadores y traslado por combustible
-    # (ver calculo._por_tarifas). Las anteriores (False) siguen calculándose como antes.
+    # Cotizaciones nuevas: mano de obra por tarifa por m² x trabajadores y traslado por combustible (ver
+    # calculo._por_tarifas).
     modo_tarifas = models.BooleanField(default=False)
     n_trabajadores = models.PositiveSmallIntegerField(default=0)
     dias_obra = models.PositiveSmallIntegerField(default=0)  # días de construcción, sin los 4 de fabricación del radier
@@ -158,10 +151,9 @@ class Cotizacion(models.Model):
     tarifa_radier_m2 = models.DecimalField(max_digits=12, decimal_places=2, default=35000)  # 35.000 o 38.000 por trabajador
     precio_litro = models.DecimalField(max_digits=10, decimal_places=2, default=1650)  # precio de la bencina
     # Tarifas del cálculo que se cambiaron solo en esta cotización ({clave: valor}, ver calculo.TARIFAS_POR_COTIZACION).
-    # Las que no están aquí siguen las tarifas vigentes. Se guardan para que reajustar o ver el desglose use los mismos valores.
     tarifas_personalizadas = models.JSONField(default=dict, blank=True)
     fecha_creacion = models.DateTimeField(default=timezone.now)
-    # Una cotización sin primer pago se elimina sola al vencer (ver core/servicios/vigencia.py). Null en las que ya no pueden vencer.
+    # Una cotización sin primer pago se elimina sola al vencer (ver core/servicios/vigencia.py).
     vence_el = models.DateTimeField(null=True, blank=True, db_index=True)
     usuario = models.ForeignKey(
         Usuario,
@@ -214,8 +206,7 @@ class DetalleCotizacionInsumo(models.Model):
     subtotal_costo = models.DecimalField(max_digits=18, decimal_places=2)
     # True = material que se agregó a mano a la cotización (suma al valor); False = desglose automático para compras.
     es_adicional = models.BooleanField(default=False)
-    # Mano de obra por m² instalado que se cobró en ESTA cotización por este material (0 = sin instalación). Se guarda aquí
-    # para que cambiar la tarifa del catálogo después no altere cotizaciones ya emitidas.
+    # Mano de obra por m² instalado que se cobró en ESTA cotización por este material (0 = sin instalación).
     mano_obra_m2 = models.DecimalField(max_digits=12, decimal_places=2, default=0)
 
     class Meta:
@@ -321,7 +312,7 @@ class PortafolioProyecto(models.Model):
 
 
 class PortafolioImagen(models.Model):
-    """Foto de una obra del portafolio. Se guarda en la base porque el disco de Render no es permanente."""
+    """Foto de una obra del portafolio."""
     proyecto = models.ForeignKey(PortafolioProyecto, on_delete=models.CASCADE, related_name='imagenes')
     contenido = models.BinaryField()
     tipo_mime = models.CharField(max_length=30, default='image/jpeg')
@@ -399,7 +390,7 @@ METODOS_PAGO = [
 
 
 class DetalleRegistro(models.Model):
-    """Libro de pagos: cada abono a un hito es una fila. Lo abonado en el hito es siempre la suma de sus filas."""
+    """Libro de pagos: cada abono a un hito es una fila."""
     hito = models.ForeignKey(HitoPago, on_delete=models.CASCADE, related_name='registros')
     monto = models.DecimalField(max_digits=18, decimal_places=2)
     metodo = models.CharField(max_length=20, choices=METODOS_PAGO, default='OTRO')
@@ -432,8 +423,8 @@ class PrecioCombustible(models.Model):
 
 
 class TrasladoCotizacion(models.Model):
-    """Traslado de una cotización (maestros, materiales, flete…) con su combustible, días y el precio del litro al cotizar,
-    que queda fijo aunque el combustible cambie después."""
+    """Traslado de una cotización (maestros, materiales, flete…) con su combustible, días y el precio del litro al
+    cotizar, que queda fijo aunque el combustible cambie después."""
     cotizacion = models.ForeignKey(Cotizacion, on_delete=models.CASCADE, related_name='traslados')
     tipo = models.CharField(max_length=10)  # MAESTROS | MATERIALES | FLETE | CAMION | CEMENTO
     combustible = models.CharField(max_length=10)  # 93 | 95 | 97 | DIESEL ('' en CAMION)
@@ -447,7 +438,7 @@ class TrasladoCotizacion(models.Model):
 
 
 class Tarifa(models.Model):
-    """Tarifa del cálculo que la empresa cambió desde la web. Las que no están aquí usan el valor de fábrica."""
+    """Tarifa del cálculo que la empresa cambió desde la web."""
     clave = models.CharField(max_length=50, unique=True)
     valor = models.DecimalField(max_digits=14, decimal_places=2)
     actualizado_en = models.DateTimeField(default=timezone.now)
@@ -498,7 +489,7 @@ class CambioCotizacion(models.Model):
 
 
 class RegistroAuditoria(models.Model):
-    """Quién creó, modificó o eliminó qué y cuándo. Se llena solo (ver core/seguridad/auditoria.py)."""
+    """Quién creó, modificó o eliminó qué y cuándo."""
     usuario = models.ForeignKey(Usuario, on_delete=models.SET_NULL, null=True, related_name='auditoria')
     usuario_nombre = models.CharField(max_length=150)  # copia: el registro se entiende aunque el usuario se elimine
     accion = models.CharField(max_length=10, choices=[

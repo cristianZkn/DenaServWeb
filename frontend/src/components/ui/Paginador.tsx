@@ -1,7 +1,6 @@
 "use client";
 
-/** Paginación reutilizable: «Mostrando 11–20 de 56», selector de filas y botones anterior / siguiente con números.
- *  Si el total no se conoce, pase `hayMas` (y `enPagina`, filas de la página) en vez de `total`: muestra «Mostrando 11–20» y solo «siguiente». */
+/** Paginación reutilizable: «Mostrando 11–20 de 56», selector de filas y botones anterior / siguiente con números. */
 export default function Paginador({ total, hayMas, enPagina, pagina, porPagina, onPagina, onPorPagina, opciones = [10, 20, 50] }: {
   total?: number; hayMas?: boolean; enPagina?: number; pagina: number; porPagina: number; onPagina: (p: number) => void; onPorPagina?: (n: number) => void; opciones?: number[];
 }) {

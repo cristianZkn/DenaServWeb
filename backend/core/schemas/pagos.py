@@ -52,8 +52,7 @@ class HitoPagoSchema(Schema):
 
 
 class HitoPagoPublicoSchema(Schema):
-    """Un hito de pago tal como lo ve el cliente en su ficha pública: solo montos, estado y fecha. No incluye el libro de pagos
-    (notas internas, quién registró cada abono, nombres de comprobantes) ni referencias internas."""
+    """Un hito de pago tal como lo ve el cliente en su ficha pública: solo montos, estado y fecha."""
     id: int
     fase: str
     porcentaje: float
@@ -65,7 +64,7 @@ class HitoPagoPublicoSchema(Schema):
 
 
 class HitoPagoUpdateSchema(Schema):
-    """Compatibilidad: el panel usa `RegistroPagoInSchema`. Aquí `monto_abonado` es el total recibido (nunca baja)."""
+    """Compatibilidad: el panel usa `RegistroPagoInSchema`."""
     estado: Optional[str] = None
     pago_completo: Optional[bool] = None
     monto_abonado: Optional[float] = None

@@ -59,8 +59,8 @@ export default function DashboardLayout({
   const [abierto, setAbierto] = useState(false); // hoja «Más» en pantallas angostas
 
   useEffect(() => {
-    // Guardia de sesión del panel: la sesión es una cookie httpOnly que solo ve el servidor, así que se le pregunta
-    // al backend quién es el usuario. Además, si cualquier llamada responde 401 (sesión vencida) se vuelve al login.
+    // Guardia de sesión del panel: la sesión es una cookie httpOnly que solo ve el servidor, así que se le pregunta al
+    // backend quién es el usuario.
     let activo = true;
     fetch("/api/auth/me")
       .then((r) => (r.ok ? r.json() : Promise.reject()))
@@ -101,7 +101,7 @@ export default function DashboardLayout({
 
   const tituloSeccion = NAV.find((n) => coincide(n.href, pathname))?.label;
   useEffect(() => {
-    // Next vuelve al título general al navegar: se fija un instante después. Así cada pantalla anuncia su nombre al lector de pantalla.
+    // Next vuelve al título general al navegar: se fija un instante después.
     const id = window.setTimeout(() => { document.title = `${tituloSeccion ?? "Panel"} | DenaServ`; }, 100);
     return () => window.clearTimeout(id);
   }, [tituloSeccion, pathname]);

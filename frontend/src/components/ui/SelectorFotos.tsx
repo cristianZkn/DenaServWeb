@@ -3,8 +3,8 @@
 import Icono from "@/components/ui/Icono";
 import { reducirImagen } from "@/lib/imagenes";
 
-/** Selector de fotos para los formularios del portafolio: muestra las ya guardadas y las nuevas, con botón para quitar cada una.
- *  Las fotos nuevas se achican en el navegador antes de enviarse. El estado vive en el formulario que lo usa. */
+/** Selector de fotos para los formularios del portafolio: muestra las ya guardadas y las nuevas, con botón para quitar
+ *  cada una. */
 export default function SelectorFotos({ existentes, nuevas, max, onAgregar, onQuitarExistente, onQuitarNueva, onError }: {
   existentes: string[]; nuevas: string[]; max: number;
   onAgregar: (urls: string[]) => void; onQuitarExistente: (url: string) => void; onQuitarNueva: (i: number) => void; onError: (m: string) => void;

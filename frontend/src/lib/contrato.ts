@@ -1,4 +1,4 @@
-/** Agrega al final de la ficha (PDF generado) las páginas del contrato notarial. Si no hay contrato, devuelve la ficha tal cual. */
+/** Agrega al final de la ficha (PDF generado) las páginas del contrato notarial. */
 export async function unirContrato(ficha: Blob, contrato: ArrayBuffer | null): Promise<Blob> {
   if (!contrato) return ficha;
   const { PDFDocument } = await import("pdf-lib");
@@ -8,7 +8,7 @@ export async function unirContrato(ficha: Blob, contrato: ArrayBuffer | null): P
   return new Blob([new Uint8Array(await salida.save())], { type: "application/pdf" });
 }
 
-/** Descarga el contrato adjunto (la sesión viaja en una cookie). Null si no existe. */
+/** Descarga el contrato adjunto (la sesión viaja en una cookie). */
 export async function bajarContrato(url: string): Promise<ArrayBuffer | null> {
   const res = await fetch(url);
   return res.ok ? res.arrayBuffer() : null;

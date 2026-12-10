@@ -1,9 +1,6 @@
 "use client";
 
-/**
- * Ventana para agregar o editar un material.
- * Con ficha en línea basta la URL (el servidor lee nombre y precio); sin ficha, o si es una base, el precio se escribe a mano.
- */
+/** Ventana para agregar o editar un material. */
 import { useEffect, useState } from "react";
 import { useDialogo } from "@/components/ui/ConfirmDialog";
 import ErrorCampo, { useErrores } from "@/components/ui/ErrorCampo";

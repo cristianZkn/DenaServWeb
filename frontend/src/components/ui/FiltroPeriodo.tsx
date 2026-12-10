@@ -59,7 +59,7 @@ function Control() {
   );
 }
 
-/** Filtro global de periodo (trimestre, año o rango) guardado en la URL: `?periodo=2026-T1`. Los demás parámetros se conservan y `pagina` se reinicia. */
+/** Filtro global de periodo (trimestre, año o rango) guardado en la URL: `?periodo=2026-T1`. */
 export default function FiltroPeriodo() {
   return <Suspense fallback={null}><Control /></Suspense>;
 }

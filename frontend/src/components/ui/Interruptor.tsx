@@ -1,8 +1,4 @@
-/**
- * Interruptor deslizante: checkbox real (role="switch", oculto a la vista) + pista y perilla visibles.
- * Va dentro de un <label className="group ..."> que pone el texto: un clic en cualquier parte del label lo cambia.
- * El foco del teclado se marca con un anillo ámbar en la pista.
- */
+/** Interruptor deslizante: checkbox real (role="switch", oculto a la vista) + pista y perilla visibles. */
 export default function Interruptor({ id, activo, onChange, etiquetadoPor, descritoPor }: {
   id: string; activo: boolean; onChange: (v: boolean) => void; etiquetadoPor?: string; descritoPor?: string;
 }) {

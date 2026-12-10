@@ -1,7 +1,4 @@
-/**
- * Estados de un proyecto. Se guardan como BORRADOR / ACEPTADA / FINALIZADA y se muestran con estos nombres.
- * Cambian solos con los pagos: Cotizado → En ejecución (cuando el anticipo del 40 % está pagado por completo) → Obra terminada (todos pagados).
- */
+/** Estados de un proyecto. */
 export const ESTADOS_PROYECTO = [
   { key: "BORRADOR", label: "Cotizado", plural: "Cotizados", clase: "bg-amber-50 text-amber-800 border-amber-300" },
   { key: "ACEPTADA", label: "En ejecución", plural: "En ejecución", clase: "bg-green-50 text-green-800 border-green-300" },

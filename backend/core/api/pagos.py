@@ -20,7 +20,7 @@ MIME_COMPROBANTE = {"image/jpeg", "image/png", "image/webp", "application/pdf"}
 
 
 def _leer_comprobante(data_url: str):
-    """'data:...;base64,...' -> (mime, bytes). ValueError con mensaje para el usuario si no sirve."""
+    """'data:...;base64,...' -> (mime, bytes)."""
     try:
         cabecera, b64 = data_url.split(",", 1)
         mime, contenido = cabecera.split(";")[0].removeprefix("data:"), base64.b64decode(b64, validate=True)
@@ -43,7 +43,7 @@ def listar_hitos_cotizacion(request, cotizacion_id: int):
 
 @router.post("/hitos-pago/{hito_id}/registros/", response={200: HitoPagoSchema, 400: MessageSchema, 404: MessageSchema, 409: MessageSchema}, auth=AuthBearer())
 def registrar_pago(request, hito_id: int, data: RegistroPagoInSchema):
-    """Anota un abono en el libro de pagos. El monto es lo pagado ahora; no puede superar lo que falta del hito."""
+    """Anota un abono en el libro de pagos."""
     comprobante = None
     if data.comprobante:
         try:
@@ -60,8 +60,7 @@ def registrar_pago(request, hito_id: int, data: RegistroPagoInSchema):
 
 @router.delete("/registros-pago/{registro_id}/", response={200: HitoPagoSchema, 404: MessageSchema, 409: ConfirmarSchema}, auth=AuthPermiso("anular_pagos"))
 def anular_registro_pago(request, registro_id: int, forzar: bool = False):
-    """Corrige un abono mal ingresado: lo elimina del libro y el hito vuelve a calcularse. Si el pago respalda un avance ya
-    registrado responde 409 con `confirmar`; repetido con `forzar=true` lo anula y baja el avance al que permiten los pagos."""
+    """Corrige un abono mal ingresado: lo elimina del libro y el hito vuelve a calcularse."""
     try:
         return 200, servicio_pagos.anular_abono(registro_id, forzar)
     except ErrorDeNegocio as e:
@@ -89,8 +88,8 @@ def ver_comprobante(request, registro_id: int):
         return HttpResponse(status=404)
     r = HttpResponse(bytes(reg.comprobante), content_type=reg.comprobante_mime)
     nombre = re.sub(r"[^\w. -]", "_", reg.comprobante_nombre) or "comprobante"
-    # attachment: si alguien abre la URL directo, el archivo se descarga en vez de mostrarse dentro del sitio
-    # (el panel lo pide con fetch y lo abre como blob, así que para el usuario no cambia nada)
+    # attachment: si alguien abre la URL directo, el archivo se descarga en vez de mostrarse dentro del sitio (el panel
+    # lo pide con fetch y lo abre como blob, así que para el usuario no cambia nada)
     r["Content-Disposition"] = f'attachment; filename="{nombre}"'
     r["Cache-Control"] = "private, max-age=86400"
     return r
@@ -98,9 +97,8 @@ def ver_comprobante(request, registro_id: int):
 
 @router.patch("/hitos-pago/{hito_id}/", response={200: HitoPagoSchema, 404: MessageSchema, 400: MessageSchema, 409: MessageSchema}, auth=AuthBearer())
 def actualizar_hito_pago(request, hito_id: int, data: HitoPagoUpdateSchema):
-    """Compatibilidad con el registro por total: `pago_completo=True` (o PAGADO) abona lo que falta; `monto_abonado` es el
-    total recibido (anota la diferencia como un abono); PENDIENTE borra todos los abonos. No admite bajar un total: para
-    corregir se anula el abono desde el libro de pagos."""
+    """Compatibilidad con el registro por total: `pago_completo=True` (o PAGADO) abona lo que falta; `monto_abonado` es
+    el total recibido (anota la diferencia como un abono); PENDIENTE borra todos los abonos."""
     hito = HitoPago.objects.filter(id=hito_id).first()
     if not hito:
         return 404, {"message": "Hito de pago no encontrado"}

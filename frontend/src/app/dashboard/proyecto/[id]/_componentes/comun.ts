@@ -66,7 +66,7 @@ export interface Previa {
   causas?: { concepto: string; diferencia: string }[];
 }
 
-/** Campos editables del proyecto. Los numéricos llegan como número y quedan como texto al escribirlos. */
+/** Campos editables del proyecto. */
 export interface FormProyecto {
   cliente_nombre: string;
   cliente_telefono: string;

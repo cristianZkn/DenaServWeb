@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Icono from "@/components/ui/Icono";
 import { contiene, normalizar } from "@/lib/buscar";
 
-/** Material del catálogo tal como lo necesita el selector. `precio_neto` ya trae el descuento del proveedor. */
+/** Material del catálogo tal como lo necesita el selector. */
 interface MaterialCatalogo {
   id: number;
   categoria: string;
@@ -37,10 +37,7 @@ export function unidadDe(m: MaterialCatalogo): string {
   return u === "m2" ? "m²" : u;
 }
 
-/**
- * Selector de materiales: lista con proveedor y precio de cada producto, buscador y filtros por categoría y proveedor.
- * Ordenada por nombre, los mismos productos de distintas tiendas quedan juntos para comparar sus precios.
- */
+/** Selector de materiales: lista con proveedor y precio de cada producto, buscador y filtros por categoría y proveedor. */
 export default function SelectorMaterial({ catalogo, etiquetasCategoria, seleccionado, enLista, onSeleccionar }: Props) {
   const [busqueda, setBusqueda] = useState("");
   const [categorias, setCategorias] = useState<string[]>([]);

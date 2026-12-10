@@ -26,14 +26,13 @@ class MaterialAdicionalInSchema(Schema):
 
 
 class ManoObraInSchema(Schema):
-    """Trabajadores que cobran el mismo monto. Para pagos diferenciados se envían varias líneas."""
+    """Trabajadores que cobran el mismo monto."""
     cantidad: int = Field(gt=0, le=100)
     cobro: float = Field(ge=0, le=100_000_000)  # lo que cobra cada uno por toda la obra
 
 
 class TrasladoInSchema(Schema):
-    """Un traslado de la cotización. Si no se informa `precio_litro` se usa el precio vigente del combustible (CNE).
-    El traslado en camión no lleva combustible y, en ese caso, `precio_litro` es el costo del camión por día."""
+    """Un traslado de la cotización."""
     tipo: str
     combustible: str = ""
     dias: int = Field(ge=0, le=365)
@@ -76,7 +75,7 @@ class _ValidaCalculoMixin:
 # ENTRADA: crear, calcular, nivelar y editar
 # ==============================================================================
 class CotizacionInSchema(ContactoMixin, _ValidaCalculoMixin, Schema):
-    """Datos del cotizador para crear una cotización. Los montos los calcula el backend (nunca se aceptan del navegador)."""
+    """Datos del cotizador para crear una cotización."""
     cliente_nombre: str
     cliente_telefono: Optional[str] = None
     cliente_rut: Optional[str] = None
@@ -136,7 +135,7 @@ class NivelacionInSchema(Schema):
 
 
 class CotizacionEditSchema(ContactoMixin, Schema):
-    """Edición de una cotización ya emitida. Solo se envían los campos que cambian; `motivo` es obligatorio si cambia el monto."""
+    """Edición de una cotización ya emitida."""
     cliente_nombre: Optional[str] = None
     cliente_telefono: Optional[str] = None
     cliente_rut: Optional[str] = None
@@ -236,8 +235,7 @@ class CotizacionDetalladaSchema(CotizacionSchema):
 
 
 class CotizacionPublicaSchema(Schema):
-    """Lo que ve el cliente: resumen general del proyecto. No incluye materiales ni el desglose de costos de la empresa,
-    ni datos internos (usuario, ganancia, ajustes, observaciones de obra)."""
+    """Lo que ve el cliente: resumen general del proyecto."""
     id: int
     codigo_cotizacion: str
     cliente_nombre: str
@@ -266,8 +264,7 @@ class CotizacionPublicaSchema(Schema):
 
 
 class CotizacionesPaginaSchema(Schema):
-    """Una página del listado de proyectos. `conteos` cuenta por estado con el periodo aplicado (para los filtros) y
-    `resumen` cuenta todos los proyectos (para el encabezado)."""
+    """Una página del listado de proyectos."""
     items: List[CotizacionSchema]
     total: int
     pagina: int

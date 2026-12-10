@@ -1,7 +1,5 @@
 """Reglas de negocio puras de pagos y avance de obra: no usan la base de datos ni Django, solo valores y objetos con los
-atributos indicados (por eso se prueban sin base de datos, ver DominioPagosTests).
-
-Un «hito» tiene: fase, estado, porcentaje, monto_pago y monto_abonado."""
+atributos indicados (por eso se prueban sin base de datos, ver DominioPagosTests)."""
 from decimal import Decimal
 
 DIAS_VIGENCIA_COTIZACION = 20  # días para registrar el primer pago antes de que la cotización se elimine sola
@@ -28,8 +26,7 @@ def estado_segun_pagos(hitos) -> str:
 
 
 def limites_avance(hitos) -> tuple:
-    """(mínimo, máximo) de avance permitido según lo pagado. El 2.º pago corresponde al 50 % de avance y el último al
-    100 %: sin el anticipo completo no hay avance; con solo el anticipo el avance llega hasta 49 %; hasta cobrar el último pago, 99 %."""
+    """(mínimo, máximo) de avance permitido según lo pagado."""
     pagado = {h.fase for h in hitos if h.estado == "PAGADO"}
     todos = bool(hitos) and all(h.estado == "PAGADO" for h in hitos)
     maximo = 100 if todos else 99 if "AVANCE_30" in pagado else 49 if "ANTICIPO_40" in pagado else 0
@@ -65,7 +62,7 @@ def avance_tras_quitar_registro(restante, hitos) -> Decimal:
 
 
 def abonado_y_estado(montos, monto_pago):
-    """(monto abonado, estado) de un hito a partir de los montos de su libro de pagos. Lo abonado nunca supera el monto del hito."""
+    """(monto abonado, estado) de un hito a partir de los montos de su libro de pagos."""
     abonado = min(sum(montos, Decimal(0)), monto_pago)
     estado = "PAGADO" if abonado >= monto_pago else ("ABONADO" if abonado > 0 else "PENDIENTE")
     return abonado, estado
@@ -79,9 +76,7 @@ def error_de_abono(monto, pendiente):
 
 
 def repartir_diferencia(pendientes, delta):
-    """Reparte `delta` entre los hitos aún sin pagar, en proporción a su porcentaje (el último absorbe el redondeo).
-    Devuelve (nuevos montos, None) o (None, motivo) si no queda ningún hito pendiente o la rebaja dejaría un hito por
-    debajo de lo ya cobrado en él."""
+    """Reparte `delta` entre los hitos aún sin pagar, en proporción a su porcentaje (el último absorbe el redondeo)."""
     if not pendientes:
         return None, "Todos los hitos están pagados: no se puede cambiar el monto."
     pesos_ = sum(h.porcentaje for h in pendientes) or Decimal(1)

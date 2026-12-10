@@ -8,7 +8,7 @@ const JSON_HDR = { "Content-Type": "application/json" };
 
 const MAX_MB = 3;
 
-/** Contrato notarial oficial del proyecto (PDF opcional). Se anexa al final de las fichas descargables. */
+/** Contrato notarial oficial del proyecto (PDF opcional). */
 export default function ContratoNotarial({ cotizacionId, adjunto, onCambio }: { cotizacionId: number; adjunto: boolean; onCambio: () => void }) {
   const { preguntar, dialogo } = useDialogo();
   const puedeGestionar = usePermiso("gestionar_contrato"); // sin el permiso solo se ve el PDF

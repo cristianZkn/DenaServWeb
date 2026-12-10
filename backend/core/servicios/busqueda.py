@@ -1,6 +1,4 @@
-"""Búsqueda de texto que ignora tildes, diéresis, eñes y mayúsculas: «gonzalez» encuentra «González».
-
-Usa TRANSLATE de PostgreSQL sobre la columna, así no hace falta la extensión unaccent en la base."""
+"""Búsqueda de texto que ignora tildes, diéresis, eñes y mayúsculas: «gonzalez» encuentra «González»."""
 from django.db.models import F, Func, Q, Value
 
 CON_TILDE = "áéíóúüñàèìòùÁÉÍÓÚÜÑÀÈÌÒÙ"
@@ -27,8 +25,8 @@ def filtrar(qs, texto: str, *campos: str):
 
 
 def sql_contiene(columnas, texto: str):
-    """(condición SQL, parámetros) para SQL directo: alguna columna contiene `texto`, sin tildes ni mayúsculas.
-    % y _ del usuario son literales, no comodines (mismo criterio que icontains del ORM)."""
+    """(condición SQL, parámetros) para SQL directo: alguna columna contiene `texto`, sin tildes ni mayúsculas. % y _
+    del usuario son literales, no comodines (mismo criterio que icontains del ORM)."""
     literal = sin_tildes(texto.strip()).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     cond = " OR ".join(f"TRANSLATE({c}, '{CON_TILDE}', '{SIN_TILDE}') ILIKE %s" for c in columnas)
     return f"({cond})", [f"%{literal}%"] * len(columnas)

@@ -1,20 +1,6 @@
-# Evita que el backend gratuito de Render se duerma (lo hace tras 15 min sin visitas y la primera carga tarda ~1 minuto).
-#
-# Cadena de ejecuciones: cada ejecución llama al mantenimiento cada 10 min durante ~5 h 40 min y, antes de terminar,
-# lanza la siguiente con workflow_dispatch (GITHUB_TOKEN sí puede disparar workflow_dispatch). Así la cobertura no
-# depende del cron de GitHub, que descarta casi todas las ejecuciones programadas: con solo el cron el backend pasó
-# días enteros dormido aunque cada ejecución saliera en verde. El cron horario queda solo para reiniciar la cadena
-# si se corta (por ejemplo, si falla el lanzamiento de la siguiente).
-# El repositorio es público: los minutos de Actions no tienen costo.
-#
-# Cada llamada es POST /api/mantenimiento/: además de mantenerlo despierto, borra las cotizaciones vencidas y refresca el
-# precio del combustible antes de que venza, para que esas tareas no corran dentro de las consultas del panel.
-# Solo se llama dentro del horario con visitas: 10:00-01:59 UTC = 07:00-22:59 en horario de verano de Chile (UTC-3),
-# 06:00-21:59 en invierno (UTC-4). De noche la cadena sigue viva pero sin llamar, y el backend se duerme solo.
-# Secretos del repositorio: API_URL (https://<tu-api>.onrender.com) y CRON_TOKEN, los mismos que usa precios-semanales.yml.
-# Sin CRON_TOKEN el backend responde 401 pero igual despierta, y las consultas del panel hacen esas tareas como respaldo.
-# Límite conocido: GitHub desactiva los workflows programados de repositorios públicos tras 60 días sin commits;
-# si pasa, se reactiva en Actions > «Mantener activo el backend» > Enable workflow.
+# Evita que el backend gratuito de Render se duerma: llama a POST /api/mantenimiento/ cada 10 min en horario con visitas
+# (07:00-22:59 de Chile) y cada ejecución lanza la siguiente; el cron horario solo reinicia la cadena si se corta.
+# Secretos: API_URL y CRON_TOKEN.
 name: Mantener activo el backend
 on:
   schedule:
@@ -22,8 +8,7 @@ on:
     - cron: "7 * * * *"
   workflow_dispatch: {}
 
-# Sin cancelar la que está corriendo: la siguiente de la cadena (o un intento del cron) queda en espera y arranca
-# cuando la actual termina, así nunca corren dos a la vez. GitHub guarda solo un intento en espera por grupo.
+# La siguiente de la cadena espera a que termine la actual: nunca corren dos a la vez.
 concurrency:
   group: mantener-activo
   cancel-in-progress: false

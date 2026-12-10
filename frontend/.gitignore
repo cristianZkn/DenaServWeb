@@ -42,3 +42,7 @@ next-env.d.ts
 
 # plantilla de variables (sin secretos)
 !.env.example
+
+# generados por next dev
+AGENTS.md
+CLAUDE.md

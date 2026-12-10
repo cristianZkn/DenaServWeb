@@ -16,8 +16,8 @@ const SECCIONES = [
 ];
 const IDS = SECCIONES.map((s) => s.id);
 
-/** Un solo oyente de scroll, agrupado por fotograma: marca la sección actual y el menú sólido, y mueve la barra de lectura
- *  tocando el DOM directamente (así la página no se vuelve a dibujar en cada evento de scroll). */
+/** Un solo oyente de scroll, agrupado por fotograma: marca la sección actual y el menú sólido, y mueve la barra de
+ *  lectura tocando el DOM directamente (así la página no se vuelve a dibujar en cada evento de scroll). */
 function useScrollPagina(barra: React.RefObject<HTMLSpanElement | null>) {
   const [activa, setActiva] = useState(IDS[0]);
   const [bajo, setBajo] = useState(false);

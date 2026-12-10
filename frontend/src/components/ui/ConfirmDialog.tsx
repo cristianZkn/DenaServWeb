@@ -12,10 +12,7 @@ interface OpcionesDialogo {
   soloAviso?: boolean;
 }
 
-/**
- * Reemplaza confirm() y alert() del navegador por una ventana con el diseño del sistema.
- * Uso: const { preguntar, dialogo } = useDialogo();  if (!(await preguntar({...}))) return;  ...  y renderizar {dialogo}.
- */
+/** Reemplaza confirm() y alert() del navegador por una ventana con el diseño del sistema. */
 export function useDialogo() {
   const [opciones, setOpciones] = useState<OpcionesDialogo | null>(null);
   const resolver = useRef<((ok: boolean) => void) | null>(null);

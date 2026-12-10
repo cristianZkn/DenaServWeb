@@ -12,7 +12,7 @@ export function ReglaNivel({ etiqueta = "Cargando" }: { etiqueta?: string }) {
 
 const ALTURAS = [0.45, 0.7, 0.55, 0.9, 0.65, 0.8, 0.5, 0.75]; // fijas: el dibujo no cambia entre renders
 
-/** Marcador de un gráfico mientras se calcula: barras que se vierten o una línea que se traza. Ocupa el mismo alto que el gráfico final. */
+/** Marcador de un gráfico mientras se calcula: barras que se vierten o una línea que se traza. */
 export function GraficoCargando({ tipo = "barras", texto = "Cargando gráfico…", height = 220 }: { tipo?: "barras" | "linea"; texto?: string; height?: number }) {
   return (
     <div role="status" aria-live="polite" className="relative">

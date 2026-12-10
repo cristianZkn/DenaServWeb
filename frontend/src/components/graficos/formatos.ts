@@ -20,7 +20,7 @@ export const porcentaje = (n: number) => `${dec(n)} %`;
 /** Entero con separador de miles: 12345 -> "12.345". */
 export const entero = (n: number) => `${n < 0 ? "-" : ""}${miles(n)}`;
 
-/** "2026-01" -> "ene 26". Valores que no calzan se devuelven tal cual. */
+/** "2026-01" -> "ene 26". */
 export function mesCorto(ym: string) {
   const m = /^(\d{4})-(\d{2})/.exec(ym);
   return m && +m[2] >= 1 && +m[2] <= 12 ? `${MESES[+m[2] - 1]} ${m[1].slice(2)}` : ym;

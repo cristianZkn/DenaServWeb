@@ -1,10 +1,4 @@
 # Precio normal (tachado) de la tienda, para mostrar su oferta aparte del descuento de la empresa.
-#
-# Hasta el 2-dic la lectura de la ficha guardaba la oferta de la tienda en descuento_pct. Desde entonces ese campo es el
-# convenio de la empresa y la lectura no lo toca, así que las ofertas viejas quedaron congeladas y se restaban sobre el
-# precio vigente (ej.: membrana a $23.920 sin oferta aparecía a $19.136 con un 20% que ya no existía). No se puede
-# distinguir una oferta vieja de un convenio real: el descuento de los materiales con ficha vuelve a 0 y la empresa
-# ingresa de nuevo sus convenios. Los materiales sin ficha (precio a mano) conservan su descuento.
 from decimal import Decimal
 
 from django.db import migrations, models

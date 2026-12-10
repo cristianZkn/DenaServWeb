@@ -19,10 +19,8 @@ const METODOS = [
 ];
 
 
-/**
- * Libro de pagos de un hito: muestra cada abono (monto, método, comprobante) con lo acumulado y lo que falta, y permite
- * registrar uno nuevo indicando cuánto se pagó, cómo y, si existe, adjuntando el comprobante.
- */
+/** Libro de pagos de un hito: muestra cada abono (monto, método, comprobante) con lo acumulado y lo que falta, y
+ *  permite registrar uno nuevo indicando cuánto se pagó, cómo y, si existe, adjuntando el comprobante. */
 export default function PagoModal({
   hito,
   onClose,

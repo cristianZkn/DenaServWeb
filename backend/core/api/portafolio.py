@@ -66,7 +66,7 @@ def crear_proyecto_portafolio(request, data: PortafolioProyectoInSchema):
 
 @router.patch("/portafolio/{proyecto_id}/", response={200: PortafolioProyectoSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthBearer())
 def editar_proyecto_portafolio(request, proyecto_id: int, data: PortafolioProyectoUpdateSchema):
-    """Edita una obra. Sin el permiso «editar_portafolio» solo se puede ocultar o publicar."""
+    """Edita una obra."""
     proyecto = PortafolioProyecto.objects.filter(id=proyecto_id).first()
     if not proyecto:
         return 404, {"message": "Proyecto no encontrado"}
@@ -144,7 +144,7 @@ def crear_casa_catalogo(request, data: CasaCatalogoInSchema):
 
 @router.patch("/catalogo-casas/{casa_id}/", response={200: CasaCatalogoSchema, 404: MessageSchema, 400: MessageSchema}, auth=AuthBearer())
 def editar_casa_catalogo(request, casa_id: int, data: CasaCatalogoUpdateSchema):
-    """Edita una casa. Sin el permiso «editar_casas» solo se puede ocultar o publicar."""
+    """Edita una casa."""
     casa = CasaCatalogo.objects.filter(id=casa_id).first()
     if not casa:
         return 404, {"message": "Casa no encontrada"}

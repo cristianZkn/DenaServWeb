@@ -1,4 +1,4 @@
-/** Iconos de línea (trazo 1.8, 24x24) para toda la interfaz. Se colorean con `currentColor` y se dimensionan con className. */
+/** Iconos de línea (trazo 1.8, 24x24) para toda la interfaz. */
 const RUTAS = {
   casa: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9z",
   ladrillo: "M3 6h18v12H3zM3 12h18M9 6v6M15 12v6",

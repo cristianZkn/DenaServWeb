@@ -1,9 +1,7 @@
 "use client";
 
-/**
- * Materiales y precios: lista filtrable del catálogo, sincronización de precios desde las fichas de las tiendas
- * y ventana para agregar o editar materiales. Las piezas están en `_componentes/`.
- */
+/** Materiales y precios: lista filtrable del catálogo, sincronización de precios desde las fichas de las tiendas y
+ *  ventana para agregar o editar materiales. */
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { urlSegura } from "@/lib/url";
@@ -71,7 +69,7 @@ function Catalogos() {
 
   const sincronizando = estado?.estado === "running";
 
-  // Consulta el avance cada 3 s hasta que termina. También se retoma al abrir la página con una lectura en curso.
+  // Consulta el avance cada 3 s hasta que termina.
   const vigilar = useCallback(() => {
     if (sondeo.current) clearInterval(sondeo.current);
     sondeo.current = setInterval(async () => {
@@ -174,8 +172,7 @@ function Catalogos() {
         <FiltroSegmentado<FiltroEstado> etiqueta="Estado" valor={filtroEstado} onChange={(k) => cambiar({ estado: k === "ACTIVOS" ? null : k })}
           opciones={ESTADOS.map((e) => ({ k: e.k, t: e.t, n: items.filter((i) => cumple(i, e.k)).length }))
             .filter((o) => o.n > 0 || o.k === "ACTIVOS" || o.k === "TODOS" || o.k === filtroEstado)} />
-        {/* Categorías en orden alfabético: en móvil, una fila que se desliza con el dedo (no alarga la página);
-            desde tablet, una rejilla de columnas iguales */}
+        {/* Categorías en orden alfabético: fila deslizable en móvil, rejilla desde tablet. */}
         <div role="group" aria-label="Categoría" className="space-y-2 rounded-md border border-tabla-linea bg-tabla-hover/60 p-3">
           <span className="block text-sm font-semibold text-slate-700">Categoría</span>
           <div className="-mx-3 flex snap-x gap-2 overflow-x-auto px-3 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">

@@ -1,8 +1,4 @@
-"""Auditoría automática: cada alta, cambio o baja de las entidades principales queda con el usuario que la hizo.
-
-El usuario de la petición se guarda en una variable de contexto (la fija AuthBearer y la limpia el middleware); los
-cambios de modelos que no vienen de una persona (planificador de precios, comandos) no se registran uno a uno.
-Los hechos que no son un cambio de modelo (inicios de sesión, sincronización de precios) se anotan con `registrar`."""
+"""Auditoría automática: cada alta, cambio o baja de las entidades principales queda con el usuario que la hizo."""
 from contextvars import ContextVar
 
 from django.db.models.signals import post_delete, post_save
@@ -34,8 +30,7 @@ class AuditoriaMiddleware:
 
 
 def registrar(accion, entidad, detalle="", usuario=None, nombre=None, entidad_id=0):
-    """Anota un hecho que no es un alta, cambio o baja de un modelo. `nombre` identifica a quien lo hizo cuando no hay
-    usuario (un correo no autorizado, el planificador)."""
+    """Anota un hecho que no es un alta, cambio o baja de un modelo."""
     from ..models import RegistroAuditoria
     RegistroAuditoria.objects.create(
         usuario=usuario, usuario_nombre=(nombre or getattr(usuario, "nombre_completo", "") or "Sistema")[:150],

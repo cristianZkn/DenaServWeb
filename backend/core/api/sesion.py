@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 @router.post("/auth/google", response={200: TokenSchema, 401: MessageSchema, 403: MessageSchema}, throttle=[IpRateThrottle("10/m")])
 def google_sso_login(request, data: GoogleAuthInSchema):
-    """Valida la cuenta de Google y entrega el token de sesión. Solo entran los correos registrados y activos."""
+    """Valida la cuenta de Google y entrega el token de sesión."""
     email, nombre_completo, google_id = None, data.nombre_completo, data.google_id
 
     def rechazar(estado, mensaje, quien=None):

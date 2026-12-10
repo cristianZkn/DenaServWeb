@@ -1,4 +1,4 @@
-// Autocomprobación de formatos.ts. Ejecutar desde frontend/: node src/components/graficos/formatos.check.mjs
+// Autocomprobación de formatos.ts.
 import assert from "node:assert/strict";
 import { pesos, pesosCompacto, porcentaje, entero, mesCorto } from "./formatos.ts";
 

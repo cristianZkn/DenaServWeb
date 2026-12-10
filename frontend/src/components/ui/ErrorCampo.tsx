@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 
-/** Mensaje de error bajo un campo. Todos los formularios validan de la misma forma: el campo se marca en rojo y este texto explica qué corregir. */
+/** Mensaje de error bajo un campo. */
 export default function ErrorCampo({ id, texto }: { id: string; texto?: string }) {
   return texto ? <p id={`${id}-error`} role="alert" className="mt-1 text-sm font-semibold text-red-700">{texto}</p> : null;
 }
 
-/** Errores por campo (clave = id del campo). `fallar` los fija y lleva el foco al primero; `props` marca el campo; `limpiar` quita el error al corregirlo. */
+/** Errores por campo (clave = id del campo). */
 export function useErrores() {
   const [errores, setErrores] = useState<Record<string, string>>({});
   const limpiar = (id: string) => setErrores((prev) => {

@@ -56,12 +56,7 @@ def _bloquear_cotizacion(cotizacion_id):
 def listar_cotizaciones(request, buscar: Optional[str] = Query(None, max_length=60), estado: Optional[str] = None,
                         desde: Optional[datetime] = None, hasta: Optional[datetime] = None,
                         pagina: int = Query(1, ge=1, le=100_000), por_pagina: int = Query(10, ge=1, le=100)):
-    """Listado de proyectos, del más nuevo al más antiguo, paginado en el servidor.
-
-    - `desde` / `hasta`: instantes con zona horaria (el navegador manda el inicio de su día local); `hasta` no se incluye.
-    - `buscar`: cliente, código, dirección, teléfono o RUN.
-    - `estado`: BORRADOR, ACEPTADA o FINALIZADA (sin él, todos).
-    """
+    """Listado de proyectos, del más nuevo al más antiguo, paginado en el servidor."""
     if estado and estado not in ESTADOS_LISTADO:
         return 400, {"message": "Estado no válido. Use BORRADOR, ACEPTADA o FINALIZADA."}
     vigencia.purgar_si_toca()  # respaldo: normalmente ya lo hizo el mantenimiento programado
@@ -88,8 +83,7 @@ def listar_cotizaciones(request, buscar: Optional[str] = Query(None, max_length=
 
 @router.post("/cotizaciones/", response={200: CotizacionSchema, 400: MessageSchema}, auth=AuthBearer())
 def crear_cotizacion(request, data: CotizacionInSchema):
-    """Crea la cotización con su lista de materiales, mano de obra, traslados, hitos de pago 40/30/30 y ficha de obra.
-    El estado nunca se elige: toda cotización nueva queda «Cotizado» y cambia sola con los pagos."""
+    """Crea la cotización con su lista de materiales, mano de obra, traslados, hitos de pago 40/30/30 y ficha de obra."""
     try:
         with transaction.atomic():
             codigo = f"COT-{datetime.now().strftime('%Y%m')}-{uuid.uuid4().hex[:10].upper()}"
@@ -202,11 +196,7 @@ def resumir_cotizacion(request, cotizacion_id: int, para: str = "interno"):
 
 @router.delete("/cotizaciones/{cotizacion_id}/", response={200: MessageSchema, 404: MessageSchema, 409: MessageSchema}, auth=AuthPermiso("eliminar_proyectos"))
 def eliminar_cotizacion(request, cotizacion_id: int):
-    """Cancela la cotización u obra con todo lo asociado (avance, lista, historial).
-
-    El Admin puede eliminar cualquiera. El Operador necesita el permiso «eliminar_proyectos», y si hay pagos registrados
-    además «eliminar_proyectos_con_pagos»: un proyecto con abonos es respaldo contable. Los proyectos del portafolio se conservan.
-    """
+    """Cancela la cotización u obra con todo lo asociado (avance, lista, historial)."""
     with transaction.atomic():
         if not Cotizacion.objects.select_for_update().filter(id=cotizacion_id).exists():
             return 404, {"message": "Cotización no encontrada"}
@@ -223,7 +213,7 @@ def eliminar_cotizacion(request, cotizacion_id: int):
 
 @router.patch("/cotizaciones/{cotizacion_id}/estado", response={200: CotizacionSchema, 404: MessageSchema, 400: MessageSchema, 409: MessageSchema}, auth=AuthBearer())
 def actualizar_estado_cotizacion(request, cotizacion_id: int, data: CotizacionEstadoUpdateSchema):
-    """El estado depende de los pagos: solo se acepta el que ya corresponde. Se mantiene para no romper clientes antiguos."""
+    """El estado depende de los pagos: solo se acepta el que ya corresponde."""
     if data.estado not in ESTADOS_LISTADO:
         return 400, {"message": "Estado no válido. Use BORRADOR, ACEPTADA o FINALIZADA."}
     cotizacion = Cotizacion.objects.filter(id=cotizacion_id).first()
@@ -265,8 +255,7 @@ def _definir_nivelacion(cotizacion_id, data):
 
 @router.patch("/cotizaciones/{cotizacion_id}/", response={200: dict, 400: MessageSchema, 404: MessageSchema, 409: MessageSchema}, auth=AuthBearer())
 def editar_cotizacion(request, cotizacion_id: int, data: CotizacionEditSchema):
-    """Edita una cotización ya emitida y reajusta el monto total. La diferencia se reparte entre los hitos pendientes
-    y queda registrada (con motivo) en el historial de cambios."""
+    """Edita una cotización ya emitida y reajusta el monto total."""
     with transaction.atomic():
         return _editar_cotizacion(request, cotizacion_id, data)
 

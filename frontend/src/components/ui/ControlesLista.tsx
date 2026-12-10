@@ -26,7 +26,7 @@ export function CampoBusqueda({ etiqueta, placeholder, id = "buscar" }: { etique
   );
 }
 
-/** Grupo de botones excluyentes (estado, categoría…). El activo va subrayado y marcado con aria-pressed, no solo por color. */
+/** Grupo de botones excluyentes (estado, categoría…). */
 export function FiltroSegmentado<T extends string>({ etiqueta, opciones, valor, onChange }: {
   etiqueta: string; opciones: { k: T; t: string; n?: number }[]; valor: T; onChange: (k: T) => void;
 }) {

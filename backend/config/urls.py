@@ -19,7 +19,6 @@ from core.seguridad.limites import IpRateThrottle
 ######### entrada de la API #########
 
 # En producción no se publica la documentación de la API (ni openapi.json): solo en desarrollo.
-# Límites por minuto: por IP del visitante y por usuario autenticado (el inicio de sesión tiene uno más estricto).
 def _solo_admin(vista):
     """La documentación (Swagger) solo la ve un Admin con sesión iniciada: se entra desde el sitio, que pone el token de la cookie."""
     @wraps(vista)

@@ -1,11 +1,4 @@
-"""Reportes de gestión: datos (desde las vistas SQL de la migración 0027) y exportación a CSV, Excel y PDF.
-
-Tres reportes:
-- operativo: detalle de cotizaciones (una fila por proyecto, con lo cobrado, el saldo y el avance). Filtros: fechas, estado y texto.
-- gerencial: ganancia por trimestre y estado, con totales y gráfico. Solo Admin (muestra ganancias).
-- periodo: pagos recibidos por mes y método dentro de un rango de fechas.
-
-CSV: UTF-8 con BOM (para que Excel respete las tildes), separador «;» y números sin separador de miles."""
+"""Reportes de gestión: datos (desde las vistas SQL de la migración 0027) y exportación a CSV, Excel y PDF."""
 import csv
 import io
 from dataclasses import dataclass, field

@@ -1,7 +1,4 @@
-"""Restaura un respaldo hecho con respaldar_bd.
-
-Uso:  python manage.py restaurar_bd respaldo.json.gz [--reemplazar]
-Si la base ya tiene datos se niega, salvo con --reemplazar (que primero la vacía por completo)."""
+"""Restaura un respaldo hecho con respaldar_bd."""
 from django.core.management import call_command
 from django.core.management.base import BaseCommand, CommandError
 

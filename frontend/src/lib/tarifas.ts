@@ -1,5 +1,5 @@
-/** Tarifas del cálculo que se pueden cambiar solo para una cotización (espejo de calculo.TARIFAS_POR_COTIZACION del servidor).
- *  La ganancia por m² se maneja con su propio campo; el resto del cálculo se cambia únicamente en la sección Tarifas. */
+/** Tarifas del cálculo que se pueden cambiar solo para una cotización (espejo de calculo.TARIFAS_POR_COTIZACION del
+ *  servidor). */
 export interface AjusteTarifa {
   clave: string;
   etiqueta: string;

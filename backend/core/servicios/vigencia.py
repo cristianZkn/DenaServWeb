@@ -1,6 +1,6 @@
-"""Vencimiento de cotizaciones sin primer pago: pasados DIAS_VIGENCIA_COTIZACION días desde su creación se eliminan, con la
-misma baja en cascada de la eliminación manual (no hay archivos aparte: pagos, bitácora y contrato viven en la base) y una
-huella en la auditoría. Se dispara al consultar listados y reportes (no hay planificador fiable), a lo sumo una vez por hora."""
+"""Vencimiento de cotizaciones sin primer pago: pasados DIAS_VIGENCIA_COTIZACION días desde su creación se eliminan, con
+la misma baja en cascada de la eliminación manual (no hay archivos aparte: pagos, bitácora y contrato viven en la
+base) y una huella en la auditoría."""
 import logging
 import time
 

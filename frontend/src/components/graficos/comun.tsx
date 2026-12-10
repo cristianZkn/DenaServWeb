@@ -23,7 +23,7 @@ export function promedioDe(datos: Fila[], series: Serie[], apilado = false) {
 
 type VB = { x?: number; y?: number; width?: number; height?: number };
 
-/** Burbuja redondeada de la «regla de nivel». `vertical`: la línea es x=valor (barras horizontales). */
+/** Burbuja redondeada de la «regla de nivel». */
 export function etiquetaRegla(texto: string, vertical = false) {
   const w = texto.length * 6.4 + 14;
   return function EtiquetaRegla({ viewBox }: { viewBox?: VB }): ReactElement {

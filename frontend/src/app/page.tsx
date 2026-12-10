@@ -1,9 +1,6 @@
 "use client";
 
-/**
- * Portada pública: cabecera, presentación de la empresa, obras, servicios, catálogo, forma de trabajo y contacto.
- * Cada bloque está en `_componentes/` (carpeta privada: Next.js no la convierte en ruta).
- */
+/** Portada pública: cabecera, presentación de la empresa, obras, servicios, catálogo, forma de trabajo y contacto. */
 
 import Link from "next/link";
 import Reveal from "@/components/publico/Reveal";

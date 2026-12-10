@@ -1,11 +1,4 @@
-"""Datos de prueba sintéticos: cotizaciones con 12 meses de historia, sus hitos de pago, abonos y avance de obra.
-
-Uso:   python manage.py sembrar_datos --base-de-pruebas [--cantidad 520] [--semilla 7]
-Borra: python manage.py sembrar_datos --base-de-pruebas --limpiar
-
-Todo lo que crea es inventado (nombres, RUN, teléfonos y direcciones no corresponden a personas reales) y queda marcado:
-las cotizaciones llevan el código «SIM-…» y pertenecen al usuario sintetico@denaserv.test, de modo que `--limpiar` las quita sin
-tocar los datos reales. Como el .env local puede apuntar a producción, el comando exige el indicador --base-de-pruebas."""
+"""Datos de prueba sintéticos: cotizaciones con 12 meses de historia, sus hitos de pago, abonos y avance de obra."""
 import random
 from datetime import datetime, time, timedelta
 from decimal import Decimal as D

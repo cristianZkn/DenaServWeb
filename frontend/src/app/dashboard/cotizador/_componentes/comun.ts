@@ -15,8 +15,7 @@ export interface CatalogoItem {
   descuento_pct?: number;
 }
 
-/** Material de la lista, tal como lo edita el usuario (la cantidad se guarda como texto mientras se escribe).
- *  `instala`/`tarifa`: solo para materiales con tarifa de instalación en el catálogo; se deciden en cada cotización sin tocar el catálogo. */
+/** Material de la lista, tal como lo edita el usuario (la cantidad se guarda como texto mientras se escribe). */
 export interface MaterialLista { catalogo_id: number; cantidad: string; instala: boolean; tarifa: string }
 
 /** Respuesta del servidor ya convertida a números. */
@@ -39,7 +38,7 @@ export interface Presupuesto {
 /** Precio de un combustible (CNE o manual). */
 export type Combustible = { tipo: string; nombre: string; precio: number; manual?: boolean; zona: string; fuente: string; actualizado_en: string };
 
-/** Un tipo de traslado. `camion`: cuesta una tarifa por día; `cemento`: se cobra por camión. Los demás usan combustible. */
+/** Un tipo de traslado. */
 export interface TipoTraslado { tipo: string; titulo: string; descripcion: string; camion?: boolean; cemento?: boolean }
 
 /** Datos de un traslado mientras se escriben. */
@@ -59,9 +58,9 @@ export const ETIQUETA_CATEGORIA: Record<string, string> = {
 export const TRASLADOS: TipoTraslado[] = [
   { tipo: "MAESTROS", titulo: "Traslado de maestros", descripcion: "Movilización diaria del equipo de trabajadores." },
   { tipo: "MATERIALES", titulo: "Traslado de materiales", descripcion: "Transporte de los materiales de la obra." },
-  // El flete no usa combustible: cuesta una tarifa fija por día (Tarifas → «Flete camión»). Es opcional.
+  // El flete no usa combustible: cuesta una tarifa fija por día (Tarifas → «Flete camión»).
   { tipo: "CAMION", titulo: "Traslado flete", descripcion: "Flete contratado por día. Si no se usa, deje los días en blanco.", camion: true },
-  // Camión de cemento (se usa sobre todo para fabricar radieres). Parte en 0: solo se cobra si se indica al menos un camión.
+  // Camión de cemento (se usa sobre todo para fabricar radieres).
   { tipo: "CEMENTO", titulo: "Camión de cemento", descripcion: "Normalmente se usa para fabricar radieres. Si la obra no lo necesita, deje 0 camiones.", cemento: true },
 ];
 

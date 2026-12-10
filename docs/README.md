@@ -3,7 +3,6 @@
 | Archivo | Contenido |
 |---|---|
 | [openapi.json](openapi.json) | Contrato OpenAPI 3 de la API (rutas, verbos, esquemas, códigos de estado y esquema de seguridad `Bearer`). |
-| [manual-de-usuario.md](manual-de-usuario.md) | Manual breve de uso por rol (Admin y Operador). |
 
 El contrato se genera desde el código; si cambia la API, se regenera con:
 

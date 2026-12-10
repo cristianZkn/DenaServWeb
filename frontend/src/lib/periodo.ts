@@ -1,4 +1,4 @@
-/** Filtro global de periodo del panel. URL: `periodo=2026-T1` | `periodo=2026` | `periodo=custom&desde=YYYY-MM-DD&hasta=YYYY-MM-DD`. */
+/** Filtro global de periodo del panel. */
 export type Periodo =
   | { tipo: "trimestre"; anio: number; trimestre: 1 | 2 | 3 | 4 }
   | { tipo: "anio"; anio: number }

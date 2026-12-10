@@ -173,8 +173,7 @@ class PreciosTests(TestCase):
         self.assertEqual((it.descuento_pct, it.precio_lista, it.costo_neto), (Decimal("20.00"), Decimal("12000.00"), Decimal("9600.00")))
 
     def test_actualizacion_en_segundo_plano(self):
-        # El hilo usa su propia conexión: lo que escriba queda fuera de la transacción del test y ensucia a los demás
-        # (en PostgreSQL). La auditoría de la sincronización se prueba aparte, sin hilo.
+        # El hilo usa su propia conexión: lo que escriba queda fuera de la transacción del test.
         with mock.patch("core.servicios.precios.auditoria.registrar"):
             self.assertTrue(precios.iniciar_actualizacion(tarea=lambda: {"revisados": 0}))
             for _ in range(50):

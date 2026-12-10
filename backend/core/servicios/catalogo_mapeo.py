@@ -1,14 +1,4 @@
-"""Mapeo 1 a 1 producto <-> ficha de la tienda, con las cuatro categorías obligatorias cubiertas.
-
-Se ejecuta a mano (`python manage.py mapear_catalogo`) y es idempotente: no es una migración para que no
-siembre datos en bases de prueba nuevas.
-
-- Desactiva los precios de relleno (bases y revestimientos cargados a mano, sin fuente).
-- Desactiva el duplicado del OSB SmartSide (estaba como insumo y como revestimiento con la misma ficha).
-- Reclasifica los productos ya mapeados en Techumbre / Tabiquería / Base-Radier y marca como verificados los que la
-  ficha confirma; deja SIN verificar (e inactivos) los que no coinciden con lo que se necesita.
-- Agrega los productos críticos que faltaban (saco de cemento y malla Acma).
-"""
+"""Mapeo 1 a 1 producto <-> ficha de la tienda, con las cuatro categorías obligatorias cubiertas."""
 S, E, M = "https://www.sodimac.cl/sodimac-cl/product/", "https://www.easy.cl/", "https://mct.cl/ficha/"
 A = "https://www.sodimac.cl/sodimac-cl/articulo/"  # fichas nuevas de Sodimac: /articulo/<id>/<nombre>/<sku>
 
@@ -36,10 +26,8 @@ MAPEO = [
 ]
 
 
-# Materiales del listado de presupuesto de referencia (casa de 60 m²), uno por ficha de tienda: el precio se lee de la ficha
-# y la cantidad se indica al cotizar. Los de «radier adicional» son los mismos de «radier de la casa», y los servicios y
-# traslados no tienen ficha (se calculan en el paso de traslado del cotizador). Sin ficha encontrada: cubre zinc, ventana a
-# piso 1500x2000, ventana estándar 1200x800 y tornillo de 3".
+# Materiales del listado de presupuesto de referencia (casa de 60 m²), uno por ficha de tienda: el precio se lee de la
+# ficha y la cantidad se indica al cotizar.
 MAPEO_PRESUPUESTO = [
     # Radier de la casa
     ("RADIER_CASA", A + "110277134/hormigon-preparado-para-radieres-sobrelosas-pilares-25-kg/110277137", "Hormigón preparado H20 25 kg (radieres)", "ETAPA_1", True),

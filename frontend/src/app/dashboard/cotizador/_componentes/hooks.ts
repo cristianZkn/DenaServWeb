@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { leerPresupuesto, type Combustible, type Presupuesto } from "./comun";
 
-/** Precios del combustible de hoy. `cargar(true)` fuerza una nueva consulta a la CNE. */
+/** Precios del combustible de hoy. */
 export function useCombustibles() {
   const [lista, setLista] = useState<Combustible[]>([]);
   const [error, setError] = useState("");

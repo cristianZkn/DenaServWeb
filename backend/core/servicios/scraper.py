@@ -1,11 +1,4 @@
-"""Lectura del precio de lista desde la ficha exacta de un producto (Easy, Sodimac, MCT, Ferrelan u otro proveedor).
-
-No usa buscadores: cada producto del catálogo guarda la URL de su ficha. En Easy y Sodimac el precio sale del
-JSON-LD (schema.org/Product) incrustado en la página; MCT no lo publica y se lee del HTML de la ficha. En la ficha
-de cualquier otro proveedor se prueba el JSON-LD y luego los metadatos de precio, solo si el sitio es público.
-Además del precio se lee si la tienda muestra el producto agotado (`sin_stock`).
-Ante bloqueos anti-bot (403/429/503) se reintenta con `cloudscraper`, si está instalado.
-"""
+"""Lectura del precio de lista desde la ficha exacta de un producto (Easy, Sodimac, MCT, Ferrelan u otro proveedor)."""
 import html as html_lib
 import ipaddress
 import json
@@ -32,14 +25,13 @@ HEADERS = {
 BLOQUEO = {403, 429, 503}
 REDIRECCION = {301, 302, 303, 307, 308}
 MAX_SALTOS = 5  # las tiendas redirigen una o dos veces (por ejemplo, a la URL canónica de la ficha)
-# MCT tiene precio y stock distintos en cada sucursal y, sin elegir una, muestra los de Santiago. Se pide la sucursal de la
-# empresa con la cookie `sucursal`: 6 = MCT Los Ángeles (15 = Concepción, 9 = Santiago). Se cambia con MCT_SUCURSAL.
+# MCT tiene precio y stock distintos en cada sucursal y, sin elegir una, muestra los de Santiago.
 MCT_SUCURSAL = os.getenv("MCT_SUCURSAL", "6").strip()
 AGOTADO = {"outofstock", "soldout", "discontinued", "oos", "agotado"}  # disponibilidad de schema.org o metadatos
 
 
 class ErrorExtraccion(Exception):
-    """No se pudo leer el precio (tienda caída, ficha eliminada, bloqueo o página sin precio). El mensaje es para el usuario."""
+    """No se pudo leer el precio (tienda caída, ficha eliminada, bloqueo o página sin precio)."""
 
 
 def tienda_de(url: str) -> str:
@@ -60,9 +52,9 @@ def tienda_conocida(url: str) -> str | None:
 
 
 def _host_publico(host: str) -> None:
-    """La ficha de un proveedor que no es una tienda conocida solo se pide si su dominio apunta a internet:
-    nunca a la red interna, al propio servidor ni a los metadatos de la nube (SSRF).
-    shortcut: valida la IP al momento de revisar; un DNS que cambie justo antes de la descarga no se detecta."""
+    """La ficha de un proveedor que no es una tienda conocida solo se pide si su dominio apunta a internet: nunca a la
+    red interna, al propio servidor ni a los metadatos de la nube (SSRF). shortcut: valida la IP al momento de
+    revisar; un DNS que cambie justo antes de la descarga no se detecta."""
     if not host:
         raise ErrorExtraccion("La dirección de la ficha no es válida.")
     try:
@@ -74,8 +66,7 @@ def _host_publico(host: str) -> None:
 
 
 def url_segura(url: str) -> str:
-    """URL lista para pedirla: https, y de una tienda conocida o de un sitio público. Una ficha guardada con http://
-    se pide por https."""
+    """URL lista para pedirla: https, y de una tienda conocida o de un sitio público."""
     url = (url or "").strip()
     if url.startswith("http://"):
         url = "https://" + url[len("http://"):]
@@ -96,8 +87,7 @@ def _mismo_sitio(origen: str, destino: str) -> bool:
 
 
 def _pedir(obtener, url: str, verify, cookies=None):
-    """GET sin seguir redirecciones solas: cada salto se valida antes de pedirlo. Así una redirección (o un open
-    redirect en la tienda) no puede usar el servidor para consultar direcciones internas o de otros sitios."""
+    """GET sin seguir redirecciones solas: cada salto se valida antes de pedirlo."""
     for _ in range(MAX_SALTOS + 1):
         r = obtener(url, headers=HEADERS, timeout=TIMEOUT, verify=verify, allow_redirects=False, cookies=cookies)
         if r.status_code not in REDIRECCION or not r.headers.get("Location"):
@@ -111,8 +101,8 @@ def _pedir(obtener, url: str, verify, cookies=None):
 
 @lru_cache(maxsize=1)
 def _ca_mct() -> str:
-    """mct.cl no envía su certificado intermedio (Thawte TLS RSA CA G1): se agrega a las CA de certifi
-    para verificar el TLS sin desactivar la verificación."""
+    """mct.cl no envía su certificado intermedio (Thawte TLS RSA CA G1): se agrega a las CA de certifi para verificar el
+    TLS sin desactivar la verificación."""
     import certifi
     extra = (Path(__file__).parent / "certs" / "thawte_tls_rsa_ca_g1.pem").read_text()
     f = tempfile.NamedTemporaryFile("w", suffix=".pem", delete=False)
@@ -131,7 +121,7 @@ def _con_cloudscraper(url: str, verify, cookies=None):
 
 
 def descargar(url: str, pausa=time.sleep) -> str:
-    """HTML de la ficha. Reintenta ante caídas de red; si la tienda bloquea, prueba con cloudscraper."""
+    """HTML de la ficha."""
     url = url_segura(url)
     mct = tienda_conocida(url) == "mct"
     verify = _ca_mct() if mct else True
@@ -195,8 +185,7 @@ def _es_agotado(valor) -> bool:
 
 
 def parsear_json_ld(html: str) -> dict:
-    """Producto, precio vigente y stock del JSON-LD de la ficha (Easy, Sodimac). Agotado = todas sus ofertas dicen
-    OutOfStock; un producto agotado que ya no publica precio se devuelve con `precio` None."""
+    """Producto, precio vigente y stock del JSON-LD de la ficha (Easy, Sodimac)."""
     for p in _productos_ld(html):
         ofertas = p.get("offers") or []
         ofertas = [o for o in (ofertas if isinstance(ofertas, list) else [ofertas]) if isinstance(o, dict)]
@@ -213,8 +202,7 @@ def parsear_json_ld(html: str) -> dict:
 
 def parsear_mct(html: str, url: str = "") -> dict:
     """Ficha de mct.cl (de la sucursal pedida): nombre en el <h1>, precio vigente en span.precioOfertaFicha y stock en
-    #stockFicha («Stock disponible» / «Sin stock»). Si la sucursal no vende el producto, la ficha sale sin el bloque
-    del producto (solo el encabezado de la tienda): se informa como sin stock y sin precio."""
+    #stockFicha («Stock disponible» / «Sin stock»)."""
     soup = BeautifulSoup(html, "html.parser")
     precio = soup.select_one("span.precioOfertaFicha")
     nombre = soup.select_one("h1")
@@ -232,7 +220,7 @@ def parsear_mct(html: str, url: str = "") -> dict:
 
 
 def _precio_meta(valor) -> Decimal | None:
-    """Precio de un metadato HTML. Entiende '13190.0', '28.907' (miles chilenos) y '28,907.00' (miles con coma)."""
+    """Precio de un metadato HTML."""
     s = str(valor or "").strip().replace("$", "").strip()
     if re.fullmatch(r"\d{1,3}(\.\d{3})+(,\d+)?", s):
         s = s.replace(".", "").split(",")[0]
@@ -242,8 +230,8 @@ def _precio_meta(valor) -> Decimal | None:
 
 
 def parsear_meta(html: str) -> dict:
-    """Ficha de tiendas Jumpseller (Ferrelan): el precio vigente va en los metadatos `product:price:amount` y el
-    nombre en `og:title`; `og:id` es el código interno del producto (sirve como SKU)."""
+    """Ficha de tiendas Jumpseller (Ferrelan): el precio vigente va en los metadatos `product:price:amount` y el nombre
+    en `og:title`; `og:id` es el código interno del producto (sirve como SKU)."""
     soup = BeautifulSoup(html, "html.parser")
 
     def meta(*claves):
@@ -291,8 +279,8 @@ def _tachado_ld(html: str, vigente: Decimal) -> Decimal | None:
 
 
 def _normal_easy(html: str, vigente: Decimal) -> Decimal | None:
-    """Precio normal de Easy: primero el tachado del JSON-LD del producto; si no está, los {normalPrice, offerPrice} de la
-    página, cuando el precio de oferta es el vigente."""
+    """Precio normal de Easy: primero el tachado del JSON-LD del producto; si no está, los {normalPrice, offerPrice} de
+    la página, cuando el precio de oferta es el vigente."""
     tachado = _tachado_ld(html, vigente)
     if tachado:
         return tachado
@@ -304,10 +292,7 @@ def _normal_easy(html: str, vigente: Decimal) -> Decimal | None:
 
 
 def _precios_sodimac(html: str, sku: str = "") -> tuple:
-    """(vigente, normal, agotado) de Sodimac desde los datos del producto (__NEXT_DATA__), de la variante con ese SKU.
-    Vigente = el menor precio sin tachar que paga cualquiera (internet o evento); el precio con tarjeta CMR no cuenta
-    porque exige esa tarjeta. Normal = el precio tachado. El JSON-LD de Sodimac trae esos precios como varias ofertas
-    sin orden fijo, así que no sirve para saber cuál es cuál."""
+    """(vigente, normal, agotado) de Sodimac desde los datos del producto (__NEXT_DATA__), de la variante con ese SKU."""
     nd = BeautifulSoup(html, "html.parser").find("script", id="__NEXT_DATA__")
     producto = json.loads(nd.string)["props"]["pageProps"]["productData"]
     variantes = producto["variants"]
@@ -337,9 +322,9 @@ def _con_normal(lectura: dict, normal) -> dict:
 
 
 def extraer(url: str) -> dict:
-    """{'nombre', 'sku', 'precio' (vigente, Decimal CLP), 'sin_stock' y, si la tienda muestra un descuento, 'precio_normal'}
-    de la ficha. 'precio' es None solo si el producto está agotado y la tienda ya no muestra su precio.
-    Lanza ErrorExtraccion con un mensaje claro."""
+    """{'nombre', 'sku', 'precio' (vigente, Decimal CLP), 'sin_stock' y, si la tienda muestra un descuento,
+    'precio_normal'} de la ficha. 'precio' es None solo si el producto está agotado y la tienda ya no muestra su
+    precio."""
     tienda = tienda_conocida(url)
     html = descargar(url)
     if tienda is None:

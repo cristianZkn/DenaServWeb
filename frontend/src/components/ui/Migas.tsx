@@ -4,7 +4,7 @@ import Link from "next/link";
 const PADRE: Record<string, string> = { proyecto: "proyectos" };
 const EXTRA: Record<string, string> = { proyecto: "Proyecto", cotizador: "Cotizador" };
 
-/** Ruta de migas del panel («Proyectos / Proyecto»). `titulos` mapea el primer segmento tras /dashboard al nombre del menú. Oculta en /dashboard. */
+/** Ruta de migas del panel («Proyectos / Proyecto»). */
 export default function Migas({ pathname, titulos }: { pathname: string; titulos: Record<string, string> }) {
   const segs = pathname.split("/").filter(Boolean).slice(1);
   if (segs.length === 0) return null;

@@ -1,9 +1,6 @@
 "use client";
 
-/**
- * Ficha interna de un proyecto: datos del cliente, cambios de valor, materiales, pagos, bitácora, ganancias e historial.
- * Cada sección grande está en `_componentes/` (carpeta privada: Next.js no la convierte en ruta).
- */
+/** Ficha interna de un proyecto: datos del cliente, cambios de valor, materiales, pagos, bitácora, ganancias e historial. */
 
 import { Suspense, use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -121,7 +118,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
     fetch("/api/catalogo-tipos/?categoria=REVESTIMIENTO&activo=true").then(async (r) => { if (r.ok) setRevest(await r.json()); });
   }, [cargar]);
 
-  /** Cuerpo del PATCH: solo los datos del cliente, o además todo lo que afecta el valor. `aplicar=false` solo calcula. */
+  /** Cuerpo del PATCH: solo los datos del cliente, o además todo lo que afecta el valor. */
   const payload = (aplicar: boolean, soloDatos = false) => {
     const datos = {
       cliente_nombre: form.cliente_nombre,
@@ -140,7 +137,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
       ganancia_m2: Number(form.ganancia_m2) || 0,
       radier_m2: Number(form.radier_m2) || 0,
       ajuste_monto: Number(form.ajuste_monto) || 0,
-      // Solo cotizaciones por tarifas: las que se apartan de la vigente. Vacío vuelve a todas las vigentes.
+      // Solo cotizaciones por tarifas: las que se apartan de la vigente.
       ...(cot?.modo_tarifas ? { tarifas_personalizadas: tarifasPersonalizadas(ajustes, vigentes, ajustesDe(cot, Number(form.m2_vigas_vista) || 0)) } : {}),
       motivo,
       aplicar,

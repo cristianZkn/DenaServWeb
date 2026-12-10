@@ -1,11 +1,4 @@
-"""Precio real del combustible según Bencina en Línea (Comisión Nacional de Energía, API pública).
-
-Primero se buscan las estaciones de la marca (Copec) de la comuna (Los Ángeles, Región del Biobío) y se promedian sus precios;
-si una de ellas no informa un combustible se usa la marca en toda la región. Si eso no es posible (la CNE no responde o no trae
-los 4 combustibles) se usa el promedio de las zonas de la CNE (Zona Centro + Zona Sur). Cada precio guarda de dónde salió.
-
-Se guarda el último precio leído para seguir cotizando si la CNE no responde; se vuelve a consultar si tiene más de 6 horas.
-"""
+"""Precio real del combustible según Bencina en Línea (Comisión Nacional de Energía, API pública)."""
 import logging
 import os
 import re
@@ -28,8 +21,7 @@ VIGENCIA = timedelta(hours=6)
 MARCA = os.getenv("COMBUSTIBLE_MARCA", "Copec")
 COMUNA = os.getenv("COMBUSTIBLE_COMUNA", "Los Ángeles")
 REGION = os.getenv("COMBUSTIBLE_REGION", "Biobío")
-# La CNE identifica la marca con un número (campo `marca`), sin su nombre. El 5 es la cadena con más estaciones del país (710), que en
-# Chile es Copec; se puede cambiar con COMBUSTIBLE_MARCA_ID (si queda vacío se usa la cadena más grande).
+# La CNE identifica la marca con un número (campo `marca`), sin su nombre.
 MARCA_ID = os.getenv("COMBUSTIBLE_MARCA_ID", "5").strip()
 PRECIO_MIN, PRECIO_MAX = Decimal(400), Decimal(2500)  # fuera de este rango (CLP por litro) el dato se considera erróneo
 
@@ -48,8 +40,7 @@ def nombre_zona() -> str:
 
 
 def leer_cne(zonas: list | None = None) -> dict:
-    """{tipo: precio por litro}: promedio de las zonas indicadas (por defecto el centro-sur del país). Lanza ValueError si la
-    CNE no responde o no trae los 4 combustibles."""
+    """{tipo: precio por litro}: promedio de las zonas indicadas (por defecto el centro-sur del país)."""
     zonas = [z.lower() for z in (zonas or settings.COMBUSTIBLE_ZONAS)]
     try:
         r = requests.get(URL_CNE, timeout=10, headers={"User-Agent": "Mozilla/5.0 DenaServ"})
@@ -69,8 +60,7 @@ def leer_cne(zonas: list | None = None) -> dict:
 
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Estaciones de una marca en una comuna (Copec · Los Ángeles). Los nombres de los campos de la CNE se buscan sin distinguir
-# mayúsculas ni tildes y en cualquier nivel del registro, porque la API de Bencina en Línea no los documenta.
+# Estaciones de una marca en una comuna (Copec · Los Ángeles).
 # ---------------------------------------------------------------------------------------------------------------------
 def _norm(valor) -> str:
     """Texto en minúsculas, sin tildes ni espacios de más (para comparar nombres)."""
@@ -102,8 +92,7 @@ def _tipo_combustible(nombre):
 
 
 def _numero(v):
-    """Precio como número. La CNE lo entrega como "1666.000" (decimales) y otros formatos usan "1.666" o "1.666,00" (miles):
-    se prueban las lecturas posibles y se toma la que cae en el rango de un precio por litro."""
+    """Precio como número."""
     if isinstance(v, (int, float, Decimal)):
         candidatos = [str(v)]
     else:
@@ -120,8 +109,7 @@ def _numero(v):
 
 
 def _precios_de(est) -> dict:
-    """{tipo: [precios]} de una estación. Acepta `precios` como diccionario ({"93": {"precio": 1604}}) o como lista de
-    {combustible, precio}, y también registros con una fila por combustible."""
+    """{tipo: [precios]} de una estación."""
     out = {}
 
     def agregar(nombre, valor):
@@ -163,7 +151,7 @@ def _es_de(est, claves, valores, exacto=False) -> bool:
 
 
 def _es_de_marca(est, marca, marca_id=None) -> bool:
-    """¿La estación es de la marca? Por su número de marca si se conoce y, si no, por el nombre en cualquier dato de texto."""
+    """¿La estación es de la marca?"""
     if marca_id and str(est.get("marca")) == str(marca_id):
         return True
     m = _norm(marca)
@@ -208,8 +196,8 @@ def _lista_de_estaciones(datos):
 
 
 def leer_estaciones(marca=None, comuna=None, region=None) -> dict:
-    """{tipo: (precio por litro, texto del lugar)}: promedio de las estaciones de la marca en la comuna; si una no informa un
-    combustible se usa la marca en toda la región. Lanza ValueError si la CNE no responde o no trae los 4 combustibles."""
+    """{tipo: (precio por litro, texto del lugar)}: promedio de las estaciones de la marca en la comuna; si una no
+    informa un combustible se usa la marca en toda la región."""
     marca, comuna, region = marca or MARCA, comuna or COMUNA, region or REGION
     try:
         r = requests.get(URL_ESTACIONES, timeout=20, headers={"User-Agent": "Mozilla/5.0 DenaServ"})
@@ -249,7 +237,7 @@ def _fila(tipo, p):
 
 
 def actualizar() -> list:
-    """Consulta a la CNE y guarda los precios, salvo los que la empresa fijó a mano. Lanza ValueError si no se pudo."""
+    """Consulta a la CNE y guarda los precios, salvo los que la empresa fijó a mano."""
     ahora = timezone.now()
     manuales = set(PrecioCombustible.objects.filter(manual=True).values_list("tipo", flat=True))
     for tipo, (precio, lugar, fuente) in leer_precios().items():
@@ -260,11 +248,7 @@ def actualizar() -> list:
 
 
 def listar(refrescar: bool = True, vigencia: timedelta = VIGENCIA) -> list:
-    """Precios vigentes. Si los de la CNE guardados tienen más de `vigencia` (o falta alguno) se consultan de nuevo; si la CNE
-    no responde se usan los guardados (o los fijados a mano), y si falta alguno se lanza ValueError.
-
-    El mantenimiento programado los refresca antes de que venzan (ver api.mantenimiento), así que una petición del panel
-    casi nunca espera a la CNE; esta consulta queda como respaldo."""
+    """Precios vigentes."""
     filas = {p.tipo: p for p in PrecioCombustible.objects.all()}
     vencidos = len(filas) < len(TIPOS) or any(timezone.now() - p.actualizado_en > vigencia for p in filas.values() if not p.manual)
     if refrescar and vencidos:
@@ -288,13 +272,13 @@ def estado() -> dict:
 
 
 def fijar_manual(tipo: str, valor: Decimal) -> None:
-    """Precio escrito por la empresa (por ejemplo si la CNE no responde). Rige hasta que se vuelva al de la CNE."""
+    """Precio escrito por la empresa (por ejemplo si la CNE no responde)."""
     PrecioCombustible.objects.update_or_create(
         tipo=tipo, defaults={"precio": valor, "manual": True, "zona": "", "fuente": "Ingresado manualmente", "actualizado_en": timezone.now()})
 
 
 def volver_a_cne(tipo: str) -> None:
-    """Deja de usar el precio manual y toma el de la CNE. Lanza ValueError si la CNE no responde (se conserva el manual)."""
+    """Deja de usar el precio manual y toma el de la CNE."""
     precio, lugar, fuente = leer_precios()[tipo]
     PrecioCombustible.objects.update_or_create(
         tipo=tipo, defaults={"precio": precio, "manual": False, "zona": lugar, "fuente": fuente, "actualizado_en": timezone.now()})

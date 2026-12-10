@@ -18,7 +18,7 @@ function Numero({ n, animar }: { n: number; animar: boolean }) {
   return <>{entero(animar ? v : n)}</>;
 }
 
-/** Tres contadores grandes por estado del proyecto; cada uno lleva a Proyectos ya filtrado (?estado=). Son totales actuales, sin período ni búsqueda. */
+/** Tres contadores grandes por estado del proyecto; cada uno lleva a Proyectos ya filtrado (?estado=). */
 export default function Conteos({ datos, animar }: { datos: ConteoEstados; animar: boolean }) {
   return (
     <section aria-labelledby="cont-t">

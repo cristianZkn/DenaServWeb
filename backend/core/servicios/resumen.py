@@ -1,9 +1,4 @@
-"""Resumen de un proyecto (cotización + obra) para la empresa o para enviarlo al cliente.
-
-Los hechos salen siempre de la base de datos (resumen_base). Si hay GROQ_API_KEY se le pide a un modelo gratuito de Groq que
-los redacte mejor y sintetice la bitácora; si no hay clave, el servicio no responde o se acaba la cuota, se entrega el texto base.
-A la IA solo viajan montos, avances y notas: nunca el nombre, RUT, teléfono ni dirección del cliente.
-"""
+"""Resumen de un proyecto (cotización + obra) para la empresa o para enviarlo al cliente."""
 import logging
 
 import requests

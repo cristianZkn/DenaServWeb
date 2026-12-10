@@ -1,15 +1,6 @@
 "use client";
 
-/**
- * Nueva cotización.
- *
- * El valor de la obra se arma exclusivamente con la lista:
- *   materiales + mano de obra (tarifa por m² x trabajadores) + traslado (combustible según km y días) + ganancia.
- * Cada vez que cambia un dato, el servidor recalcula el presupuesto (`/api/cotizaciones/calcular`) y esta
- * pantalla solo lo muestra; el mismo cálculo se repite al guardar, por lo que nunca se confía en montos del navegador.
- *
- * Las piezas de cada paso están en `_componentes/` (carpeta privada: Next.js no la convierte en ruta).
- */
+/** Nueva cotización. */
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -360,7 +351,7 @@ export default function CotizadorPage() {
             </p>
           </Paso>
 
-          {/* Paso 4: traslados. Misma distancia para todos; combustible y días propios de cada uno */}
+          {/* Paso 4: traslados. */}
           <Paso n={4} titulo="Traslados" completo={trasladosOk}>
             <PasoTraslados
               distancia={formData.distancia_flete_km} setCampo={setCampo} errores={errores} exigir={exigir}

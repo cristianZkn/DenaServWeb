@@ -1,7 +1,4 @@
-"""Patrón Repository: único lugar donde los servicios de pagos y de obra tocan la base de datos (ORM de Django).
-
-Cada repositorio encapsula las consultas de una entidad; los servicios (core/servicios/pagos_obra.py) los reciben por constructor,
-así que en las pruebas unitarias se reemplazan por versiones en memoria."""
+"""Patrón Repository: único lugar donde los servicios de pagos y de obra tocan la base de datos (ORM de Django)."""
 from datetime import date
 
 from ..models import BitacoraAvance, Cotizacion, DetalleRegistro, HitoPago, ObraEjecucion
@@ -10,7 +7,7 @@ from ..models import BitacoraAvance, Cotizacion, DetalleRegistro, HitoPago, Obra
 class HitoRepositorio:
     """Consultas de los hitos de pago."""
     def obtener(self, hito_id, bloquear=False):
-        """El hito con su cotización. `bloquear` toma el candado de la fila hasta terminar la transacción (evita abonos simultáneos)."""
+        """El hito con su cotización."""
         qs = HitoPago.objects.select_related("cotizacion")
         return (qs.select_for_update() if bloquear else qs).filter(id=hito_id).first()
 

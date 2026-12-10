@@ -13,7 +13,7 @@ const SECCIONES = [
   { id: "historial", titulo: "Historial" },
 ];
 
-/** Sección: una superficie de papel con título y línea fina. `scroll-mt` deja el título visible bajo el selector fijo. */
+/** Sección: una superficie de papel con título y línea fina. */
 export function Seccion({ id, titulo, nota, children }: { id: string; titulo: string; nota?: string; children: React.ReactNode }) {
   return (
     <section id={id} aria-labelledby={`${id}-t`} className="superficie scroll-mt-16 lg:scroll-mt-6">
@@ -26,7 +26,7 @@ export function Seccion({ id, titulo, nota, children }: { id: string; titulo: st
   );
 }
 
-/** Índice de secciones: lateral fijo desde lg; en móvil, fichas con scroll horizontal bajo el encabezado. Resalta la sección visible. */
+/** Índice de secciones: lateral fijo desde lg; en móvil, fichas con scroll horizontal bajo el encabezado. */
 export function IndiceSecciones() {
   const [activa, setActiva] = useState(SECCIONES[0].id);
   const fichas = useRef<HTMLDivElement>(null);

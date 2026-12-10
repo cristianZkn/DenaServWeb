@@ -21,10 +21,7 @@ const JSON_HDR = { "Content-Type": "application/json" };
 // Ícono de cada grupo; uno nuevo en el backend usa el escudo.
 const ICONO_GRUPO: Record<string, NombreIcono> = { Proyectos: "carpeta", Precios: "dolar", "Sitio público": "casa", Reportes: "documento" };
 
-/**
- * Permisos del rol Operador (solo Admin: el menú no la muestra y el servidor responde 403).
- * Los interruptores cambian un borrador local; nada se aplica hasta «Guardar cambios».
- */
+/** Permisos del rol Operador (solo Admin: el menú no la muestra y el servidor responde 403). */
 export default function PermisosPage() {
   const [permisos, setPermisos] = useState<Permiso[]>([]);
   const [borrador, setBorrador] = useState<Record<string, boolean>>({}); // clave -> valor elegido y aún no guardado
@@ -146,8 +143,7 @@ export default function PermisosPage() {
             })}
           </div>
 
-          {/* Barra fija abajo mientras haya cambios: guardar queda a la vista sin bajar hasta el final.
-              En móvil queda sobre la barra de navegación inferior (fija, 5rem); en escritorio, a 1rem del borde. */}
+          {/* Barra fija abajo mientras haya cambios: guardar queda a la vista sin bajar hasta el final. */}
           {hayCambios && (
             <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 lg:bottom-4 flex flex-wrap items-center gap-3 [&>button]:flex-1 sm:[&>button]:flex-none rounded-lg bg-blue-950 px-4 py-3 text-white shadow-lg">
               <p className="basis-full text-sm font-semibold sm:basis-auto sm:flex-1">{nCambios} {nCambios === 1 ? "cambio sin guardar" : "cambios sin guardar"}</p>

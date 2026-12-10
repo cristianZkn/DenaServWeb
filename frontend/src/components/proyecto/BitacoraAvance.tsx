@@ -33,10 +33,8 @@ function FotoPrivada({ url, alt }: { url: string; alt: string }) {
   return src ? <img src={src} alt={alt} className="w-full h-full object-cover" /> : <div className="w-full h-full bg-slate-200 animate-pulse" />;
 }
 
-/**
- * Bitácora de la obra: cada registro guarda el % de avance alcanzado, un comentario y fotos opcionales (desde el
- * celular o desde archivos). El servidor valida que el avance sea coherente con los pagos registrados.
- */
+/** Bitácora de la obra: cada registro guarda el % de avance alcanzado, un comentario y fotos opcionales (desde el
+ *  celular o desde archivos). */
 export default function BitacoraAvance({
   cotizacionId, avanceActual, minimo, maximo, onCambio, onRegistros,
 }: {

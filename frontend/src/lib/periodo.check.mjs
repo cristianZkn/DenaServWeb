@@ -1,4 +1,4 @@
-// Autocomprobación de periodo.ts. Ejecutar desde frontend/: node src/lib/periodo.check.mjs
+// Autocomprobación de periodo.ts.
 import assert from "node:assert/strict";
 import { parsePeriodo, serializarPeriodo, toRango, etiquetaPeriodo, periodoActual } from "./periodo.ts";
 

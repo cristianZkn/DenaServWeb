@@ -45,7 +45,7 @@ function celda(v: string | number | null, tipo: string) {
 
 type Fila = Record<string, string>;
 
-/** Tabla de un tipo de reporte. Vive con `key={tipo}` para no mostrar columnas del tipo anterior. */
+/** Tabla de un tipo de reporte. */
 function Tabla({ url, tipo, pagina, porPagina, onPagina, onPorPagina }: { url: string; tipo: Tipo; pagina: number; porPagina: number; onPagina: (p: number) => void; onPorPagina: (n: number) => void }) {
   const { datos, estado, error, recargar } = useCarga<Reporte>(url);
   const cargando = estado === "cargando", refrescando = estado === "refrescando";

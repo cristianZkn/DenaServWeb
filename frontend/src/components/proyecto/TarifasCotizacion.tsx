@@ -4,8 +4,8 @@ import { errorAjuste, type AjusteTarifa } from "@/lib/tarifas";
 
 const fmt = (a: AjusteTarifa, n: number) => (a.dinero ? `$${Math.round(n).toLocaleString("es-CL")}` : n.toLocaleString("es-CL", { maximumFractionDigits: 2 }));
 
-/** Ajuste opcional de tarifas para UNA cotización: cada fila muestra el valor vigente y, si se escribe otro, solo esta cotización lo usa.
- *  Dejarlo vacío (o «Usar la vigente») mantiene la tarifa de la sección Tarifas, que sigue su propio camino. */
+/** Ajuste opcional de tarifas para UNA cotización: cada fila muestra el valor vigente y, si se escribe otro, solo esta
+ *  cotización lo usa. */
 export default function TarifasCotizacion({ ajustes, vigentes, valores, onCambiar }: {
   ajustes: AjusteTarifa[]; vigentes: Record<string, number>; valores: Record<string, string>; onCambiar: (clave: string, texto: string) => void;
 }) {

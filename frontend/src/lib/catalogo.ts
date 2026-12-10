@@ -1,5 +1,5 @@
 /** Modelos de casa de ejemplo: la página pública los muestra mientras la empresa no cargue sus casas en el panel
- *  (Portafolio → Catálogo de casas). Las casas reales se editan desde ahí, no en este archivo. */
+ *  (Portafolio → Catálogo de casas). */
 export interface ModeloCasa {
   id: string;
   nombre: string;

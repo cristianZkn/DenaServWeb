@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-/** Lee y escribe parámetros de la URL (null borra). Lee la URL vigente al escribir, así varios controles no se pisan. Requiere un <Suspense> arriba. */
+/** Lee y escribe parámetros de la URL (null borra). */
 export function useParamsUrl() {
   const router = useRouter();
   const pathname = usePathname();

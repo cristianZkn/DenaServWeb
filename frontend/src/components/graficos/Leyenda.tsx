@@ -1,6 +1,6 @@
 import { colorSerie, INK2, type Serie } from "./comun";
 
-/** Leyenda; solo se muestra con 2 o más series. Clave rectangular para barras/áreas, línea para líneas. */
+/** Leyenda; solo se muestra con 2 o más series. */
 export function Leyenda({ series, tipo = "rect" }: { series: Serie[]; tipo?: "rect" | "linea" }) {
   if (series.length < 2) return null;
   return (

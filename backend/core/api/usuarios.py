@@ -60,7 +60,7 @@ def crear_usuario(request, data: UsuarioInSchema):
 
 @router.put("/usuarios/{usuario_id}", response={200: UsuarioSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthAdmin())
 def actualizar_usuario(request, usuario_id: int, data: UsuarioInSchema):
-    """Cambia los datos, el rol o el acceso de un usuario. Nadie puede quitarse a sí mismo el acceso ni el rol Admin."""
+    """Cambia los datos, el rol o el acceso de un usuario."""
     usuario = Usuario.objects.filter(id=usuario_id).first()
     if not usuario:
         return 404, {"message": "Usuario no encontrado"}

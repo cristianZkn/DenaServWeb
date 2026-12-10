@@ -1,11 +1,4 @@
-"""Permisos del rol Operador que el Admin activa o desactiva desde el panel (sección «Permisos»).
-
-El Admin siempre puede todo. Cada permiso guarda su estado en la tabla `permiso_operador`; si no hay fila, rige el valor
-por defecto de PERMISOS, que reproduce lo que el Operador podía hacer antes de que existiera esta sección.
-
-Usuarios, Auditoría y Permisos no aparecen aquí a propósito: si un Operador pudiera tocarlos, podría darse más
-permisos a sí mismo.
-"""
+"""Permisos del rol Operador que el Admin activa o desactiva desde el panel (sección «Permisos»)."""
 from django.db import transaction
 from django.utils import timezone
 
@@ -48,7 +41,7 @@ PERMISOS = {
 
 
 def _guardados():
-    """Estado guardado de cada permiso: {clave: bool}. Las claves que ya no existen en PERMISOS se ignoran."""
+    """Estado guardado de cada permiso: {clave: bool}."""
     from ..models import PermisoOperador
     return {p.clave: p.permitido for p in PermisoOperador.objects.filter(clave__in=PERMISOS)}
 
@@ -67,7 +60,7 @@ def de_usuario(usuario):
 
 
 def permitido(usuario, clave):
-    """¿Puede este usuario hacer la acción `clave`? Una clave desconocida es un error de programación."""
+    """¿Puede este usuario hacer la acción `clave`?"""
     if clave not in PERMISOS:
         raise KeyError(f"Permiso desconocido: {clave}")
     if usuario.rol == "ADMIN":
@@ -87,7 +80,7 @@ def listado():
 
 
 def guardar(cambios, usuario):
-    """Guarda {clave: bool} de una vez. Si alguna clave no existe lanza ValueError y no guarda nada."""
+    """Guarda {clave: bool} de una vez."""
     from ..models import PermisoOperador
     desconocidas = set(cambios) - set(PERMISOS)
     if desconocidas:

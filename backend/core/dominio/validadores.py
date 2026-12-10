@@ -16,7 +16,7 @@ def rut_valido(rut: str) -> bool:
 
 
 def normalizar_rut(valor: str, nombre: str = "RUT") -> str:
-    """'12345678-5' / '12.345.678-5' -> '12.345.678-5'. Valida largo (7-8 dígitos + DV) y dígito verificador."""
+    """'12345678-5' / '12.345.678-5' -> '12.345.678-5'."""
     limpio = re.sub(r"[.\-\s]", "", valor or "").upper()
     if not re.fullmatch(r"\d{7,8}[\dK]", limpio):
         raise ValueError(f"El {nombre} debe tener 7 u 8 números y un dígito verificador (0-9 o K). Ejemplo: 12.345.678-5")
@@ -81,8 +81,7 @@ def direccion(valor: str) -> str:
     return v
 
 
-# Firma (primeros bytes) de cada tipo de archivo que se acepta subir. El tipo que declara el navegador en el data URL lo
-# elige quien sube el archivo, así que no basta: el contenido tiene que empezar como corresponde a ese tipo.
+# Firma (primeros bytes) de cada tipo de archivo que se acepta subir.
 _FIRMAS = {
     "image/jpeg": (b"\xff\xd8\xff",),
     "image/png": (b"\x89PNG",),
@@ -91,7 +90,7 @@ _FIRMAS = {
 
 
 def contenido_coincide(mime: str, contenido: bytes) -> bool:
-    """¿Los bytes son de verdad del tipo declarado? WebP es un contenedor RIFF con la marca WEBP en los bytes 8 a 12."""
+    """¿Los bytes son de verdad del tipo declarado?"""
     if mime == "image/webp":
         return contenido[:4] == b"RIFF" and contenido[8:12] == b"WEBP"
     return any(contenido.startswith(f) for f in _FIRMAS.get(mime, ()))

@@ -6,7 +6,7 @@ import type { EstadoGrafico } from "@/components/graficos";
 export type EstadoCarga = "cargando" | "refrescando" | "listo" | "error";
 type Estado<T> = { datos: T | null; estado: EstadoCarga; error: string; cargas: number };
 
-/** GET con cancelación: al cambiar `url` aborta la petición anterior. Primera carga "cargando"; las siguientes "refrescando" conservando los datos. `url` null = no pedir (filtros inválidos). */
+/** GET con cancelación: al cambiar `url` aborta la petición anterior. */
 export function useCarga<T>(url: string | null) {
   const [s, setS] = useState<Estado<T>>({ datos: null, estado: "cargando", error: "", cargas: 0 });
   const [intento, setIntento] = useState(0);

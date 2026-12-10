@@ -1,10 +1,4 @@
-"""Quién puede llamar a cada ruta de la API.
-
-- AuthBearer: cualquier usuario con sesión (token JWT válido y usuario activo).
-- AuthAdmin: solo el rol Admin.
-- AuthPermiso("clave"): el Admin, o el Operador si el Admin le dio ese permiso (ver core/seguridad/permisos.py).
-- CronToken: el planificador de GitHub Actions, con la cabecera X-Cron-Token.
-"""
+"""Quién puede llamar a cada ruta de la API."""
 import hmac
 import logging
 from datetime import datetime, timedelta, timezone as tz
