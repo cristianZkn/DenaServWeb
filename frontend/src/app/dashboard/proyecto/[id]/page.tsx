@@ -56,7 +56,6 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
   const [cot, setCot] = useState<Detalle | null>(null);
   const [gan, setGan] = useState<Ganancias | null>(null);
   const [cambios, setCambios] = useState<Cambio[]>([]);
-  const [bases, setBases] = useState<Item[]>([]);
   const [revest, setRevest] = useState<Item[]>([]);
   const [error, setError] = useState("");
   const [msg, setMsg] = useState("");
@@ -119,13 +118,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
 
   useEffect(() => {
     cargar(); // primera carga: sin regla de nivel (se muestra el esqueleto)
-    Promise.all([
-      fetch("/api/catalogo-tipos/?categoria=BASE_TERRENO&activo=true"),
-      fetch("/api/catalogo-tipos/?categoria=REVESTIMIENTO&activo=true"),
-    ]).then(async ([a, b]) => {
-      if (a.ok) setBases(await a.json());
-      if (b.ok) setRevest(await b.json());
-    });
+    fetch("/api/catalogo-tipos/?categoria=REVESTIMIENTO&activo=true").then(async (r) => { if (r.ok) setRevest(await r.json()); });
   }, [cargar]);
 
   /** Cuerpo del PATCH: solo los datos del cliente, o además todo lo que afecta el valor. `aplicar=false` solo calcula. */
@@ -336,7 +329,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
           </Seccion>
 
           <Seccion id="costos" titulo="Costos y valor" nota="Cambie lo que haya variado. Abajo verá cuánto quedaría el valor de la casa antes de guardar.">
-            <CostosValor cot={cot} form={form} setForm={setForm} bases={bases} revest={revest} vigentes={vigentes}
+            <CostosValor cot={cot} form={form} setForm={setForm} revest={revest} vigentes={vigentes}
               ajustes={ajustes} setAjustes={setAjustes} previa={previa} motivo={motivo} setMotivo={setMotivo}
               err={err} onGuardar={guardarValor} />
           </Seccion>

@@ -11,7 +11,6 @@ interface Props {
   cot: Detalle;
   form: Partial<FormProyecto>;
   setForm: Dispatch<SetStateAction<Partial<FormProyecto>>>;
-  bases: Item[];
   revest: Item[];
   /** Tarifas vigentes y las que esta cotización cambió solo para sí misma (texto de los campos; vacío = la vigente). */
   vigentes: Record<string, number>;
@@ -24,7 +23,7 @@ interface Props {
   onGuardar: () => void;
 }
 
-export default function CostosValor({ cot, form, setForm, bases, revest, vigentes, ajustes, setAjustes, previa, motivo, setMotivo, err, onGuardar }: Props) {
+export default function CostosValor({ cot, form, setForm, revest, vigentes, ajustes, setAjustes, previa, motivo, setMotivo, err, onGuardar }: Props) {
   const { errores, limpiar, props: ep } = err;
   const set = (k: keyof FormProyecto) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
   const esCasa = cot.tipo_proyecto !== "SOLO_RADIER";
@@ -84,13 +83,6 @@ export default function CostosValor({ cot, form, setForm, bases, revest, vigente
               <div>
                 <label className={campo} htmlFor="pv-gan">Ganancia de la empresa por m² ($)</label>
                 <input id="pv-gan" type="number" min="0" step="1000" value={form.ganancia_m2 ?? ""} onChange={set("ganancia_m2")} />
-              </div>
-              <div className="sm:col-span-2">
-                <label className={campo} htmlFor="pv-base">Tipo de base</label>
-                <select id="pv-base" value={form.base_terreno_id ?? ""} onChange={set("base_terreno_id")}>
-                  <option value="">Sin elegir</option>
-                  {bases.map((b) => <option key={b.id} value={b.id}>{b.nombre}</option>)}
-                </select>
               </div>
             </>
           )}
