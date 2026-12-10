@@ -14,6 +14,8 @@ from datetime import timedelta
 from django.db import connection
 from django.utils import timezone
 
+from . import busqueda
+
 TIPOS = ("operativo", "gerencial", "periodo")
 SOLO_ADMIN = {"gerencial"}
 ESTADOS = {"BORRADOR": "Cotizado", "ACEPTADA": "En ejecución", "FINALIZADA": "Terminada"}
@@ -64,8 +66,8 @@ def operativo(desde=None, hasta=None, estado=None, buscar=None, pagina=None, por
     if estado:
         donde.append("estado = %s"), p.append(estado)
     if buscar:
-        literal = buscar.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")  # % y _ del usuario son literales (como analisis.py)
-        donde.append("(cliente_nombre ILIKE %s OR codigo_cotizacion ILIKE %s)"), p.extend([f"%{literal}%"] * 2)
+        cond, valores = busqueda.sql_contiene(["cliente_nombre", "codigo_cotizacion"], buscar)
+        donde.append(cond), p.extend(valores)
     where = " AND ".join(donde)
     total, suma_total, suma_cobrado = consultar(
         f"SELECT COUNT(*), COALESCE(SUM(costo_total), 0), COALESCE(SUM(monto_cobrado), 0) FROM vista_cotizacion_resumen WHERE {where}", p)[0]

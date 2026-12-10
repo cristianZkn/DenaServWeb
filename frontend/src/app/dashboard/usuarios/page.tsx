@@ -14,6 +14,7 @@ import { BTN_PELIGRO, BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, Z
 import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
 import { errorCorreo, errorRut, formatearRut } from "@/lib/validar";
+import { contiene, normalizar } from "@/lib/buscar";
 
 interface Usuario {
   id: number;
@@ -40,7 +41,7 @@ export default function UsuariosPage() {
 function Usuarios() {
   const { params } = useParamsUrl();
   const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl([10, 20, 50], 20);
-  const q = (params.get("q") ?? "").toLowerCase();
+  const q = normalizar((params.get("q") ?? "").trim());
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [loading, setLoading] = useState(true);
   const [listo, setListo] = useState(false);
@@ -132,7 +133,7 @@ function Usuarios() {
   };
 
   const lbl = "block font-semibold mb-1 text-slate-700";
-  const visibles = usuarios.filter((u) => !q || `${u.nombre_completo} ${u.email} ${u.rut}`.toLowerCase().includes(q));
+  const visibles = usuarios.filter((u) => contiene(`${u.nombre_completo} ${u.email} ${u.rut}`, q));
   const pag = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / porPagina)));
   const filas = visibles.slice((pag - 1) * porPagina, pag * porPagina);
   const nuevo = () => { reset(); setFormAbierto(true); };

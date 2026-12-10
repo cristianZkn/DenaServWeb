@@ -1,4 +1,5 @@
 """Indicadores y series del dashboard, calculados desde las vistas SQL con filtros de fecha y estado."""
+from . import busqueda
 from .reportes import ESTADOS, METODOS, consultar, rango_fechas
 
 
@@ -14,9 +15,8 @@ def analisis(desde=None, hasta=None, estado=None, buscar=None, pct_min=None, pct
     if estado:
         donde.append("estado = %s"), p.append(estado)
     if buscar:
-        # % y _ del usuario son literales, no comodines (mismo criterio que icontains del ORM).
-        literal = buscar.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        donde.append("(cliente_nombre ILIKE %s OR codigo_cotizacion ILIKE %s)"), p.extend([f"%{literal}%"] * 2)
+        cond, valores = busqueda.sql_contiene(["cliente_nombre", "codigo_cotizacion"], buscar)
+        donde.append(cond), p.extend(valores)
     # avance = % de obra de la ficha (0 si la cotización aún no tiene obra); el rango lo compara tal cual, así 0..N incluye las sin obra.
     if pct_min is not None:
         donde.append("avance >= %s"), p.append(pct_min)

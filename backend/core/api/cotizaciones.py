@@ -5,7 +5,6 @@ from decimal import Decimal
 from typing import List, Optional
 
 from django.db import transaction
-from django.db.models import Q
 from ninja import Query, Router
 
 from ..dominio import calculo, reglas
@@ -17,7 +16,7 @@ from ..schemas import (CalculoInSchema, CambioCotizacionSchema, CotizacionDetall
                        TrasladoInSchema)
 from ..seguridad import permisos
 from ..seguridad.limites import AuthRutaThrottle
-from ..servicios import resumen, vigencia
+from ..servicios import busqueda, resumen, vigencia
 from ..servicios.cotizador import calcular_desde_catalogo
 from .autenticacion import AuthBearer, AuthPermiso
 from .comun import ESTADOS_LISTADO, contar_por_estado, mensaje_error, servicio_pagos
@@ -74,9 +73,8 @@ def listar_cotizaciones(request, buscar: Optional[str] = Query(None, max_length=
         periodo = periodo.filter(fecha_creacion__lt=hasta)
     filtradas = periodo
     if buscar and buscar.strip():
-        b = buscar.strip()
-        filtradas = filtradas.filter(Q(cliente_nombre__icontains=b) | Q(codigo_cotizacion__icontains=b) | Q(direccion_terreno__icontains=b)
-                                     | Q(cliente_telefono__icontains=b) | Q(cliente_rut__icontains=b))
+        filtradas = busqueda.filtrar(filtradas, buscar, "cliente_nombre", "codigo_cotizacion", "direccion_terreno",
+                                     "cliente_telefono", "cliente_rut")
     if estado:
         filtradas = filtradas.filter(estado=estado)
     total = filtradas.count()

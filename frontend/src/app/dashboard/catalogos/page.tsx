@@ -20,6 +20,7 @@ import { useParamsUrl } from "@/hooks/useParamsUrl";
 import { antiguedad, clp, cumple, ESTADOS, etiquetaUnidad, GRUPOS, GRUPOS_ALFA, NO_MATERIAL, type Estado, type FiltroEstado, type Insumo, type Proveedor } from "./_componentes/comun";
 import EtiquetaCategoria from "./_componentes/EtiquetaCategoria";
 import FormularioMaterial from "./_componentes/FormularioMaterial";
+import { contiene, normalizar } from "@/lib/buscar";
 
 export default function CatalogosPage() {
   return <Suspense fallback={<FilasCargando columnas={5} />}><Catalogos /></Suspense>;
@@ -109,12 +110,12 @@ function Catalogos() {
     }
   };
 
-  const q = busqueda.trim().toLowerCase();
+  const q = normalizar(busqueda.trim());
   const porEstado = items.filter((i) => cumple(i, filtroEstado) && (!filtroProveedor || (i.proveedor ?? "Sin proveedor") === filtroProveedor));
   const nombresProveedor = Array.from(new Set(items.map((i) => i.proveedor ?? "Sin proveedor"))).sort((a, b) => a.localeCompare(b, "es"));
   const filtrados = porEstado
     .filter((i) => categoria === "TODOS" || i.categoria === categoria)
-    .filter((i) => !q || `${i.nombre} ${i.proveedor ?? ""}`.toLowerCase().includes(q))
+    .filter((i) => contiene(`${i.nombre} ${i.proveedor ?? ""}`, q))
     .sort((a, b) => GRUPOS.findIndex((g) => g.key === a.categoria) - GRUPOS.findIndex((g) => g.key === b.categoria) || a.nombre.localeCompare(b.nombre));
   const pag = Math.min(pagina, Math.max(1, Math.ceil(filtrados.length / porPagina)));
   const visibles = filtrados.slice((pag - 1) * porPagina, pag * porPagina);

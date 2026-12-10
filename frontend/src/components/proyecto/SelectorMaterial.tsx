@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Icono from "@/components/ui/Icono";
+import { contiene, normalizar } from "@/lib/buscar";
 
 /** Material del catálogo tal como lo necesita el selector. `precio_neto` ya trae el descuento del proveedor. */
 interface MaterialCatalogo {
@@ -50,11 +51,11 @@ export default function SelectorMaterial({ catalogo, etiquetasCategoria, selecci
   const todosProveedores = useMemo(() => Array.from(new Set(catalogo.map(proveedorDe))).sort(comparar), [catalogo]);
 
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = normalizar(busqueda.trim());
     return catalogo
       .filter((m) => categorias.length === 0 || categorias.includes(m.categoria))
       .filter((m) => proveedores.length === 0 || proveedores.includes(proveedorDe(m)))
-      .filter((m) => !q || `${m.nombre} ${proveedorDe(m)}`.toLowerCase().includes(q))
+      .filter((m) => contiene(`${m.nombre} ${proveedorDe(m)}`, q))
       .sort((a, b) =>
         orden === "precio" ? a.precio_neto - b.precio_neto || comparar(a.nombre, b.nombre) : comparar(a.nombre, b.nombre) || a.precio_neto - b.precio_neto
       );

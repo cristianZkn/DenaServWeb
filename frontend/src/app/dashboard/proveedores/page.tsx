@@ -15,6 +15,7 @@ import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
 import { usePermiso } from "@/lib/rol";
 import { errorCorreo, errorRut, errorTelefono, formatearRut, formatearTelefono } from "@/lib/validar";
+import { contiene, normalizar } from "@/lib/buscar";
 
 interface Proveedor {
   id: number;
@@ -156,10 +157,10 @@ function Proveedores() {
   };
 
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = normalizar(busqueda.trim());
     return proveedores
       .filter((p) => filtro === "TODOS" || (filtro === "ACTIVOS" ? p.activo : !p.activo))
-      .filter((p) => !q || `${p.razon_social} ${p.rut_empresa} ${p.contacto_nombre ?? ""} ${p.email ?? ""}`.toLowerCase().includes(q))
+      .filter((p) => contiene(`${p.razon_social} ${p.rut_empresa} ${p.contacto_nombre ?? ""} ${p.email ?? ""}`, q))
       .sort((a, b) => a.razon_social.localeCompare(b.razon_social, "es"));
   }, [proveedores, busqueda, filtro]);
   const pag = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / porPagina)));

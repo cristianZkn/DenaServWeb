@@ -45,6 +45,17 @@ class ReportesTests(TestCase):
         hoy = timezone.localdate()
         self.assertEqual(self.get("operativo", desde=(hoy - timedelta(days=10)).isoformat()).json()["total_filas"], 1)
 
+    def test_busqueda_ignora_tildes_y_mayusculas(self):
+        self.nueva("R-3", "José Peña Muñoz", 300_000, "BORRADOR", dias=3)
+        for texto in ("jose pena", "JOSÉ PEÑA", "munoz"):
+            self.assertEqual([f[0] for f in self.get("operativo", buscar=texto).json()["filas"]], ["R-3"], texto)
+            listado = self.c.get("/api/cotizaciones/", {"buscar": texto}, **self.ha).content.decode()
+            self.assertIn("R-3", listado)
+            self.assertNotIn("R-2", listado)
+            self.assertEqual(self.c.get("/api/dashboard/analisis/", {"buscar": texto}, **self.ha).status_code, 200)
+            self.assertEqual(self.c.get("/api/cotizaciones/estadisticas/", {"buscar": texto}, **self.ha).status_code, 200)
+        self.assertEqual(self.get("operativo", buscar="pena%").json()["total_filas"], 0)  # % es literal, no comodín
+
     def test_paginacion_del_reporte_operativo(self):
         d = self.get("operativo", por_pagina=1, pagina=2).json()
         self.assertEqual((d["total_filas"], len(d["filas"]), d["pagina"]), (2, 1, 2))

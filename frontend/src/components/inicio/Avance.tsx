@@ -10,6 +10,7 @@ import { CampoBusqueda, ErrorLista, FiltroSegmentado } from "@/components/ui/Con
 import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
 import { useCarga } from "./datos";
+import { contiene, normalizar } from "@/lib/buscar";
 
 interface Obra { id: number; codigo_cotizacion: string; cliente_nombre: string; avance: number }
 const OPCIONES = [10, 20, 50];
@@ -27,13 +28,13 @@ type Tramo = (typeof TRAMOS)[number]["k"];
 export default function Avance() {
   const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl(OPCIONES, 10);
   const { params } = useParamsUrl();
-  const q = (params.get("q") ?? "").trim().toLowerCase();
+  const q = normalizar((params.get("q") ?? "").trim());
   const [tramo, setTramo] = useState<Tramo>("TODAS");
   const { datos, estado, error, recargar } = useCarga<Obra[]>("/api/cotizaciones/progreso/");
   const { desde, hasta } = TRAMOS.find((x) => x.k === tramo)!;
   const filas = (datos ?? []).filter((o) => {
     const a = Number(o.avance);
-    return a >= desde && a < hasta && (!q || `${o.cliente_nombre} ${o.codigo_cotizacion}`.toLowerCase().includes(q));
+    return a >= desde && a < hasta && contiene(`${o.cliente_nombre} ${o.codigo_cotizacion}`, q);
   });
   const filtrado = tramo !== "TODAS" || q !== "";
   const paginas = Math.max(1, Math.ceil(filas.length / porPagina));

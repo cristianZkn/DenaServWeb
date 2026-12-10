@@ -16,7 +16,7 @@ from ..models import Cotizacion, ObraEjecucion, RegistroAuditoria
 from ..schemas import EstadisticasSchema, MessageSchema, ProgresoObraSchema
 from ..seguridad import permisos
 from ..seguridad.limites import AuthRutaThrottle
-from ..servicios import analisis, reportes, vigencia
+from ..servicios import analisis, busqueda, reportes, vigencia
 from .autenticacion import AuthBearer, PermisoDenegado
 from .comun import contar_por_estado
 
@@ -47,7 +47,7 @@ def progreso_obras(request, buscar: Optional[str] = Query(None, max_length=60), 
     vigencia.purgar_si_toca()
     obras = ObraEjecucion.objects.select_related("cotizacion").filter(cotizacion__estado="ACEPTADA").order_by("id")
     if buscar and buscar.strip():
-        obras = obras.filter(Q(cotizacion__cliente_nombre__icontains=buscar.strip()) | Q(cotizacion__codigo_cotizacion__icontains=buscar.strip()))
+        obras = busqueda.filtrar(obras, buscar, "cotizacion__cliente_nombre", "cotizacion__codigo_cotizacion")
     if pct_min is not None:
         obras = obras.filter(porcentaje_avance_real__gte=pct_min)
     if pct_max is not None:
@@ -79,7 +79,7 @@ def estadisticas_panel(request, anio: Optional[int] = None, buscar: Optional[str
     clave_ganancia = {"BORRADOR": "ganancia_cotizadas", "ACEPTADA": "ganancia_ejecucion", "FINALIZADA": "ganancia_terminadas"}
     cotizaciones = Cotizacion.objects.all()
     if buscar and buscar.strip():
-        cotizaciones = cotizaciones.filter(Q(cliente_nombre__icontains=buscar.strip()) | Q(codigo_cotizacion__icontains=buscar.strip()))
+        cotizaciones = busqueda.filtrar(cotizaciones, buscar, "cliente_nombre", "codigo_cotizacion")
     conteo = contar_por_estado(cotizaciones)  # una consulta, sin traer filas
 
     # Solo se leen las cotizaciones de la ventana: [primer día del trimestre más antiguo, primer día del siguiente al último).

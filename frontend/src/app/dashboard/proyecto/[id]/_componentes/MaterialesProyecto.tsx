@@ -8,6 +8,7 @@ import TablaResponsiva, { type Columna } from "@/components/ui/TablaResponsiva";
 import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { urlSegura } from "@/lib/url";
 import { clp, type Detalle } from "./comun";
+import { contiene, normalizar } from "@/lib/buscar";
 
 interface LineaMaterial {
   id: number;
@@ -46,8 +47,8 @@ export default function MaterialesProyecto({ cot }: { cot: Detalle }) {
   const [busca, setBusca] = useState("");
   const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl([10, 20, 50]);
   const grupo = grupos.find((g) => g.clave === clave) ?? grupos[0];
-  const q = busca.trim().toLowerCase();
-  const filtradas = grupo ? grupo.filas.filter((l) => !q || `${l.catalogo_tipo?.nombre ?? ""} ${l.catalogo_tipo?.proveedor?.razon_social ?? ""}`.toLowerCase().includes(q)) : [];
+  const q = normalizar(busca.trim());
+  const filtradas = grupo ? grupo.filas.filter((l) => contiene(`${l.catalogo_tipo?.nombre ?? ""} ${l.catalogo_tipo?.proveedor?.razon_social ?? ""}`, q)) : [];
   const visibles = filtradas.slice((pagina - 1) * porPagina, pagina * porPagina);
 
   const columnas: Columna<LineaMaterial>[] = [
