@@ -5,6 +5,7 @@ ficha el precio vigente (con la oferta de la tienda, si hay) y pasa a ser el pre
 tachado, se guarda como precio normal para mostrar su oferta. El descuento del material es el convenio de la empresa y la
 lectura nunca lo pisa:
     precio_lista = precio vigente · precio_normal = precio tachado o None · costo_neto = precio_lista × (1 − descuento_pct / 100)
+Si la tienda lo muestra agotado, el material deja de estar disponible para cotizar (`activo`) hasta que vuelva a tener stock.
 """
 import re
 import logging
@@ -37,7 +38,7 @@ GRUPOS_OBLIGATORIOS = {
 CATEGORIAS_INSUMO = ["INSUMO", *[c for c in GRUPOS_OBLIGATORIOS if c != "REVESTIMIENTO"]]
 
 CAMPOS_LECTURA = ["precio_lista", "precio_normal", "costo_neto", "precio_base_unitario", "sku", "nombre_tienda",
-                  "precio_actualizado_en", "ultimo_error"]
+                  "precio_actualizado_en", "ultimo_error", "sin_stock", "activo"]
 
 
 def costo_neto(precio_lista, descuento_pct) -> Decimal:
@@ -103,15 +104,27 @@ def detectar_proveedor(url: str) -> Proveedor | None:
     return None
 
 
+def aplicar_stock(item: CatalogoTipo, agotado: bool) -> None:
+    """Un material activo que se agota deja de estar disponible para cotizar; al volver el stock se reactiva solo si
+    fue la lectura la que lo desactivó (`sin_stock`). Si alguien lo reactiva a mano estando agotado, se respeta."""
+    if agotado and item.activo and not item.sin_stock:
+        item.activo, item.sin_stock = False, True
+    elif not agotado and item.sin_stock:
+        item.activo, item.sin_stock = True, False
+
+
 def aplicar_lectura(item: CatalogoTipo, lectura: dict, ahora) -> None:
     """Vuelca en el ítem lo leído de la ficha (no guarda). `precio_base_unitario` queda por unidad de cotización
-    (m² en revestimientos) y SIN el descuento de la empresa: el motor de cálculo aplica `descuento_pct`, que esta lectura no toca."""
+    (m² en revestimientos) y SIN el descuento de la empresa: el motor de cálculo aplica `descuento_pct`, que esta lectura no toca.
+    Un producto agotado que ya no muestra precio conserva el último precio leído."""
     lista = lectura["precio"]  # precio que se paga hoy en la tienda (incluye su oferta)
-    m2 = Decimal(str(item.m2_por_unidad or 0))
-    item.precio_lista = lista
-    item.precio_normal = lectura.get("precio_normal")  # precio tachado de la tienda; None = hoy no tiene oferta
-    item.costo_neto = costo_neto(lista, item.descuento_pct or 0)
-    item.precio_base_unitario = (lista / m2).quantize(Decimal("1")) if m2 > 0 else lista
+    if lista is not None:
+        m2 = Decimal(str(item.m2_por_unidad or 0))
+        item.precio_lista = lista
+        item.precio_normal = lectura.get("precio_normal")  # precio tachado de la tienda; None = hoy no tiene oferta
+        item.costo_neto = costo_neto(lista, item.descuento_pct or 0)
+        item.precio_base_unitario = (lista / m2).quantize(Decimal("1")) if m2 > 0 else lista
+    aplicar_stock(item, bool(lectura.get("sin_stock")))
     item.sku = lectura.get("sku") or item.sku
     item.nombre_tienda = (lectura.get("nombre") or item.nombre_tienda)[:250]
     item.precio_actualizado_en = ahora
@@ -130,6 +143,8 @@ def completar_desde_ficha(item: CatalogoTipo, extractor=None) -> None:
         lectura = extractor(item.fuente_url)
     except scraper.ErrorExtraccion as e:
         raise ValueError(str(e))
+    if lectura["precio"] is None and not item.precio_lista:
+        raise ValueError("La tienda muestra este producto agotado y sin precio: ingréselo cuando vuelva a tener stock.")
     if not item.nombre:
         item.nombre = lectura["nombre"][:150]
     if item.categoria == "REVESTIMIENTO" and not item.m2_por_unidad:
@@ -155,8 +170,9 @@ def actualizar_item(item: CatalogoTipo, extractor=None, ahora=None) -> str:
         item.verificado = False
         item.save(update_fields=["ultimo_error", "verificado"])
         return "revision"
-    cambio = item.precio_lista != lectura["precio"] or item.precio_normal != lectura.get("precio_normal")
+    antes = (item.precio_lista, item.precio_normal, item.sin_stock)
     aplicar_lectura(item, lectura, ahora or timezone.now())
+    cambio = antes != (item.precio_lista, item.precio_normal, item.sin_stock)
     item.save(update_fields=CAMPOS_LECTURA)
     return "actualizado" if cambio else "sin_cambio"
 
@@ -216,6 +232,7 @@ def actualizar_precios_mercado(extractor=None, pausa=1.0) -> dict:
             res["actualizados"] += 1
         else:
             res["sin_cambio"] += 1
+    res["sin_stock"] = sum(1 for it in items if it.sin_stock)
     res["grupos_sin_cobertura"] = grupos_sin_cobertura()
     return res
 
@@ -229,7 +246,7 @@ _hilo: threading.Thread | None = None
 def resumen_actualizacion(r: dict) -> str:
     """Una línea con el resultado, para la auditoría y la consola."""
     return (f"Revisados {r.get('revisados', 0)}: {r.get('actualizados', 0)} con precio nuevo, {r.get('sin_cambio', 0)} sin cambio, "
-            f"{len(r.get('errores', []))} con error, {len(r.get('a_revisar', []))} por revisar.")
+            f"{r.get('sin_stock', 0)} sin stock, {len(r.get('errores', []))} con error, {len(r.get('a_revisar', []))} por revisar.")
 
 
 def ejecutar_actualizacion(tarea=actualizar_precios_mercado, usuario=None):

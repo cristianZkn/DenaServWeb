@@ -152,6 +152,7 @@ class InsumoSchema(Schema):
     actualizado_en: Optional[datetime] = None
     verificado: bool = False
     activo: bool
+    sin_stock: bool = False  # la tienda lo muestra agotado: la lectura lo desactivó y lo reactiva cuando vuelva
     ultimo_error: str = ''
 
 

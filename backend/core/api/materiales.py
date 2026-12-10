@@ -40,7 +40,7 @@ def listar_insumos(request, categoria: Optional[str] = None, activo: Optional[bo
             "m2_por_unidad": m2, "neto_por_m2": float(costo_neto_item(it)) if m2 > 0 else None,
             "mano_obra_m2": float(it.mano_obra_m2 or 0),
             "actualizado_en": it.precio_actualizado_en, "verificado": it.verificado, "activo": it.activo,
-            "ultimo_error": it.ultimo_error,
+            "sin_stock": it.sin_stock, "ultimo_error": it.ultimo_error,
         })
     return out
 

@@ -85,7 +85,7 @@ function Catalogos() {
         setAviso(
           e.estado === "error"
             ? ""
-            : `Listo: ${res?.actualizados ?? 0} precios nuevos, ${res?.sin_cambio ?? 0} sin cambio, ${res?.errores?.length ?? 0} con problemas.`
+            : `Listo: ${res?.actualizados ?? 0} con cambios, ${res?.sin_cambio ?? 0} sin cambio, ${res?.sin_stock ?? 0} sin stock, ${res?.errores?.length ?? 0} con problemas.`
         );
         if (e.estado === "error") setError(res?.message || "La actualización falló.");
         cargar();
@@ -202,7 +202,8 @@ function Catalogos() {
                   <span className="mt-0.5 flex flex-wrap items-center gap-1.5">
                     {categoria === "TODOS" && <span className="rounded-full bg-tabla-cabecera px-2 py-0.5 text-xs font-semibold text-slate-700 ring-1 ring-tabla-linea">{nombreCategoria(i.categoria)}</span>}
                     <span className="text-xs text-slate-600">Se vende por {etiquetaUnidad(i.unidad_medida).toLowerCase()}</span>
-                    {!i.activo && <Insignia tono="gris"><Icono nombre="cerrar" className="h-3 w-3" />{i.verificado ? "Desactivado" : "Por confirmar"}</Insignia>}
+                    {i.sin_stock && <Insignia tono="rojo" titulo="La tienda lo muestra agotado: no se ofrece para cotizar hasta que vuelva a tener stock"><Icono nombre="alerta" className="h-3 w-3" />Sin stock</Insignia>}
+                    {!i.activo && !i.sin_stock && <Insignia tono="gris"><Icono nombre="cerrar" className="h-3 w-3" />{i.verificado ? "Desactivado" : "Por confirmar"}</Insignia>}
                     {i.activo && !i.verificado && <Insignia tono="ambar"><Icono nombre="alerta" className="h-3 w-3" />Sin verificar</Insignia>}
                   </span>
                   {i.ultimo_error && <span className="block text-xs text-red-700" title={i.ultimo_error}><Icono nombre="alerta" className="mr-1 -mt-0.5 inline h-3.5 w-3.5" />{i.ultimo_error.slice(0, 70)}</span>}

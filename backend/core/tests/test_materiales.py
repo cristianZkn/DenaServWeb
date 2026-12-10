@@ -252,6 +252,92 @@ class PrecioNormalTiendasTests(TestCase):
         self.assertEqual((r["precio"], r.get("precio_normal")), (Decimal(13790), None))
 
 
+class StockTiendasTests(TestCase):
+    """Lectura del stock en cada tienda y su efecto en la disponibilidad para cotizar."""
+
+    def setUp(self):
+        self.prov = Proveedor.objects.create(rut_empresa="EASY-WEB", razon_social="Easy")
+
+    def _item(self, **kw):
+        base = dict(categoria="TABIQUERIA", nombre="Pino 2x3", unidad_medida="UN", proveedor=self.prov,
+                    fuente_url="https://www.easy.cl/pino-1/p", verificado=True, precio_lista=9000, precio_base_unitario=9000)
+        return CatalogoTipo.objects.create(**{**base, **kw})
+
+    def _sync(self, **lectura):
+        return precios.actualizar_precios_mercado(extractor=lambda u: {"nombre": "Pino", "sku": "", **lectura}, pausa=0)
+
+    def test_mct_se_pide_con_la_sucursal_de_la_empresa(self):
+        ok = mock.Mock(status_code=200, text="<html/>", headers={})
+        with mock.patch("core.servicios.scraper.requests.get", return_value=ok) as g:
+            scraper.descargar("https://mct.cl/ficha/1/x")
+            scraper.descargar("https://www.easy.cl/x/p")
+        self.assertEqual(g.call_args_list[0].kwargs["cookies"], {"sucursal": scraper.MCT_SUCURSAL})
+        self.assertIsNone(g.call_args_list[1].kwargs["cookies"])  # la cookie de MCT no va a otras tiendas
+
+    def test_mct_lee_el_stock_de_la_ficha_y_el_producto_que_la_sucursal_no_vende(self):
+        ficha = ('<span class="nombreTiendaActiva">MCT LOS ANGELES</span><div class="infoProducto"><div id="stockFicha">'
+                 '<span class="{}">x</span></div><h1>Pino</h1><div class="precio-ficha"><span class="precioOfertaFicha">$7.122</span></div></div>'
+                 '<div class="grilla"><span class="sinStock">AGOTADO</span></div>')  # sugeridos agotados: no cuentan
+        self.assertFalse(scraper.parsear_mct(ficha.format("conStock"), "https://mct.cl/ficha/9/x")["sin_stock"])
+        self.assertTrue(scraper.parsear_mct(ficha.format("sinStock"), "https://mct.cl/ficha/9/x")["sin_stock"])
+        no_vende = '<title>Pino terraza | MCT</title><span class="nombreTiendaActiva">MCT LOS ANGELES</span>'
+        self.assertEqual(scraper.parsear_mct(no_vende, "https://mct.cl/ficha/9/x"),
+                         {"nombre": "Pino terraza", "sku": "9", "precio": None, "sin_stock": True})
+        with self.assertRaises(scraper.ErrorExtraccion):  # otra página sin precio sigue siendo error, no «sin stock»
+            scraper.parsear_mct("<html><h1>Pino</h1></html>", "https://mct.cl/ficha/9/x")
+
+    def test_json_ld_y_metadatos_informan_agotado(self):
+        ld = '<script type="application/ld+json">{{"@type": "Product", "name": "OSB", "sku": "7", "offers": {}}}</script>'
+        agotado = ld.format('{"price": "13790", "availability": "https://schema.org/OutOfStock"}')
+        self.assertEqual((scraper.parsear_json_ld(agotado)["precio"], scraper.parsear_json_ld(agotado)["sin_stock"]), (Decimal(13790), True))
+        sin_precio = ld.format('{"price": "0", "availability": "http://schema.org/OutOfStock"}')
+        self.assertEqual(scraper.parsear_json_ld(sin_precio), {"nombre": "OSB", "sku": "7", "sin_stock": True, "precio": None})
+        self.assertFalse(scraper.parsear_json_ld(ld.format('{"price": "13790", "availability": "https://schema.org/InStock"}'))["sin_stock"])
+        meta = '<meta property="og:title" content="OSB"><meta property="product:price:amount" content="13190.0">{}'
+        self.assertTrue(scraper.parsear_meta(meta.format('<meta property="product:availability" content="oos">'))["sin_stock"])
+        self.assertFalse(scraper.parsear_meta(meta.format('<meta property="product:availability" content="instock">'))["sin_stock"])
+
+    def test_sodimac_agotado(self):
+        ld = {"@type": "Product", "name": "OSB", "sku": "2", "offers": [{"price": "43990", "availability": "https://schema.org/InStock"}]}
+        datos = {"props": {"pageProps": {"productData": {"isOutOfStock": True, "variants": [
+            {"id": "2", "prices": [{"type": "internetPrice", "crossed": False, "price": ["43.990"]}]}]}}}}
+        html = (f'<script type="application/ld+json">{json.dumps(ld)}</script>'
+                f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(datos)}</script>')
+        with mock.patch.object(scraper, "descargar", return_value=html):
+            r = scraper.extraer("https://www.sodimac.cl/sodimac-cl/articulo/2/osb/2")
+        self.assertEqual((r["precio"], r["sin_stock"]), (Decimal(43990), True))
+
+    def test_agotado_se_desactiva_y_al_volver_el_stock_se_reactiva(self):
+        it = self._item()
+        r = self._sync(precio=Decimal(9500), sin_stock=True)
+        it.refresh_from_db()
+        self.assertEqual((it.activo, it.sin_stock, it.precio_lista), (False, True, Decimal("9500.00")))
+        self.assertEqual((r["actualizados"], r["sin_stock"]), (1, 1))
+        self._sync(precio=Decimal(9500), sin_stock=False)
+        it.refresh_from_db()
+        self.assertEqual((it.activo, it.sin_stock), (True, False))
+
+    def test_agotado_sin_precio_conserva_el_ultimo_precio(self):
+        it = self._item(precio_normal=9900)
+        self._sync(precio=None, sin_stock=True)
+        it.refresh_from_db()
+        self.assertEqual((it.activo, it.sin_stock, it.precio_lista, it.precio_normal), (False, True, Decimal("9000.00"), Decimal("9900.00")))
+
+    def test_no_pisa_lo_que_la_empresa_decidio_a_mano(self):
+        apagado = self._item(nombre="Apagado", activo=False)
+        forzado = self._item(nombre="Forzado", fuente_url="https://www.easy.cl/pino-2/p", sin_stock=True)  # reactivado a mano
+        precios.actualizar_precios_mercado(
+            extractor=lambda u: {"nombre": "Pino", "sku": "", "precio": Decimal(9000), "sin_stock": "pino-2" in u}, pausa=0)
+        apagado.refresh_from_db(); forzado.refresh_from_db()
+        self.assertEqual((apagado.activo, apagado.sin_stock), (False, False))  # con stock no se reactiva lo apagado a mano
+        self.assertEqual((forzado.activo, forzado.sin_stock), (True, True))    # sigue agotado: se respeta la reactivación
+
+    def test_material_nuevo_agotado_y_sin_precio_no_se_puede_agregar(self):
+        it = CatalogoTipo(categoria="TABIQUERIA", fuente_url="https://mct.cl/ficha/9/x", proveedor=self.prov)
+        with self.assertRaisesMessage(ValueError, "agotado y sin precio"):
+            precios.completar_desde_ficha(it, extractor=lambda u: {"nombre": "Pino", "sku": "9", "precio": None, "sin_stock": True})
+
+
 class InsumosApiTests(TestCase):
     def setUp(self):
         self.u = Usuario.objects.create(rut="1-9", nombre_completo="T", email="t@t.cl")

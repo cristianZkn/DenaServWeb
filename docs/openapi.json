@@ -4626,6 +4626,28 @@
             ],
             "title": "Precio Lista"
           },
+          "precio_normal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Normal"
+          },
+          "oferta_tienda_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Oferta Tienda Pct"
+          },
           "descuento_pct": {
             "default": 0,
             "title": "Descuento Pct",
@@ -4682,6 +4704,11 @@
           },
           "activo": {
             "title": "Activo",
+            "type": "boolean"
+          },
+          "sin_stock": {
+            "default": false,
+            "title": "Sin Stock",
             "type": "boolean"
           },
           "ultimo_error": {
@@ -4801,6 +4828,17 @@
               }
             ],
             "title": "Precio Lista"
+          },
+          "precio_normal": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precio Normal"
           },
           "descuento_pct": {
             "default": 0,

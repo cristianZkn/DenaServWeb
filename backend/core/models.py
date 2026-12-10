@@ -87,6 +87,9 @@ class CatalogoTipo(models.Model):
     # 0 = el material no paga mano de obra aparte. La cantidad de estos materiales se ingresa en m².
     mano_obra_m2 = models.DecimalField(max_digits=12, decimal_places=2, default=0)
     activo = models.BooleanField(default=True)
+    # La tienda lo mostró agotado en la última lectura y por eso la lectura lo desactivó; cuando vuelve a tener stock se
+    # reactiva solo. Un material que la empresa desactivó a mano no se marca ni se reactiva.
+    sin_stock = models.BooleanField(default=False)
 
     class Meta:
         db_table = 'catalogo_tipo'

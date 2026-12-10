@@ -27,6 +27,8 @@ export interface Insumo {
   actualizado_en: string | null;
   verificado: boolean;
   activo: boolean;
+  /** La tienda lo muestra agotado: la lectura de precios lo desactivó y lo reactiva cuando vuelva a tener stock. */
+  sin_stock: boolean;
   ultimo_error: string;
 }
 
@@ -35,7 +37,7 @@ export interface Proveedor { id: number; razon_social: string; activo?: boolean 
 /** Estado de la lectura de precios que corre en segundo plano. */
 export interface Estado {
   estado: "idle" | "running" | "done" | "error";
-  resultado: { actualizados?: number; sin_cambio?: number; errores?: { nombre: string; error: string }[]; a_revisar?: { nombre: string; error: string }[]; message?: string } | null;
+  resultado: { actualizados?: number; sin_cambio?: number; sin_stock?: number; errores?: { nombre: string; error: string }[]; a_revisar?: { nombre: string; error: string }[]; message?: string } | null;
   ultima_actualizacion: string | null;
   grupos_sin_cobertura: { codigo: string; nombre: string }[];
   /** Avance de la lectura en curso: fichas leídas de un total. */
@@ -59,15 +61,16 @@ export const UNIDADES = [
 ];
 export const etiquetaUnidad = (u: string) => UNIDADES.find((x) => x.v === u.toUpperCase())?.t ?? u;
 
-/** Filtro por estado del material: activo, desactivado, por confirmar (nuevo sin revisar) o sin verificar. */
-export type FiltroEstado = "ACTIVOS" | "DESACTIVADOS" | "POR_CONFIRMAR" | "SIN_VERIFICAR" | "TODOS";
+/** Filtro por estado del material: activo, desactivado, sin stock en la tienda, por confirmar (nuevo sin revisar) o sin verificar. */
+export type FiltroEstado = "ACTIVOS" | "DESACTIVADOS" | "SIN_STOCK" | "POR_CONFIRMAR" | "SIN_VERIFICAR" | "TODOS";
 export const ESTADOS: { k: FiltroEstado; t: string }[] = [
-  { k: "ACTIVOS", t: "Activos" }, { k: "DESACTIVADOS", t: "Desactivados" }, { k: "POR_CONFIRMAR", t: "Por confirmar" },
-  { k: "SIN_VERIFICAR", t: "Sin verificar" }, { k: "TODOS", t: "Todos" },
+  { k: "ACTIVOS", t: "Activos" }, { k: "DESACTIVADOS", t: "Desactivados" }, { k: "SIN_STOCK", t: "Sin stock" },
+  { k: "POR_CONFIRMAR", t: "Por confirmar" }, { k: "SIN_VERIFICAR", t: "Sin verificar" }, { k: "TODOS", t: "Todos" },
 ];
 export const cumple = (i: Insumo, f: FiltroEstado) =>
-  f === "TODOS" || (f === "ACTIVOS" && i.activo) || (f === "DESACTIVADOS" && !i.activo && i.verificado) ||
-  (f === "POR_CONFIRMAR" && !i.activo && !i.verificado) || (f === "SIN_VERIFICAR" && i.activo && !i.verificado);
+  f === "TODOS" || (f === "ACTIVOS" && i.activo) || (f === "SIN_STOCK" && i.sin_stock) ||
+  (f === "DESACTIVADOS" && !i.activo && i.verificado && !i.sin_stock) ||
+  (f === "POR_CONFIRMAR" && !i.activo && !i.verificado && !i.sin_stock) || (f === "SIN_VERIFICAR" && i.activo && !i.verificado);
 
 /** Monto en pesos; sin dato muestra «—». */
 export const clp = (n: number | null | undefined) =>

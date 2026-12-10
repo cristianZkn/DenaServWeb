@@ -3,11 +3,13 @@
 No usa buscadores: cada producto del catálogo guarda la URL de su ficha. En Easy y Sodimac el precio sale del
 JSON-LD (schema.org/Product) incrustado en la página; MCT no lo publica y se lee del HTML de la ficha. En la ficha
 de cualquier otro proveedor se prueba el JSON-LD y luego los metadatos de precio, solo si el sitio es público.
+Además del precio se lee si la tienda muestra el producto agotado (`sin_stock`).
 Ante bloqueos anti-bot (403/429/503) se reintenta con `cloudscraper`, si está instalado.
 """
 import html as html_lib
 import ipaddress
 import json
+import os
 import re
 import socket
 import tempfile
@@ -30,6 +32,10 @@ HEADERS = {
 BLOQUEO = {403, 429, 503}
 REDIRECCION = {301, 302, 303, 307, 308}
 MAX_SALTOS = 5  # las tiendas redirigen una o dos veces (por ejemplo, a la URL canónica de la ficha)
+# MCT tiene precio y stock distintos en cada sucursal y, sin elegir una, muestra los de Santiago. Se pide la sucursal de la
+# empresa con la cookie `sucursal`: 6 = MCT Los Ángeles (15 = Concepción, 9 = Santiago). Se cambia con MCT_SUCURSAL.
+MCT_SUCURSAL = os.getenv("MCT_SUCURSAL", "6").strip()
+AGOTADO = {"outofstock", "soldout", "discontinued", "oos", "agotado"}  # disponibilidad de schema.org o metadatos
 
 
 class ErrorExtraccion(Exception):
@@ -89,11 +95,11 @@ def _mismo_sitio(origen: str, destino: str) -> bool:
     return base(origen) == base(destino)
 
 
-def _pedir(obtener, url: str, verify):
+def _pedir(obtener, url: str, verify, cookies=None):
     """GET sin seguir redirecciones solas: cada salto se valida antes de pedirlo. Así una redirección (o un open
     redirect en la tienda) no puede usar el servidor para consultar direcciones internas o de otros sitios."""
     for _ in range(MAX_SALTOS + 1):
-        r = obtener(url, headers=HEADERS, timeout=TIMEOUT, verify=verify, allow_redirects=False)
+        r = obtener(url, headers=HEADERS, timeout=TIMEOUT, verify=verify, allow_redirects=False, cookies=cookies)
         if r.status_code not in REDIRECCION or not r.headers.get("Location"):
             return r
         destino = url_segura(urljoin(url, r.headers["Location"]))  # lanza ErrorExtraccion si apunta a la red interna
@@ -115,25 +121,27 @@ def _ca_mct() -> str:
     return f.name
 
 
-def _con_cloudscraper(url: str, verify):
+def _con_cloudscraper(url: str, verify, cookies=None):
     """Segundo intento de descarga para tiendas con anti-bots; None si cloudscraper no está instalado."""
     try:
         import cloudscraper
     except ImportError:
         return None
-    return _pedir(cloudscraper.create_scraper().get, url, verify)
+    return _pedir(cloudscraper.create_scraper().get, url, verify, cookies)
 
 
 def descargar(url: str, pausa=time.sleep) -> str:
     """HTML de la ficha. Reintenta ante caídas de red; si la tienda bloquea, prueba con cloudscraper."""
     url = url_segura(url)
-    verify = _ca_mct() if tienda_conocida(url) == "mct" else True
+    mct = tienda_conocida(url) == "mct"
+    verify = _ca_mct() if mct else True
+    cookies = {"sucursal": MCT_SUCURSAL} if mct and MCT_SUCURSAL else None
     ultimo = "sin respuesta"
     for intento in range(INTENTOS):
         try:
-            r = _pedir(requests.get, url, verify)
+            r = _pedir(requests.get, url, verify, cookies)
             if r.status_code in BLOQUEO:
-                r = _con_cloudscraper(url, verify) or r
+                r = _con_cloudscraper(url, verify, cookies) or r
         except requests.RequestException as e:  # caída de conexión, timeout, TLS
             ultimo = f"sin conexión con la tienda ({type(e).__name__})"
         else:
@@ -181,29 +189,46 @@ def _productos_ld(html: str) -> list:
     return out
 
 
+def _es_agotado(valor) -> bool:
+    """'https://schema.org/OutOfStock', 'oos', 'out of stock'... -> True."""
+    return re.sub(r"[^a-z]", "", str(valor or "").lower().rsplit("/", 1)[-1]) in AGOTADO
+
+
 def parsear_json_ld(html: str) -> dict:
-    """Producto y precio de lista del JSON-LD de la ficha (Easy, Sodimac)."""
+    """Producto, precio vigente y stock del JSON-LD de la ficha (Easy, Sodimac). Agotado = todas sus ofertas dicen
+    OutOfStock; un producto agotado que ya no publica precio se devuelve con `precio` None."""
     for p in _productos_ld(html):
         ofertas = p.get("offers") or []
-        for o in ofertas if isinstance(ofertas, list) else [ofertas]:
-            precio = _precio(o.get("price", o.get("lowPrice"))) if isinstance(o, dict) else None
-            if precio:
-                return {"nombre": html_lib.unescape((p.get("name") or p.get("description") or "").strip()),
-                        "sku": str(p.get("sku") or p.get("productID") or ""), "precio": precio}
+        ofertas = [o for o in (ofertas if isinstance(ofertas, list) else [ofertas]) if isinstance(o, dict)]
+        if not ofertas:
+            continue
+        lectura = {"nombre": html_lib.unescape((p.get("name") or p.get("description") or "").strip()),
+                   "sku": str(p.get("sku") or p.get("productID") or ""),
+                   "sin_stock": all(_es_agotado(o.get("availability")) for o in ofertas)}
+        precio = next((x for x in (_precio(o.get("price", o.get("lowPrice"))) for o in ofertas) if x), None)
+        if precio or lectura["sin_stock"]:  # agotado y sin precio: es el producto de la ficha, no se toma el de otro
+            return {**lectura, "precio": precio}
     raise ErrorExtraccion("La ficha no publica un precio (puede estar agotada o haber cambiado de formato).")
 
 
 def parsear_mct(html: str, url: str = "") -> dict:
-    """Ficha de mct.cl: nombre en el <h1> y precio vigente en span.precioOfertaFicha."""
+    """Ficha de mct.cl (de la sucursal pedida): nombre en el <h1>, precio vigente en span.precioOfertaFicha y stock en
+    #stockFicha («Stock disponible» / «Sin stock»). Si la sucursal no vende el producto, la ficha sale sin el bloque
+    del producto (solo el encabezado de la tienda): se informa como sin stock y sin precio."""
     soup = BeautifulSoup(html, "html.parser")
     precio = soup.select_one("span.precioOfertaFicha")
     nombre = soup.select_one("h1")
-    if not precio or not _precio(precio.get_text()):
-        raise ErrorExtraccion("La ficha de MCT no muestra un precio (puede estar agotada o haber cambiado de formato).")
     m = re.search(r"/ficha/(\d+)", url)
+    sku = m.group(1) if m else ""
+    if not precio or not _precio(precio.get_text()):
+        if soup.select_one(".nombreTiendaActiva") and not soup.select_one(".infoProducto"):
+            titulo = soup.title.get_text(strip=True).split(" | ")[0] if soup.title else ""
+            return {"nombre": titulo, "sku": sku, "precio": None, "sin_stock": True}
+        raise ErrorExtraccion("La ficha de MCT no muestra un precio (puede estar agotada o haber cambiado de formato).")
     normal = soup.select_one(".precio-ficha span.precioNormal")  # precio tachado, solo cuando hay oferta
-    return _con_normal({"nombre": nombre.get_text(strip=True) if nombre else "", "sku": m.group(1) if m else "",
-                        "precio": _precio(precio.get_text())}, _precio(normal.get_text()) if normal else None)
+    return _con_normal({"nombre": nombre.get_text(strip=True) if nombre else "", "sku": sku, "precio": _precio(precio.get_text()),
+                        "sin_stock": bool(soup.select_one("#stockFicha .sinStock"))},
+                       _precio(normal.get_text()) if normal else None)
 
 
 def _precio_meta(valor) -> Decimal | None:
@@ -234,7 +259,8 @@ def parsear_meta(html: str) -> dict:
         raise ErrorExtraccion("La ficha no muestra un precio legible (¿producto sin precio o agotado?).")
     h1 = soup.select_one("h1")
     nombre = meta("og:title") or (h1.get_text(strip=True) if h1 else "")
-    return _con_normal({"nombre": html_lib.unescape(nombre), "sku": meta("product:retailer_item_id", "og:id"), "precio": precio},
+    return _con_normal({"nombre": html_lib.unescape(nombre), "sku": meta("product:retailer_item_id", "og:id"), "precio": precio,
+                        "sin_stock": _es_agotado(meta("product:availability", "og:availability", "availability"))},
                        _precio_meta(meta("product:original_price:amount")))
 
 
@@ -278,12 +304,13 @@ def _normal_easy(html: str, vigente: Decimal) -> Decimal | None:
 
 
 def _precios_sodimac(html: str, sku: str = "") -> tuple:
-    """(vigente, normal) de Sodimac desde los datos del producto (__NEXT_DATA__), de la variante con ese SKU.
+    """(vigente, normal, agotado) de Sodimac desde los datos del producto (__NEXT_DATA__), de la variante con ese SKU.
     Vigente = el menor precio sin tachar que paga cualquiera (internet o evento); el precio con tarjeta CMR no cuenta
     porque exige esa tarjeta. Normal = el precio tachado. El JSON-LD de Sodimac trae esos precios como varias ofertas
     sin orden fijo, así que no sirve para saber cuál es cuál."""
     nd = BeautifulSoup(html, "html.parser").find("script", id="__NEXT_DATA__")
-    variantes = json.loads(nd.string)["props"]["pageProps"]["productData"]["variants"]
+    producto = json.loads(nd.string)["props"]["pageProps"]["productData"]
+    variantes = producto["variants"]
     variante = next((v for v in variantes if sku and str(v.get("id")) == sku), variantes[0])
     vigentes, normal = [], None
     for p in variante.get("prices") or []:
@@ -294,7 +321,7 @@ def _precios_sodimac(html: str, sku: str = "") -> tuple:
             normal = valor if p.get("type") == "normalPrice" or normal is None else normal
         elif "cmr" not in str(p.get("type", "")).lower():
             vigentes.append(valor)
-    return (min(vigentes) if vigentes else None), normal
+    return (min(vigentes) if vigentes else None), normal, producto.get("isOutOfStock") is True
 
 
 def _normal_sodimac(html: str) -> Decimal | None:
@@ -304,13 +331,14 @@ def _normal_sodimac(html: str) -> Decimal | None:
 
 def _con_normal(lectura: dict, normal) -> dict:
     """Agrega `precio_normal` solo si es mayor al vigente (si no, la ficha no tiene descuento)."""
-    if normal and normal > lectura["precio"]:
+    if normal and lectura["precio"] and normal > lectura["precio"]:
         lectura["precio_normal"] = normal
     return lectura
 
 
 def extraer(url: str) -> dict:
-    """{'nombre', 'sku', 'precio'(vigente, Decimal CLP) y, si la tienda muestra un descuento, 'precio_normal'} de la ficha.
+    """{'nombre', 'sku', 'precio' (vigente, Decimal CLP), 'sin_stock' y, si la tienda muestra un descuento, 'precio_normal'}
+    de la ficha. 'precio' es None solo si el producto está agotado y la tienda ya no muestra su precio.
     Lanza ErrorExtraccion con un mensaje claro."""
     tienda = tienda_conocida(url)
     html = descargar(url)
@@ -323,11 +351,12 @@ def extraer(url: str) -> dict:
     lectura = parsear_json_ld(html)
     try:  # el precio normal es un dato extra: si la página cambió de formato se sigue con el precio del JSON-LD
         if tienda == "easy":
-            normal = _normal_easy(html, lectura["precio"])
+            normal = _normal_easy(html, lectura["precio"]) if lectura["precio"] else None
         else:
-            vigente, normal = _precios_sodimac(html, lectura["sku"])
+            vigente, normal, agotado = _precios_sodimac(html, lectura["sku"])
             if vigente:
                 lectura["precio"] = vigente
+            lectura["sin_stock"] = lectura["sin_stock"] or agotado
     except (ValueError, KeyError, IndexError, TypeError, AttributeError, StopIteration, InvalidOperation):
         normal = None
     return _con_normal(lectura, normal)

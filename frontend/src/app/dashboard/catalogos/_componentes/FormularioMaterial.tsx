@@ -236,6 +236,7 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
               <input type="checkbox" className="!w-5 !min-h-0" checked={f.activo} onChange={(e) => set("activo", e.target.checked)} />
               <span>Disponible para cotizar</span>
             </label>
+            {item?.sin_stock && <p className="text-xs text-red-700">Sin stock en la tienda: se reactiva solo cuando vuelva a tener.</p>}
           </section>
         </div>
 
