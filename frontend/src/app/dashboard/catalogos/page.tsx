@@ -17,7 +17,7 @@ import { FilasCargando } from "@/components/ui/Cargando";
 import { BTN_PRIMARIO, BTN_SECUNDARIO, CampoBusqueda, ErrorLista, FiltroSegmentado, ZonaLista } from "@/components/ui/ControlesLista";
 import { usePaginacionUrl } from "@/hooks/usePaginacionUrl";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
-import { antiguedad, clp, cumple, ESTADOS, etiquetaUnidad, GRUPOS, GRUPOS_ALFA, type Estado, type FiltroEstado, type Insumo, type Proveedor } from "./_componentes/comun";
+import { antiguedad, clp, cumple, ESTADOS, etiquetaUnidad, GRUPOS, GRUPOS_ALFA, NO_MATERIAL, type Estado, type FiltroEstado, type Insumo, type Proveedor } from "./_componentes/comun";
 import EtiquetaCategoria from "./_componentes/EtiquetaCategoria";
 import FormularioMaterial from "./_componentes/FormularioMaterial";
 
@@ -52,7 +52,7 @@ function Catalogos() {
         fetch("/api/proveedores/"),
         fetch("/api/insumos/actualizar-precios/estado"),
       ]);
-      if (ri.ok) { setItems(await ri.json()); setListo(true); setError(""); }
+      if (ri.ok) { setItems((await ri.json() as Insumo[]).filter((i) => i.categoria !== NO_MATERIAL)); setListo(true); setError(""); }
       else setError("No se pudo cargar la lista de materiales.");
       if (rp.ok) setProveedores(await rp.json());
       if (re.ok) setEstado(await re.json());

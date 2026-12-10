@@ -40,7 +40,9 @@ export interface Estado {
 
 // Las cuatro primeras son obligatorias: siempre debe haber al menos un producto verificado en cada una.
 const OBLIGATORIOS = ["TECHUMBRE", "REVESTIMIENTO", "TABIQUERIA", "BASE_RADIER"]; // deben tener un precio leído de su ficha
-export const GRUPOS = CATEGORIAS.map((c) => ({ ...c, obligatorio: OBLIGATORIOS.includes(c.key) }));
+// Servicios y traslados no son materiales: el traslado se calcula en su propio paso del cotizador.
+export const NO_MATERIAL = "SERVICIOS";
+export const GRUPOS = CATEGORIAS.filter((c) => c.key !== NO_MATERIAL).map((c) => ({ ...c, obligatorio: OBLIGATORIOS.includes(c.key) }));
 // Etiquetas del filtro: todas las categorías en orden alfabético (la tabla sigue el orden de obra de GRUPOS).
 export const GRUPOS_ALFA = [...GRUPOS].sort((a, b) => a.label.localeCompare(b.label, "es"));
 
