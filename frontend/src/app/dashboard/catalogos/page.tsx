@@ -70,16 +70,17 @@ function Catalogos() {
 
   const sincronizando = estado?.estado === "running";
 
-  // Consulta el avance cada 3 s hasta que termina (la lectura de ~20 fichas tarda cerca de un minuto).
-  const vigilar = () => {
+  // Consulta el avance cada 3 s hasta que termina. También se retoma al abrir la página con una lectura en curso.
+  const vigilar = useCallback(() => {
     if (sondeo.current) clearInterval(sondeo.current);
     sondeo.current = setInterval(async () => {
-      const r = await fetch("/api/insumos/actualizar-precios/estado");
-      if (!r.ok) return;
+      const r = await fetch("/api/insumos/actualizar-precios/estado").catch(() => null);
+      if (!r?.ok) return;
       const e: Estado = await r.json();
       setEstado(e);
       if (e.estado !== "running") {
         clearInterval(sondeo.current!);
+        sondeo.current = null;
         const res = e.resultado;
         setAviso(
           e.estado === "error"
@@ -90,9 +91,14 @@ function Catalogos() {
         cargar();
       }
     }, 3000);
-  };
+  }, [cargar, setAviso, setError, setEstado]);
+
+  useEffect(() => {
+    if (sincronizando && !sondeo.current) vigilar();
+  }, [sincronizando, vigilar]);
 
   const sincronizar = async () => {
+    if (sincronizando) return;
     setError(""); setAviso("");
     const r = await fetch("/api/insumos/actualizar-precios", { method: "POST" });
     if (r.status === 202 || r.status === 409) {
@@ -129,7 +135,7 @@ function Catalogos() {
         acciones={<>
           <button type="button" onClick={sincronizar} disabled={sincronizando}
             className={BTN_SECUNDARIO}>
-            {sincronizando ? "Leyendo precios…" : "Sincronizar precios ahora"}
+            {sincronizando ? `Leyendo precios… ${estado?.total ? `${estado.hechos ?? 0}/${estado.total}` : ""}` : "Sincronizar precios ahora"}
           </button>
           {puedeEditar && <button type="button" onClick={() => setModal("nuevo")} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar material</button>}
         </>} />

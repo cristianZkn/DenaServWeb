@@ -10,6 +10,7 @@ import logging
 import threading
 import time
 import unicodedata
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 from urllib.parse import urlsplit
 
@@ -169,21 +170,35 @@ def ultima_actualizacion():
     return CatalogoTipo.objects.aggregate(m=Max("precio_actualizado_en"))["m"]
 
 
+LECTORES = 4  # fichas que se leen a la vez: con una por vez, ~100 productos tardaban varios minutos
+
+
 def actualizar_precios_mercado(extractor=None, pausa=1.0) -> dict:
-    """Recorre todos los productos con URL y refresca sus precios. Un producto caído no detiene a los demás."""
+    """Recorre todos los productos con URL y refresca sus precios. Un producto caído no detiene a los demás.
+    Las fichas se descargan en paralelo (LECTORES a la vez, con `pausa` entre las de cada lector) y los precios se
+    guardan después, en este hilo, para no repartir la escritura en la base entre hilos."""
     extractor = extractor or scraper.extraer
     items = list(CatalogoTipo.objects.select_related("proveedor").exclude(fuente_url="").order_by("id"))
     res = {"revisados": len(items), "actualizados": 0, "sin_cambio": 0, "errores": [], "a_revisar": []}
-    leidas = {}  # una misma ficha usada por varios productos se lee una sola vez
+    urls = list(dict.fromkeys(it.fuente_url for it in items))  # una misma ficha usada por varios productos se lee una sola vez
+    _estado.update(total=len(urls), hechos=0)
+    leidas = {}
+
+    def descargar(url):
+        try:
+            leidas[url] = (extractor(url), None)
+        except Exception as e:
+            leidas[url] = (None, e)
+        finally:
+            with _lock:
+                _estado["hechos"] = _estado.get("hechos", 0) + 1
+            if pausa:
+                time.sleep(pausa)  # pausa entre fichas de un mismo lector para no saturar las tiendas
+
+    with ThreadPoolExecutor(max_workers=LECTORES) as ex:
+        list(ex.map(descargar, urls))
 
     def leer(url):
-        if url not in leidas:
-            if leidas and pausa:
-                time.sleep(pausa)  # pausa entre tiendas/fichas para no saturarlas
-            try:
-                leidas[url] = (extractor(url), None)
-            except Exception as e:
-                leidas[url] = (None, e)
         lectura, error = leidas[url]
         if error:
             raise error
@@ -206,6 +221,7 @@ def actualizar_precios_mercado(extractor=None, pausa=1.0) -> dict:
 # --- Ejecución en segundo plano (tarda ~1 min; una petición HTTP larga la cortarían gunicorn/proxy) ---
 _estado = {"estado": "idle", "resultado": None}
 _lock = threading.Lock()
+_hilo: threading.Thread | None = None
 
 
 def resumen_actualizacion(r: dict) -> str:
@@ -232,10 +248,12 @@ def ejecutar_actualizacion(tarea=actualizar_precios_mercado, usuario=None):
 
 def iniciar_actualizacion(tarea=actualizar_precios_mercado, usuario=None) -> bool:
     """Lanza la actualización en un hilo. False si ya hay una en curso."""
+    global _hilo
     with _lock:
-        if _estado["estado"] == "running":
+        if _estado["estado"] == "running" and _hilo is not None and _hilo.is_alive():
             return False
-        _estado.update(estado="running", resultado=None)
+        _estado.clear()
+        _estado.update(estado="running", resultado=None, total=0, hechos=0, iniciado=timezone.now().isoformat())
 
     def correr():
         try:
@@ -243,10 +261,15 @@ def iniciar_actualizacion(tarea=actualizar_precios_mercado, usuario=None) -> boo
         finally:
             connection.close()  # cierra la conexión a BD propia del hilo
 
-    threading.Thread(target=correr, daemon=True).start()
+    _hilo = threading.Thread(target=correr, daemon=True)
+    _hilo.start()
     return True
 
 
 def estado_actualizacion() -> dict:
-    """Copia del avance de la actualización en curso (para mostrarlo en pantalla)."""
-    return dict(_estado)
+    """Copia del avance de la actualización en curso (para mostrarlo en pantalla). Si el hilo murió sin dejar
+    resultado, se informa como error en vez de quedar «en curso» para siempre."""
+    with _lock:
+        if _estado["estado"] == "running" and (_hilo is None or not _hilo.is_alive()):
+            _estado.update(estado="error", resultado={"message": "La actualización se interrumpió. Vuelva a sincronizar."})
+        return dict(_estado)

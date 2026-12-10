@@ -162,7 +162,20 @@ class PreciosTests(TestCase):
                 if precios.estado_actualizacion()["estado"] != "running":
                     break
                 time.sleep(0.1)
-        self.assertEqual(precios.estado_actualizacion(), {"estado": "done", "resultado": {"revisados": 0}})
+        e = precios.estado_actualizacion()
+        self.assertEqual((e["estado"], e["resultado"]), ("done", {"revisados": 0}))
+
+    def test_actualizacion_interrumpida_no_queda_en_curso(self):
+        # Si el hilo murió sin dejar resultado, la pantalla debe poder volver a sincronizar.
+        with mock.patch.object(precios, "_hilo", None):
+            precios._estado.update(estado="running", resultado=None)
+            self.assertEqual(precios.estado_actualizacion()["estado"], "error")
+        precios._estado.update(estado="idle", resultado=None)
+
+    def test_avance_de_la_lectura(self):
+        self._item(nombre="A", fuente_url="https://www.easy.cl/a/p"); self._item(nombre="B", fuente_url="https://www.easy.cl/b/p")
+        precios.actualizar_precios_mercado(extractor=lambda u: {"nombre": "X", "sku": "", "precio": Decimal(1)}, pausa=0)
+        self.assertEqual((precios._estado["total"], precios._estado["hechos"]), (2, 2))
 
     def test_medida_desde_el_nombre(self):
         self.assertAlmostEqual(precios._m2_unidad("OSB SMARTSIDE PANEL R4 11.1MM 1.22 X 2.44"), 2.9768, places=3)

@@ -33,6 +33,9 @@ export interface Estado {
   resultado: { actualizados?: number; sin_cambio?: number; errores?: { nombre: string; error: string }[]; a_revisar?: { nombre: string; error: string }[]; message?: string } | null;
   ultima_actualizacion: string | null;
   grupos_sin_cobertura: { codigo: string; nombre: string }[];
+  /** Avance de la lectura en curso: fichas leídas de un total. */
+  total?: number;
+  hechos?: number;
 }
 
 // Las cuatro primeras son obligatorias: siempre debe haber al menos un producto verificado en cada una.
