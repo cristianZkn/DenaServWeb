@@ -21,6 +21,7 @@ La base ya existe. Para que Render se conecte:
 | `CSRF_TRUSTED_ORIGINS` | `https://denaserv-api.onrender.com` |
 | `WHATSAPP_NUMERO` | `569XXXXXXXX` (formato internacional, sin «+») |
 | `CRON_TOKEN` | Llave del planificador semanal (ver «Actualización semanal de precios») |
+| `MCT_SUCURSAL` | Opcional. Sucursal de MCT de la que se leen precios y stock (por defecto `6`, Los Ángeles) |
 | `PROXY_SECRET` | Clave compartida con Vercel (el mismo valor allá): el backend cuenta las peticiones por la IP real del visitante |
 | `GROQ_API_KEY` | Opcional: resumen de proyectos con IA. Sin ella se usa el resumen armado por reglas |
 
@@ -53,8 +54,15 @@ En *APIs y servicios → Credenciales →* tu ID de cliente OAuth:
 3. Abre la URL de Vercel, inicia sesión y crea una cotización de prueba.
 
 ## Actualización semanal de precios
-Cada producto guarda la URL exacta de su ficha en Easy, Sodimac, MCT o Ferrelan (sin buscadores). El sistema lee el precio de
-lista, aplica el descuento del proveedor y guarda `costo neto = precio de lista × (1 − descuento / 100)`.
+Cada producto guarda la URL exacta de su ficha en Easy, Sodimac, MCT o Ferrelan (sin buscadores). En cada lectura:
+
+- El **precio de lista** es lo que cobra hoy la tienda, con su oferta si la tiene; el precio tachado se guarda aparte para
+  mostrar la oferta. Los precios exclusivos de tarjetas (CMR, Cencosud) no se usan.
+- El **descuento** de cada material es el convenio de la empresa: se edita a mano y la lectura nunca lo cambia.
+  `costo neto = precio de lista × (1 − descuento / 100)`.
+- **Stock:** si la tienda muestra el producto agotado, deja de estar disponible para cotizar («Sin stock») y se reactiva
+  solo cuando vuelve a tener stock. Un material desactivado a mano no se reactiva.
+- **MCT** tiene precio y stock por sucursal: se lee la de `MCT_SUCURSAL` (por defecto `6`, Los Ángeles).
 
 - **Manual:** botón «Sincronizar precios ahora» en *Materiales y precios* (o `POST /api/insumos/actualizar-precios`).
 - **Automática, 1 vez por semana (lunes 03:00 de Chile):** [.github/workflows/precios-semanales.yml](.github/workflows/precios-semanales.yml).

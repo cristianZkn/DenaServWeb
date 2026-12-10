@@ -19,7 +19,7 @@ Plataforma web de **DenaServ**, empresa de construcción de casas prefabricadas 
 | **Pagos** | Tres pagos por contrato (anticipo 40 %, avance 30 %, entrega 30 %), con registro de **abonos parciales**. |
 | **Avance y bitácora** | Cada registro de la bitácora guarda el % de obra, un comentario y fotos opcionales. El avance debe ser coherente con los pagos (por ejemplo, 50 % exige el 2.º pago cobrado). El panel principal muestra el avance de las obras en ejecución. |
 | **Fichas** | La ficha del cliente es un resumen general (sin materiales). La ficha de la empresa (PDF) incluye el desglose completo de materiales, mano de obra, traslado, ganancia, pagos y bitácora con fotos. |
-| **Materiales y precios** | Catálogo con proveedor, unidad de medida, precio de lista, descuento propio de cada material y costo neto. Los precios se actualizan solos cada lunes desde las fichas de las tiendas (la tienda no informa descuentos: los escribe la empresa en cada material). La mano de obra por m² instalado se decide en cada cotización y queda guardada con la tarifa usada. |
+| **Materiales y precios** | Catálogo con proveedor, unidad de medida, precio de lista, descuento de la empresa en cada material y costo neto. Los precios se actualizan solos cada lunes desde las fichas de las tiendas: el precio de lista es lo que cobra hoy la tienda, y si tiene oferta se muestra aparte («Oferta tienda»), sin mezclarla con el descuento de la empresa («Desc. empresa»), que solo se edita a mano. Un producto que la tienda muestra agotado queda «Sin stock» y no se ofrece para cotizar hasta que vuelva a tener stock. La mano de obra por m² instalado se decide en cada cotización y queda guardada con la tarifa usada. |
 | **Proveedores** | Mantenedor de las empresas a las que se les compra (razón social, RUT y contacto). |
 | **Tarifas** | Valores del cálculo (mano de obra, vigas a la vista, ganancia, rendimiento…) editables desde la web. Cada cotización puede cambiar algunas de ellas solo para sí misma («Tarifas de esta cotización» en el cotizador y en «Opciones avanzadas» del proyecto); las que no se cambian siguen las vigentes. |
 | **Portafolio** | Obras finalizadas con hasta 10 fotos, que se pueden publicar u ocultar de la web. |
@@ -123,6 +123,7 @@ Crea el archivo `backend/.env` a partir de [`backend/.env.example`](backend/.env
 | `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` | Orígenes permitidos (los valores por defecto sirven en local) |
 | `CRON_TOKEN` | Clave del actualizador semanal de precios (solo producción) |
 | `PROXY_SECRET` | Clave compartida con el frontend (el mismo valor en Vercel y en Render). Permite que el backend cuente las peticiones por la IP real del visitante; sin ella usa la IP de la conexión |
+| `MCT_SUCURSAL` | Sucursal de MCT cuyos precios y stock se leen (por defecto `6`, Los Ángeles; `15` = Concepción, `9` = Santiago) |
 | `COMBUSTIBLE_ZONAS` | Zonas de la CNE cuyo precio del combustible se promedia, separadas por coma: `Zona Norte`, `Zona Centro`, `Metropolitana`, `Zona Sur` (por defecto `Zona Centro,Zona Sur`, la de Los Ángeles) |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Clave y modelo del resumen con IA (Groq). Sin clave se usa el resumen base. El modelo por defecto es `openai/gpt-oss-20b` |
 | `ENABLE_ADMIN` | `1` para habilitar el panel de Django en `/admin/` (en producción está apagado) |
