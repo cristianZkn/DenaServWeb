@@ -146,7 +146,7 @@ function Reportes() {
   return (
     <div className="space-y-6">
       <div className="no-imprimir space-y-4">
-        <EncabezadoPagina icono="documento" titulo="Reportes" descripcion="Consulte, exporte a Excel, PDF o CSV e imprima el período que elija." />
+        <EncabezadoPagina icono="documento" titulo="Reportes" descripcion="Exporte a Excel, PDF o CSV." />
         <FiltroPeriodo />
       </div>
 

@@ -141,7 +141,7 @@ function Usuarios() {
   return (
     <div className="space-y-5">
       {dialogo}
-      <EncabezadoPagina icono="usuarios" titulo="Usuarios" descripcion="Correos de Google autorizados para ingresar al panel interno."
+      <EncabezadoPagina icono="usuarios" titulo="Usuarios" descripcion="Cuentas con acceso al panel."
         resumen={listo ? [{ texto: "Total", valor: usuarios.length }, { texto: "Con acceso", valor: usuarios.filter((u) => u.activo).length },
           { texto: "Admin", valor: usuarios.filter((u) => u.rol === "ADMIN").length }, { texto: "Operadores", valor: usuarios.filter((u) => u.rol === "OPERADOR").length }] : undefined}
         acciones={<button type="button" onClick={nuevo} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Autorizar usuario</button>} />

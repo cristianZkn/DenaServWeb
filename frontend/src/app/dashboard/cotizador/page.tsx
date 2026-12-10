@@ -251,7 +251,7 @@ export default function CotizadorPage() {
   return (
     <form onSubmit={guardar} noValidate className="max-w-6xl mx-auto pb-24 lg:pb-0">
       <EncabezadoPagina icono="documento" titulo="Nuevo proyecto"
-        descripcion="Complete los pasos en orden: cada uno alimenta al siguiente y el valor de la obra se actualiza al costado." />
+        descripcion="Complete los pasos en orden." />
 
       <div className="mt-8 grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <ol className="superficie min-w-0">

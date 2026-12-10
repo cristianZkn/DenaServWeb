@@ -88,7 +88,7 @@ export default function PortafolioAdminPage() {
       <EncabezadoPagina
         icono="carpeta"
         titulo="Portafolio y catálogo"
-        descripcion="Lo que se muestra en la página pública: obras terminadas y casas prediseñadas."
+        descripcion="Obras y casas de la página pública."
         resumen={[
           { texto: "Obras publicadas", valor: `${visibles} de ${proyectos.length}` },
           { texto: "Casas en el catálogo", valor: nCasas },

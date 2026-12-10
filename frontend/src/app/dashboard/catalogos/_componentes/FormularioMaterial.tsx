@@ -89,7 +89,6 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
   });
 
   const etiqueta = "block text-sm font-semibold text-slate-700 mb-1";
-  const ayuda = "text-sm text-slate-500 mt-1";
   const tarjeta = "rounded-md border border-slate-200 bg-white p-4 space-y-4";
   const titulo = (icono: NombreIcono, texto: string) => (
     <h3 className="flex items-center gap-2 text-base font-extrabold text-blue-900"><Icono nombre={icono} className="h-5 w-5 text-amber-500" />{texto}</h3>
@@ -104,7 +103,7 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
           <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-white/15"><Icono nombre="ladrillo" className="h-6 w-6" /></span>
           <div className="min-w-0 mr-auto">
             <h2 id="m-titulo" className="text-xl font-extrabold leading-tight">{item ? "Editar material" : "Agregar material"}</h2>
-            <p className="truncate text-sm text-blue-100">{item ? item.nombre : "Complete los datos del producto para poder cotizarlo."}</p>
+            <p className="truncate text-sm text-blue-100">{item ? item.nombre : "Nuevo producto"}</p>
           </div>
           <button type="button" onClick={onCerrar} aria-label="Cerrar" className="btn btn-icono btn-fantasma shrink-0 !text-blue-100 hover:!bg-white/15"><Icono nombre="cerrar" className="h-4 w-4 mx-auto" /></button>
         </header>
@@ -131,12 +130,11 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
                 <ErrorCampo id="m-prov" texto={errores["m-prov"]} />
               </div>
             </div>
-            <p className={ayuda}>La lista de empresas sale de «Proveedores». ¿Falta una? Agréguela primero en esa sección.</p>
 
             {f.categoria !== "BASE_TERRENO" && (
               <label className="flex items-start gap-2 cursor-pointer rounded-md bg-slate-50 p-3 ring-1 ring-slate-200">
                 <input type="checkbox" className="!w-5 !min-h-0 mt-0.5" checked={f.sin_ficha} onChange={(e) => set("sin_ficha", e.target.checked)} />
-                <span className="text-sm">Este material no tiene ficha en línea: ingresaré el precio a mano.</span>
+                <span className="text-sm">Sin ficha en línea (precio a mano)</span>
               </label>
             )}
 
@@ -150,16 +148,15 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
             ) : (
               <>
                 <div>
-                  <label className={etiqueta} htmlFor="m-url">Dirección de la ficha del producto *</label>
+                  <label className={etiqueta} htmlFor="m-url">URL del producto *</label>
                   <input {...props("m-url")} type="url" required value={f.fuente_url} onChange={(e) => { set("fuente_url", e.target.value); limpiar("m-url"); }}
                     placeholder="https://www.sodimac.cl/sodimac-cl/product/…" />
                   <ErrorCampo id="m-url" texto={errores["m-url"]} />
-                  <p className={ayuda}>El nombre y el precio salen de esa página y se actualizan cada semana; el descuento lo pone la empresa. El proveedor se reconoce por la página (su nombre o el dominio de su correo); si no se reconoce, elíjalo arriba en «Empresa».</p>
                 </div>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
                     <label className={etiqueta} htmlFor="m-nom2">Nombre (opcional)</label>
-                    <input id="m-nom2" value={f.nombre} onChange={(e) => set("nombre", e.target.value)} placeholder="Si lo deja vacío se usa el de la tienda" />
+                    <input id="m-nom2" value={f.nombre} onChange={(e) => set("nombre", e.target.value)} placeholder="El de la tienda" />
                   </div>
                   {f.categoria === "REVESTIMIENTO" && (
                     <div>
@@ -180,7 +177,6 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
                   {UNIDADES.map((u) => <option key={u.v} value={u.v}>{u.t}</option>)}
                 </select>
                 <ErrorCampo id="m-uni" texto={errores["m-uni"]} />
-                <p className={ayuda}>Cómo se vende el producto: por unidad, saco, caja, plancha, rollo, m², etc.</p>
               </div>
             )}
           </section>
@@ -194,13 +190,11 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
                   <label className={etiqueta} htmlFor="m-pre">{f.categoria === "BASE_TERRENO" ? "Precio por m² (lista)" : "Precio de lista ($)"}</label>
                   <input id="m-pre" type="number" min="0" step="500" value={f.precio_base_unitario} onFocus={(e) => e.target.select()}
                     onChange={(e) => set("precio_base_unitario", e.target.value)} />
-                  <p className={ayuda}>Precio normal, sin descuento. Use solo precios reales: el material aparece en el cotizador.</p>
                 </div>
                 <div>
                   <label className={etiqueta} htmlFor="m-dcto">Descuento (%)</label>
                   <input id="m-dcto" type="number" min="0" max="100" step="0.01" value={f.descuento_pct} onFocus={(e) => e.target.select()}
                     onChange={(e) => set("descuento_pct", e.target.value)} placeholder="0" />
-                  <p className={ayuda}>Si consigue un descuento en este producto, escríbalo: se resta al precio de lista.</p>
                 </div>
               </div>
             ) : item ? (
@@ -217,9 +211,6 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
                   <input id="m-dcto-ficha" type="number" min="0" max="100" step="0.01" value={f.descuento_pct} onFocus={(e) => e.target.select()}
                     onChange={(e) => set("descuento_pct", e.target.value)} placeholder="0" />
                 </div>
-                <p className="text-sm text-slate-600 rounded-md bg-slate-50 p-3 ring-1 ring-slate-200">
-                  El precio de lista se lee de la ficha de la tienda cada lunes. El descuento es el convenio de la empresa: la actualización no lo cambia.
-                </p>
               </>
             )}
           </section>
@@ -231,10 +222,6 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
               <label className={etiqueta} htmlFor="m-mo">Tarifa por m² instalado (opcional)</label>
               <input id="m-mo" type="number" min="0" step="100" value={f.mano_obra_m2} onFocus={(e) => e.target.select()}
                 onChange={(e) => set("mano_obra_m2", e.target.value)} placeholder="Ej.: 2000 para el OSB Smartside Lap" />
-              <p className={ayuda}>
-                Tarifa habitual si a cada trabajador se le paga aparte por instalar este material. En cada cotización se puede quitar o cambiar sin
-                tocar este valor; si la tarifa sube, edítela aquí una vez: las cotizaciones nuevas la usan y las ya emitidas conservan la suya.
-              </p>
             </div>
           </section>
 
@@ -243,7 +230,7 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
             {titulo("check-circulo", "Estado")}
             <label className="flex items-start gap-2 cursor-pointer">
               <input type="checkbox" className="!w-5 !min-h-0 mt-0.5" checked={f.verificado} onChange={(e) => set("verificado", e.target.checked)} />
-              <span><strong>Confirmo que es el producto correcto.</strong> <span className="text-sm text-slate-500">Al marcarlo se vuelve a leer el precio de la ficha.</span></span>
+              <span><strong>Producto verificado</strong></span>
             </label>
             <label className="flex items-center gap-2 cursor-pointer">
               <input type="checkbox" className="!w-5 !min-h-0" checked={f.activo} onChange={(e) => set("activo", e.target.checked)} />

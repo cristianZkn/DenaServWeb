@@ -170,7 +170,7 @@ function Proveedores() {
   return (
     <div className="space-y-5">
       {dialogo}
-      <EncabezadoPagina icono="edificio" titulo="Proveedores" descripcion="Empresas a las que se les compran los materiales. Cada material elige su proveedor y lleva su propio descuento."
+      <EncabezadoPagina icono="edificio" titulo="Proveedores" descripcion="Empresas que venden los materiales."
         resumen={[{ texto: "Total", valor: proveedores.length }, { texto: "Activos", valor: nActivos }]}
         acciones={puedeEditar ? <button type="button" onClick={() => { resetForm(); setFormAbierto(true); }} className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Agregar proveedor</button> : undefined} />
       <Aviso texto={exito.texto} />

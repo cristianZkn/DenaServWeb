@@ -148,7 +148,7 @@ function Tarifas() {
     <div className="space-y-6">
       {dialogo}
       <EncabezadoPagina icono="dolar" titulo="Tarifas"
-        descripcion="Valores con que el cotizador calcula cada obra. Un cambio rige para los proyectos que se coticen desde ahora; los ya guardados conservan su valor." />
+        descripcion="Valores base del cotizador." />
 
       <div className="grid gap-x-6 gap-y-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
         {/* Tarifas */}

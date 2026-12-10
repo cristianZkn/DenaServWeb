@@ -96,7 +96,7 @@ function Auditoria() {
 
   return (
     <div className="space-y-5">
-      <EncabezadoPagina icono="documento" titulo="Auditoría" descripcion="Quién hizo cada cambio y cuándo, además de los inicios de sesión y las sincronizaciones de precios." />
+      <EncabezadoPagina icono="documento" titulo="Auditoría" descripcion="Historial de cambios y accesos." />
 
       <div className="superficie space-y-4">
       <div className="flex flex-wrap items-end gap-3">

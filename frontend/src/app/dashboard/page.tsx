@@ -42,7 +42,7 @@ function Inicio() {
 
   return (
     <div className="space-y-8">
-      <EncabezadoPagina icono="casa" titulo="Inicio" descripcion="Cómo va el negocio en el período elegido."
+      <EncabezadoPagina icono="casa" titulo="Inicio" descripcion="Resumen del negocio."
         acciones={<Link href="/dashboard/cotizador" className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Nuevo proyecto</Link>} />
       <FiltroPeriodo />
 
@@ -50,7 +50,7 @@ function Inicio() {
       {conteo.datos && <Conteos datos={conteo.datos} animar={conteo.cargas <= 1} />}
       {kpi.datos && <Cifras indicadores={kpi.datos.indicadores} animar={kpi.cargas <= 1} />}
 
-      <Grafico titulo="Venta neta y cobro por mes" descripcion="Según el mes en que se creó cada cotización."
+      <Grafico titulo="Venta neta y cobro por mes" descripcion="Por mes de creación."
         estado={estadoGrafico(mes.estado, mes.datos !== null && meses.length === 0)} onReintentar={mes.recargar} alto={movil ? Math.max(320, meses.length * 52 + 60) : 320} tipo="barras"
         filtros={<FiltroSegmentado etiqueta="Estado" valor={estadoMes} onChange={setEstadoMes}
           opciones={[{ k: "TODOS", t: "Todos" }, ...ESTADOS_PROYECTO.map((e) => ({ k: e.key as string, t: e.plural }))]} />}
@@ -59,13 +59,13 @@ function Inicio() {
       </Grafico>
 
       <div className="grid gap-8 lg:grid-cols-2">
-        <Grafico titulo="Proyectos por trimestre" descripcion={`Creados y terminados en T1 a T4 de ${anio}.${sel ? " ● marca el trimestre elegido." : ""}`}
+        <Grafico titulo="Proyectos por trimestre" descripcion={`Creados y terminados en ${anio}.`}
           estado={estadoGrafico(tri.estado, tri.datos !== null && trimestres.length === 0)} onReintentar={tri.recargar} alto={260}
           tabla={{ columnas: ["Trimestre", "Creados", "Terminados"], filas: trimestres.map((t) => [t.x, t.creados, t.terminados]) }}>
           <Barras datos={trimestres} claveX="x" series={[{ clave: "creados", nombre: "Creados" }, { clave: "terminados", nombre: "Terminados" }]} formato={entero} formatoEje={entero} />
         </Grafico>
 
-        <Grafico titulo="Venta neta por estado" descripcion="Cotizaciones del período según su estado actual."
+        <Grafico titulo="Venta neta por estado" descripcion="Según estado actual."
           estado={estadoGrafico(kpi.estado, kpi.datos !== null && estados.length === 0)} onReintentar={kpi.recargar} alto={260}
           tabla={{ columnas: ["Estado", "Cotizaciones", "Venta neta"], filas: estados.map((e) => [e.etiqueta, e.cotizaciones, pesos(e.neto)]) }}>
           <Barras datos={estados} claveX="etiqueta" series={[{ clave: "neto", nombre: "Venta neta" }]} formato={pesos} orientacion="horizontal" />
@@ -73,7 +73,7 @@ function Inicio() {
       </div>
 
       {/* Dona: cada método es una parte del total recibido, y son pocos métodos */}
-      <Grafico titulo="Pagos recibidos en el período" descripcion="Cuánto del total llegó por cada método de pago."
+      <Grafico titulo="Pagos recibidos en el período" descripcion="Por método de pago."
         estado={estadoGrafico(kpi.estado, kpi.datos !== null && metodos.length === 0)} onReintentar={kpi.recargar} alto={movil ? 240 + metodos.length * 72 : Math.max(232, metodos.length * 64)}
         tabla={{ columnas: ["Método", "Pagos", "Monto"], filas: metodos.map((m) => [m.etiqueta, m.pagos, pesos(m.monto)]) }}>
         <Dona datos={metodos} claveNombre="etiqueta" claveValor="monto" formato={pesos} etiquetaTotal="Total recibido" />

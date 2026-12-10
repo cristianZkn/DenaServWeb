@@ -212,7 +212,7 @@ function Proyectos() {
   return (
     <div className="space-y-5">
       {dialogo}
-      <EncabezadoPagina icono="carpeta" titulo="Proyectos" descripcion="Cotizaciones y obras: valor, pagos, estado y ficha del cliente."
+      <EncabezadoPagina icono="carpeta" titulo="Proyectos" descripcion="Cotizaciones y obras."
         resumen={ESTADOS_PROYECTO.map((x) => ({ texto: x.plural, valor: listado.resumen[x.key] ?? 0 }))}
         acciones={<Link href="/dashboard/cotizador" className={BTN_PRIMARIO}><Icono nombre="mas" className="h-4 w-4" />Nuevo proyecto</Link>} />
 

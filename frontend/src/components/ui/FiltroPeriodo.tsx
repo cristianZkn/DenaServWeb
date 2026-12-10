@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ANIO_MAX, ANIO_MIN, etiquetaPeriodo, fechaValida, parsePeriodo, serializarPeriodo, toRango, type Periodo } from "@/lib/periodo";
+import { ANIO_MAX, ANIO_MIN, fechaValida, parsePeriodo, serializarPeriodo, toRango, type Periodo } from "@/lib/periodo";
 
 const claseBoton = (on: boolean) => `segmento shrink-0 snap-start ${on ? "segmento-on" : ""}`;
 
@@ -55,7 +55,6 @@ function Control() {
         </div>
       )}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <p className="text-sm text-slate-600 tabular-nums" aria-live="polite">{etiquetaPeriodo(p)}</p>
     </div>
   );
 }
