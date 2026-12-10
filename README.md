@@ -14,7 +14,7 @@ Plataforma web de **DenaServ**, empresa de construcción de casas prefabricadas 
 | Módulo | Descripción |
 |---|---|
 | **Cotizador** | Se ingresan los datos del cliente y del terreno, y se arma una **lista de materiales** y la **mano de obra** (cantidad de trabajadores y cobro, con opción de pagos diferenciados). El valor se calcula en vivo. |
-| **Cálculo del valor** | `materiales + mano de obra + traslado (por distancia y m²) + vigas a la vista (solo casas) + margen de la empresa ($30.000 por m²)`. Los montos se tratan como IVA incluido y el IVA se desglosa. |
+| **Cálculo del valor** | `materiales + mano de obra (tarifa por m² × trabajadores) + traslados (combustible según kilómetros y días) + vigas a la vista (solo casas) + margen de la empresa ($30.000 por m²)`. Los montos se tratan como IVA incluido y el IVA se desglosa. |
 | **Proyectos** | El estado cambia solo con los pagos: *Cotizado* al crearse, *En ejecución* cuando el anticipo del 40 % se paga por completo y *Obra terminada* cuando todos están pagados. Se puede modificar el valor con motivo (queda historial) o eliminar el proyecto. |
 | **Pagos** | Tres pagos por contrato (anticipo 40 %, avance 30 %, entrega 30 %), con registro de **abonos parciales**. |
 | **Avance y bitácora** | Cada registro de la bitácora guarda el % de obra, un comentario y fotos opcionales. El avance debe ser coherente con los pagos (por ejemplo, 50 % exige el 2.º pago cobrado). El panel principal muestra el avance de las obras en ejecución. |
@@ -26,6 +26,7 @@ Plataforma web de **DenaServ**, empresa de construcción de casas prefabricadas 
 | **Ficha del cliente** | Página pública por enlace con el resumen de la cotización y descarga en PDF. |
 | **Roles y auditoría** | Dos roles: **Admin** (todo) y **Operador** (cotiza y registra pagos y avances; no gestiona usuarios ni proveedores, no edita materiales y solo oculta o publica el portafolio). Cada alta, cambio o baja de las entidades principales y cada exportación queda registrada con quién la hizo (pantalla *Auditoría*, solo Admin). |
 | **Dashboard y reportes** | Indicadores con su fórmula, gráficos con filtros de fecha y estado, y tres reportes (operativo, gerencial, por período) con exportación a Excel, PDF y CSV e impresión. |
+| **Búsquedas** | Los buscadores de todas las secciones ignoran tildes, eñes y mayúsculas: «jose pena» encuentra «José Peña». |
 | **Resumen con IA** | Resumen en lenguaje simple de cada proyecto (Groq, capa gratuita). Si el servicio falla o no hay clave, se entrega un resumen armado por reglas. |
 
 ### Arquitectura
@@ -43,7 +44,7 @@ El frontend reenvía las llamadas `/api/*` al backend mediante un proxy ([`front
 | Base de datos | PostgreSQL (Supabase) |
 | Autenticación | Inicio de sesión con Google; solo ingresan correos registrados y activos |
 | Despliegue | Vercel (frontend) y Render (backend) |
-| Automatización | GitHub Actions: pruebas en cada push ([pruebas.yml](.github/workflows/pruebas.yml)), actualización semanal de precios ([precios-semanales.yml](.github/workflows/precios-semanales.yml)) y backend despierto en horario laboral ([mantener-activo.yml](.github/workflows/mantener-activo.yml)) |
+| Automatización | GitHub Actions: pruebas en cada push ([pruebas.yml](.github/workflows/pruebas.yml)), actualización semanal de precios ([precios-semanales.yml](.github/workflows/precios-semanales.yml)) y backend despierto de 07:00 a 23:00 ([mantener-activo.yml](.github/workflows/mantener-activo.yml)) |
 
 ### Estructura del repositorio
 
@@ -64,7 +65,7 @@ backend/
     management/commands/  Comandos: cargar_materiales, actualizar_precios_mercado, mapear_catalogo, respaldar_bd,
                        restaurar_bd, sembrar_datos, purgar_cotizaciones, exportar_openapi…
     tests/             Pruebas automáticas, un archivo por tema (sesion, calculo, cotizaciones, materiales, pagos…)
-docs/                  Contrato OpenAPI (openapi.json) y manual de usuario
+docs/                  Contrato OpenAPI de la API (openapi.json)
 frontend/
   src/app/             Páginas: portafolio público, login, dashboard, ficha del cliente
     */_componentes/    Piezas que usa solo esa página (la portada, el cotizador, la ficha del proyecto, materiales);
@@ -85,12 +86,16 @@ frontend/
 
 ### 1. Requisitos
 
-- **Python 3.11 o superior** (en Windows, marcar *Add Python to PATH* al instalar)
-- **Node.js 20 o superior** (versión LTS)
-- **Git**
-- Acceso a una base de datos PostgreSQL (solicitar los datos de desarrollo al administrador del proyecto)
+- **Python 3.12 o superior** (Django 6 no funciona con versiones anteriores; probado con 3.12 y 3.14). En Windows, marcar *Add Python to PATH* al instalar.
+- **Node.js 20.9 o superior** (probado con 22 y 26)
+- **PostgreSQL 16 o superior**: un servidor local o una base en Supabase. El sistema no funciona con SQLite (los reportes usan vistas SQL).
+- **Git**, solo si se descarga el código desde el repositorio
 
-### 2. Clonar el repositorio
+### 2. Obtener el código
+
+Desde el archivo comprimido de la entrega: descomprímelo y entra a la carpeta `DenaServWeb`. No trae `node_modules`, `venv` ni `.next`: se crean en los pasos siguientes.
+
+Desde el repositorio:
 
 ```bash
 git clone https://github.com/tu-usuario/tu-repo.git
@@ -99,7 +104,23 @@ cd tu-repo
 
 Reemplaza la URL por la del repositorio real.
 
-### 3. Backend (Django)
+### 3. Base de datos
+
+Para trabajar sin tocar la base de producción, crea una base local. Hay dos opciones:
+
+- **Vacía:** `createdb denaserv`. El paso 4 crea las tablas con `python manage.py migrate`.
+- **Con los datos del respaldo** (archivo `DENASERV_bd_AAAA-MM-DD.sql`, generado con `pg_dump`):
+
+  ```powershell
+  createdb denaserv
+  psql --dbname=denaserv --file=DENASERV_bd_AAAA-MM-DD.sql
+  ```
+
+  Si el respaldo es anterior a la última migración, `python manage.py migrate` del paso 4 completa la estructura. El respaldo contiene datos personales de clientes: no lo compartas ni lo subas al repositorio.
+
+Luego apunta `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` y `DB_PASSWORD` del `.env` a esa base.
+
+### 4. Backend (Django)
 
 ```powershell
 cd backend
@@ -110,7 +131,7 @@ pip install -r requirements.txt
 
 Si PowerShell bloquea la activación, ejecuta antes `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`.
 
-Crea el archivo `backend/.env` a partir de [`backend/.env.example`](backend/.env.example). Debe llamarse exactamente `.env` y estar junto a `manage.py`. No se sube a GitHub.
+Crea el archivo `backend/.env` a partir de [`backend/.env.example`](backend/.env.example). Debe llamarse exactamente `.env` y estar junto a `manage.py`. No se sube a GitHub. Si el comprimido ya trae el `.env`, revisa que `DB_HOST` apunte a la base que quieres usar: el de la entrega apunta a producción.
 
 | Variable | Descripción |
 |---|---|
@@ -145,16 +166,23 @@ python manage.py cargar_materiales core/fixtures/materiales_ejemplo.json
 
 **Materiales del presupuesto de referencia (casa de 60 m²):** `python manage.py mapear_catalogo` agrega los materiales del listado (radier, tabiques, techumbre, forro exterior e interior, aleros, ventanas y puertas) con la ficha de su tienda (Easy, Sodimac, MCT o Ferrelan), y luego `python manage.py actualizar_precios_mercado` lee sus precios; después se refrescan solos cada lunes. Cada material es un producto con su precio unitario (la cantidad se indica al cotizar). Quedan sin ficha los servicios y traslados (se calculan en el paso de traslado del cotizador). Las partidas globales de `core/fixtures/materiales_presupuesto.json` (unidad `GL`, sin ficha) son solo de referencia y no hace falta cargarlas.
 
-**Primer usuario:** solo ingresan correos registrados en la tabla `usuario`. Crea el tuyo desde `python manage.py shell` o pídele al administrador que lo registre. Si en tu `.env` no defines `GOOGLE_CLIENT_ID` y `DJANGO_DEBUG=1`, el login funciona en modo simulado con el correo registrado.
+**Primer usuario:** solo ingresan correos registrados en la tabla `usuario`. En una base vacía, crea el tuyo con:
 
-### 4. Frontend (Next.js)
+```powershell
+python manage.py shell -c "from core.models import Usuario; Usuario.objects.create(rut='11111111-1', nombre_completo='Tu Nombre', email='tu-correo@gmail.com', rol='ADMIN')"
+```
+ Si en tu `.env` no defines `GOOGLE_CLIENT_ID` y `DJANGO_DEBUG=1`, el login funciona en modo simulado con el correo registrado.
+
+### 5. Frontend (Next.js)
 
 En una segunda terminal:
 
 ```powershell
 cd frontend
-npm install
+npm ci
 ```
+
+`npm ci` instala exactamente las versiones de `package-lock.json`.
 
 Crea `frontend/.env.local` a partir de [`frontend/.env.example`](frontend/.env.example):
 
@@ -171,7 +199,7 @@ npm run dev
 
 La aplicación queda en `http://localhost:3000/`. El panel interno está en `/dashboard`.
 
-### 5. Verificación
+### 6. Verificación
 
 - Portafolio público: `http://localhost:3000/`
 - Panel interno: `http://localhost:3000/login`
@@ -182,7 +210,7 @@ La aplicación queda en `http://localhost:3000/`. El panel interno está en `/da
 
 ## Despliegue
 
-- **Backend en Render:** ejecuta `python manage.py migrate` en cada despliegue y define las variables de entorno del paso 3 (con `DJANGO_DEBUG=0` y una `DJANGO_SECRET_KEY` propia).
+- **Backend en Render:** ejecuta `python manage.py migrate` en cada despliegue y define las variables de entorno del paso 4 (con `DJANGO_DEBUG=0` y una `DJANGO_SECRET_KEY` propia).
 - **Frontend en Vercel:** define `BACKEND_URL` con la URL pública del backend, `NEXT_PUBLIC_GOOGLE_CLIENT_ID` y `PROXY_SECRET` (el mismo de Render).
 - **Precios semanales:** el workflow de GitHub necesita los secretos `API_URL` (URL del backend) y `CRON_TOKEN` (el mismo de Render).
 

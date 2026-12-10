@@ -97,9 +97,9 @@ Render gratuito duerme el backend tras 15 min sin visitas y la primera carga tar
 Fuera de ese horario el backend se duerme y se ahorran horas de la capa gratuita (750 h al mes). Para cambiar el horario edita el `cron` y la
 condición de horas del bucle (la hora es UTC).
 
-**Por qué es un bucle:** GitHub no garantiza las ejecuciones programadas y en la práctica descartaba casi todas (corrían 1 a 3 veces al día en vez
-de cada 13 minutos), así que el backend se dormía aunque cada ejecución saliera en verde. Ahora se intenta una ejecución por hora y cada una que
-llega se queda hasta ~5 h 50 min haciendo los pings; si llega otra mientras tanto, espera su turno. El repositorio es público, así que esos
+**Por qué es una cadena:** GitHub no garantiza las ejecuciones programadas y en la práctica descartaba casi todas, así que el backend se dormía
+aunque cada ejecución saliera en verde. Ahora cada ejecución hace los pings durante ~5 h 40 min y, antes de terminar, lanza la siguiente con
+`workflow_dispatch`; el `cron` horario solo reinicia la cadena si se corta. Si llegan dos a la vez, una espera su turno. El repositorio es público, así que esos
 minutos de Actions no tienen costo. Para revisar que funciona: *Actions → Mantener activo el backend*, abre la ejecución en curso y mira las
 líneas `HTTP 200 en 0.3s` (si el tiempo es de decenas de segundos, el backend estaba dormido). Se puede lanzar a mano con *Run workflow*.
 GitHub desactiva los workflows programados de un repositorio público tras 60 días sin commits; si pasa, se reactiva desde la misma página.
