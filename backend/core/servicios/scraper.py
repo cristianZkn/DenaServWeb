@@ -249,8 +249,27 @@ def parsear_generico(html: str) -> dict:
                           "marque que no tiene ficha en línea e ingrese el precio a mano.")
 
 
+def _tachado_ld(html: str, vigente: Decimal) -> Decimal | None:
+    """Precio tachado del propio producto en su JSON-LD (Easy: priceSpecification «StrikethroughPrice» o «ListPrice»)."""
+    for p in _productos_ld(html):
+        ofertas = p.get("offers") or []
+        for o in ofertas if isinstance(ofertas, list) else [ofertas]:
+            specs = (o.get("priceSpecification") or []) if isinstance(o, dict) else []
+            for e in specs if isinstance(specs, list) else [specs]:
+                tipo = str(e.get("priceType", "")) if isinstance(e, dict) else ""
+                if tipo.endswith(("StrikethroughPrice", "ListPrice")):
+                    normal = _precio(e.get("price"))
+                    if normal and normal > vigente:
+                        return normal
+    return None
+
+
 def _normal_easy(html: str, vigente: Decimal) -> Decimal | None:
-    """Easy publica en la página {normalPrice, offerPrice}: hay descuento cuando el precio de oferta es el vigente."""
+    """Precio normal de Easy: primero el tachado del JSON-LD del producto; si no está, los {normalPrice, offerPrice} de la
+    página, cuando el precio de oferta es el vigente."""
+    tachado = _tachado_ld(html, vigente)
+    if tachado:
+        return tachado
     for m in re.finditer(r'"normalPrice":(\d+),"currency":"CLP","offerPrice":(null|\d+)|"normalPrice":(\d+),"offerPrice":(null|\d+)', html):
         normal, oferta = (m.group(1), m.group(2)) if m.group(1) else (m.group(3), m.group(4))
         if oferta != "null" and Decimal(oferta) == vigente:   # la oferta debe ser el precio de ESTE producto (la página trae otros)
@@ -258,14 +277,29 @@ def _normal_easy(html: str, vigente: Decimal) -> Decimal | None:
     return None
 
 
+def _precios_sodimac(html: str, sku: str = "") -> tuple:
+    """(vigente, normal) de Sodimac desde los datos del producto (__NEXT_DATA__), de la variante con ese SKU.
+    Vigente = el menor precio sin tachar que paga cualquiera (internet o evento); el precio con tarjeta CMR no cuenta
+    porque exige esa tarjeta. Normal = el precio tachado. El JSON-LD de Sodimac trae esos precios como varias ofertas
+    sin orden fijo, así que no sirve para saber cuál es cuál."""
+    nd = BeautifulSoup(html, "html.parser").find("script", id="__NEXT_DATA__")
+    variantes = json.loads(nd.string)["props"]["pageProps"]["productData"]["variants"]
+    variante = next((v for v in variantes if sku and str(v.get("id")) == sku), variantes[0])
+    vigentes, normal = [], None
+    for p in variante.get("prices") or []:
+        valor = _precio_meta((p.get("price") or [None])[0])  # «7.414»: el punto es separador de miles
+        if not valor:
+            continue
+        if p.get("crossed"):
+            normal = valor if p.get("type") == "normalPrice" or normal is None else normal
+        elif "cmr" not in str(p.get("type", "")).lower():
+            vigentes.append(valor)
+    return (min(vigentes) if vigentes else None), normal
+
+
 def _normal_sodimac(html: str) -> Decimal | None:
     """Sodimac: en los datos del producto, el precio normal viene tachado (`crossed`) junto al precio vigente."""
-    nd = BeautifulSoup(html, "html.parser").find("script", id="__NEXT_DATA__")
-    precios = json.loads(nd.string)["props"]["pageProps"]["productData"]["variants"][0]["prices"]
-    for p in precios:
-        if p.get("type") == "normalPrice" and p.get("crossed"):
-            return _precio_meta(p["price"][0])  # «7.414»: el punto es separador de miles
-    return None
+    return _precios_sodimac(html)[1]
 
 
 def _con_normal(lectura: dict, normal) -> dict:
@@ -287,8 +321,13 @@ def extraer(url: str) -> dict:
     if tienda == "ferrelan":
         return parsear_meta(html)
     lectura = parsear_json_ld(html)
-    try:  # el precio normal es un dato extra: si la página cambió de formato se sigue con el precio vigente
-        normal = _normal_easy(html, lectura["precio"]) if tienda == "easy" else _normal_sodimac(html)
-    except (ValueError, KeyError, IndexError, TypeError, InvalidOperation):
+    try:  # el precio normal es un dato extra: si la página cambió de formato se sigue con el precio del JSON-LD
+        if tienda == "easy":
+            normal = _normal_easy(html, lectura["precio"])
+        else:
+            vigente, normal = _precios_sodimac(html, lectura["sku"])
+            if vigente:
+                lectura["precio"] = vigente
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError, StopIteration, InvalidOperation):
         normal = None
     return _con_normal(lectura, normal)

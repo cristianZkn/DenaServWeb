@@ -102,8 +102,27 @@ class PreciosTests(TestCase):
         # lista = precio vigente de la tienda; el descuento (convenio de la empresa) se conserva y se aplica sobre él
         self.assertEqual((it.precio_lista, it.descuento_pct, it.costo_neto), (Decimal("9000.00"), Decimal("10.00"), Decimal("8100.00")))
         self.assertEqual(it.precio_base_unitario, Decimal("9000.00"))
+        self.assertEqual(it.precio_normal, Decimal("10000.00"))  # precio tachado de la tienda, para mostrar su oferta
         self.assertIsNotNone(it.precio_actualizado_en)
         self.assertEqual((r["actualizados"], r["errores"]), (1, []))
+
+    def test_migracion_borra_ofertas_viejas_guardadas_como_descuento(self):
+        import importlib
+        from django.apps import apps
+        mig = importlib.import_module("core.migrations.0035_precio_normal_tienda")
+        ficha = self._item(descuento_pct=20, precio_lista=23920, costo_neto=19136)
+        manual = self._item(nombre="Base", fuente_url="", descuento_pct=10, precio_base_unitario=5000)
+        mig.descuento_viejo_a_cero(apps, None)
+        ficha.refresh_from_db(); manual.refresh_from_db()
+        self.assertEqual((ficha.descuento_pct, ficha.costo_neto), (Decimal("0.00"), Decimal("23920.00")))
+        self.assertEqual(manual.descuento_pct, Decimal("10.00"))  # sin ficha, el descuento es de la empresa y se conserva
+
+    def test_oferta_de_la_tienda_que_termina_se_borra(self):
+        it = self._item(precio_lista=19136, precio_normal=23920)
+        r = precios.actualizar_precios_mercado(extractor=lambda u: {"nombre": "Membrana", "sku": "", "precio": Decimal(23920)}, pausa=0)
+        it.refresh_from_db()
+        self.assertEqual((it.precio_lista, it.precio_normal, it.costo_neto), (Decimal("23920.00"), None, Decimal("23920.00")))
+        self.assertEqual(r["actualizados"], 1)
 
     def test_revestimiento_se_cotiza_por_m2(self):
         it = self._item(categoria="REVESTIMIENTO", m2_por_unidad=2.5)
@@ -203,6 +222,35 @@ class PrecioNormalTiendasTests(TestCase):
         sin = '<meta property="og:title" content="X"><meta property="product:price:amount" content="12500.0"><meta property="product:original_price:amount" content="12500.0">'
         self.assertNotIn("precio_normal", scraper.parsear_meta(sin))                     # sin descuento no hay precio normal
 
+    def test_easy_prefiere_el_precio_tachado_del_json_ld(self):
+        ld = {"@type": "Product", "name": "Puerta", "sku": "14019", "offers": {"@type": "Offer", "price": 91490, "priceSpecification": [
+            {"price": 91490, "priceType": "https://schema.org/SalePrice"}, {"price": 121990, "priceType": "https://schema.org/StrikethroughPrice"}]}}
+        # otro producto de la página con la misma oferta y otro precio normal: no debe usarse
+        html = f'<script type="application/ld+json">{json.dumps(ld)}</script>"normalPrice":99999,"currency":"CLP","offerPrice":91490'
+        self.assertEqual(scraper._normal_easy(html, Decimal(91490)), Decimal(121990))
+
+    def _sodimac(self, variantes, ofertas_ld):
+        ld = {"@type": "Product", "name": "Teja", "sku": "2", "offers": [{"@type": "Offer", "price": p} for p in ofertas_ld]}
+        datos = {"props": {"pageProps": {"productData": {"variants": variantes}}}}
+        return (f'<script type="application/ld+json">{json.dumps(ld)}</script>'
+                f'<script id="__NEXT_DATA__" type="application/json">{json.dumps(datos)}</script>')
+
+    def test_sodimac_lee_el_precio_internet_sin_tarjeta_cmr_y_de_su_variante(self):
+        precios_ = [{"type": "cmrPrice", "crossed": False, "price": ["32.990"]}, {"type": "internetPrice", "crossed": False, "price": ["40.990"]},
+                    {"type": "normalPrice", "crossed": True, "price": ["45.990"]}]
+        otra = {"id": "1", "prices": [{"type": "internetPrice", "crossed": False, "price": ["1.000"]}]}
+        # el JSON-LD trae primero el precio CMR: igual se toma el de internet, y el de la variante con el SKU de la ficha
+        html = self._sodimac([otra, {"id": "2", "prices": precios_}], ["32990", "40990"])
+        with mock.patch.object(scraper, "descargar", return_value=html):
+            r = scraper.extraer("https://www.sodimac.cl/sodimac-cl/articulo/2/teja/2")
+        self.assertEqual((r["precio"], r["precio_normal"], r["sku"]), (Decimal(40990), Decimal(45990), "2"))
+
+    def test_sodimac_sin_datos_del_producto_usa_el_json_ld(self):
+        html = '<script type="application/ld+json">{"@type": "Product", "name": "OSB", "sku": "7", "offers": {"price": "13790"}}</script>'
+        with mock.patch.object(scraper, "descargar", return_value=html):
+            r = scraper.extraer("https://www.sodimac.cl/sodimac-cl/articulo/7/osb/7")
+        self.assertEqual((r["precio"], r.get("precio_normal")), (Decimal(13790), None))
+
 
 class InsumosApiTests(TestCase):
     def setUp(self):
@@ -220,6 +268,10 @@ class InsumosApiTests(TestCase):
         z = self.client.get("/api/insumos/?categoria=TECHUMBRE", **self.h).json()
         self.assertEqual(len(z), 1)
         self.assertEqual((z[0]["proveedor"], z[0]["precio_lista"], z[0]["descuento_pct"], z[0]["costo_neto"]), ("Sodimac", 10000, 5, 9500))
+        self.assertEqual((z[0]["precio_normal"], z[0]["oferta_tienda_pct"]), (None, None))
+        CatalogoTipo.objects.filter(nombre="Zinc").update(precio_normal=12500)
+        z = self.client.get("/api/insumos/?categoria=TECHUMBRE", **self.h).json()
+        self.assertEqual((z[0]["precio_normal"], z[0]["oferta_tienda_pct"]), (12500, 20))  # oferta de la tienda aparte del descuento de la empresa
 
     def test_requiere_sesion(self):
         self.assertEqual(self.client.get("/api/insumos/").status_code, 401)
