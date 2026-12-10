@@ -13,7 +13,12 @@ export interface Insumo {
   unidad_medida: string;
   url: string;
   precio_base_unitario: number;
+  /** Lo que cobra hoy la tienda (con su oferta, si hay). */
   precio_lista: number | null;
+  /** Precio tachado de la tienda y % de su oferta; null si hoy no tiene oferta. */
+  precio_normal: number | null;
+  oferta_tienda_pct: number | null;
+  /** Descuento de la empresa (convenio), se resta sobre el precio de lista. */
   descuento_pct: number;
   costo_neto: number | null;
   m2_por_unidad: number;

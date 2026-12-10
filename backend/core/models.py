@@ -69,10 +69,12 @@ class CatalogoTipo(models.Model):
     precio_actualizado_en = models.DateTimeField(null=True, blank=True)
     # >0: la tienda vende por unidad (plancha/tira) y precio_base_unitario se expresa por m² = precio unidad / m2_por_unidad.
     m2_por_unidad = models.DecimalField(max_digits=10, decimal_places=4, default=0)
-    # Registro de la última lectura de la ficha: precio de lista de la tienda (por unidad de venta) y costo neto =
-    # precio_lista * (1 - descuento_pct / 100). El descuento es de cada material (convenio u oferta que la empresa
-    # consigue en ese producto) y lo escribe la empresa; la lectura de la tienda nunca lo pisa. 0 = sin descuento.
+    # Registro de la última lectura de la ficha: precio de lista = lo que cobra hoy la tienda (con su oferta, si hay;
+    # por unidad de venta) y precio_normal = su precio tachado cuando tiene oferta (null = sin oferta). Ambos los
+    # escribe cada lectura. costo_neto = precio_lista * (1 - descuento_pct / 100): el descuento es el convenio de la
+    # empresa en ese producto, lo escribe la empresa y la lectura de la tienda nunca lo pisa. 0 = sin descuento.
     precio_lista = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    precio_normal = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     descuento_pct = models.DecimalField(max_digits=5, decimal_places=2, default=0)
     costo_neto = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     sku = models.CharField(max_length=80, blank=True, default='')            # código del producto en la tienda

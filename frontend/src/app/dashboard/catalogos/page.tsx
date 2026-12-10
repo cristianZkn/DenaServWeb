@@ -210,9 +210,15 @@ function Catalogos() {
               ) },
               { clave: "proveedor", titulo: "Proveedor", render: (i) => i.proveedor ?? "—" },
               { clave: "precio_lista", titulo: "Precio de lista", alinear: "der", render: (i) => (
-                <span>{clp(i.precio_lista)}{i.m2_por_unidad > 0 && <span className="block text-xs text-slate-600">por plancha</span>}</span>
+                <span className="flex flex-col items-end gap-0.5">
+                  {i.precio_normal != null && <span className="text-xs text-slate-500 line-through">{clp(i.precio_normal)}</span>}
+                  <span>{clp(i.precio_lista)}</span>
+                  {i.oferta_tienda_pct != null && <Insignia tono="ambar" titulo="Oferta que muestra hoy la tienda">Oferta tienda −{i.oferta_tienda_pct}%</Insignia>}
+                  {i.m2_por_unidad > 0 && <span className="text-xs text-slate-600">por plancha</span>}
+                </span>
               ) },
-              { clave: "descuento_pct", titulo: "Desc.", alinear: "der", render: (i) => i.descuento_pct ? <Insignia tono="verde">−{i.descuento_pct}%</Insignia> : "—" },
+              { clave: "descuento_pct", titulo: "Desc. empresa", alinear: "der", render: (i) => i.descuento_pct
+                ? <Insignia tono="verde" titulo="Descuento de la empresa (convenio), se edita en el material">Desc. empresa −{i.descuento_pct}%</Insignia> : "—" },
               { clave: "costo_neto", titulo: "Costo neto", alinear: "der", render: (i) => (
                 <span className="font-bold text-slate-900">{clp(i.costo_neto)}{i.neto_por_m2 != null && <span className="block text-xs font-normal text-slate-600">{clp(i.neto_por_m2)} por m²</span>}</span>
               ) },

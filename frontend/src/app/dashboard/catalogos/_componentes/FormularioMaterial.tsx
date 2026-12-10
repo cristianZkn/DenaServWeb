@@ -199,8 +199,8 @@ export default function FormularioMaterial({ item, proveedores, onCerrar, onGuar
               </div>
             ) : item ? (
               <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-md bg-slate-50 p-3 ring-1 ring-slate-200"><div className="text-xs font-semibold text-slate-500">Precio de lista</div><div className="font-extrabold tabular-nums">{clp(item.precio_lista)}</div></div>
-                <div className="rounded-md bg-green-50 p-3 ring-1 ring-green-200"><div className="text-xs font-semibold text-green-800">Descuento</div><div className="font-extrabold tabular-nums text-green-800">{item.descuento_pct ? `−${item.descuento_pct}%` : "Sin descuento"}</div></div>
+                <div className="rounded-md bg-slate-50 p-3 ring-1 ring-slate-200"><div className="text-xs font-semibold text-slate-500">Precio en tienda</div><div className="font-extrabold tabular-nums">{clp(item.precio_lista)}</div>{item.oferta_tienda_pct != null && <div className="text-xs text-amber-800">Oferta −{item.oferta_tienda_pct}% (normal {clp(item.precio_normal)})</div>}</div>
+                <div className="rounded-md bg-green-50 p-3 ring-1 ring-green-200"><div className="text-xs font-semibold text-green-800">Desc. empresa</div><div className="font-extrabold tabular-nums text-green-800">{item.descuento_pct ? `−${item.descuento_pct}%` : "Sin descuento"}</div></div>
                 <div className="rounded-md bg-blue-50 p-3 ring-1 ring-blue-200"><div className="text-xs font-semibold text-blue-800">Costo neto</div><div className="font-extrabold tabular-nums text-blue-900">{clp(item.costo_neto)}</div></div>
               </div>
             ) : null}

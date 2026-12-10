@@ -76,6 +76,7 @@ class CatalogoTipoSchema(Schema):
     m2_por_unidad: float = 0
     mano_obra_m2: float = 0
     precio_lista: Optional[float] = None
+    precio_normal: Optional[float] = None
     descuento_pct: float = 0
     costo_neto: Optional[float] = None
     verificado: bool = False
@@ -140,8 +141,10 @@ class InsumoSchema(Schema):
     url: str = ''
     sku: str = ''
     precio_base_unitario: float = 0  # precio cargado a mano (bases sin ficha de tienda)
-    precio_lista: Optional[float] = None
-    descuento_pct: float = 0
+    precio_lista: Optional[float] = None  # lo que cobra hoy la tienda (con su oferta, si hay)
+    precio_normal: Optional[float] = None  # precio tachado de la tienda cuando tiene oferta
+    oferta_tienda_pct: Optional[float] = None  # % de la oferta de la tienda (sale de los dos precios anteriores)
+    descuento_pct: float = 0  # descuento de la empresa (convenio), se resta sobre el precio de lista
     costo_neto: Optional[float] = None
     m2_por_unidad: float = 0
     neto_por_m2: Optional[float] = None  # solo revestimientos: costo neto por m² (lo que usa la cotización)

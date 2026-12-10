@@ -30,10 +30,13 @@ def listar_insumos(request, categoria: Optional[str] = None, activo: Optional[bo
         lista = it.precio_lista if it.precio_lista is not None else (it.precio_base_unitario or None)
         neto = it.costo_neto if it.costo_neto is not None else (precios.costo_neto(lista, desc) if lista else None)
         m2 = float(it.m2_por_unidad or 0)
+        normal = it.precio_normal if it.precio_normal and lista and it.precio_normal > lista else None
         out.append({
             "id": it.id, "categoria": it.categoria, "nombre": it.nombre, "proveedor_id": it.proveedor_id,
             "proveedor": it.proveedor.razon_social if it.proveedor else None, "unidad_medida": it.unidad_medida,
-            "url": it.fuente_url, "sku": it.sku, "precio_base_unitario": it.precio_base_unitario, "precio_lista": lista, "descuento_pct": desc, "costo_neto": neto,
+            "url": it.fuente_url, "sku": it.sku, "precio_base_unitario": it.precio_base_unitario, "precio_lista": lista,
+            "precio_normal": normal, "oferta_tienda_pct": round(float((normal - lista) / normal * 100)) if normal else None,
+            "descuento_pct": desc, "costo_neto": neto,
             "m2_por_unidad": m2, "neto_por_m2": float(costo_neto_item(it)) if m2 > 0 else None,
             "mano_obra_m2": float(it.mano_obra_m2 or 0),
             "actualizado_en": it.precio_actualizado_en, "verificado": it.verificado, "activo": it.activo,

@@ -1,9 +1,10 @@
 """Actualización de precios de mercado del catálogo.
 
 Cada producto guarda la URL exacta de su ficha en la tienda (mapeo 1 a 1, sin buscadores). Al actualizar se lee de la
-ficha el precio vigente (con la oferta de la tienda, si hay) y pasa a ser el precio de lista. El descuento del material es
-el convenio de la empresa y la lectura nunca lo pisa:
-    precio_lista = precio vigente · costo_neto = precio_lista × (1 − descuento_pct / 100)
+ficha el precio vigente (con la oferta de la tienda, si hay) y pasa a ser el precio de lista; si la tienda muestra un precio
+tachado, se guarda como precio normal para mostrar su oferta. El descuento del material es el convenio de la empresa y la
+lectura nunca lo pisa:
+    precio_lista = precio vigente · precio_normal = precio tachado o None · costo_neto = precio_lista × (1 − descuento_pct / 100)
 """
 import re
 import logging
@@ -35,7 +36,7 @@ GRUPOS_OBLIGATORIOS = {
 # Categorías de insumos informativos (cubicación/BOM); las bases y revestimientos sí entran al valor de la cotización.
 CATEGORIAS_INSUMO = ["INSUMO", *[c for c in GRUPOS_OBLIGATORIOS if c != "REVESTIMIENTO"]]
 
-CAMPOS_LECTURA = ["precio_lista", "costo_neto", "precio_base_unitario", "sku", "nombre_tienda",
+CAMPOS_LECTURA = ["precio_lista", "precio_normal", "costo_neto", "precio_base_unitario", "sku", "nombre_tienda",
                   "precio_actualizado_en", "ultimo_error"]
 
 
@@ -108,6 +109,7 @@ def aplicar_lectura(item: CatalogoTipo, lectura: dict, ahora) -> None:
     lista = lectura["precio"]  # precio que se paga hoy en la tienda (incluye su oferta)
     m2 = Decimal(str(item.m2_por_unidad or 0))
     item.precio_lista = lista
+    item.precio_normal = lectura.get("precio_normal")  # precio tachado de la tienda; None = hoy no tiene oferta
     item.costo_neto = costo_neto(lista, item.descuento_pct or 0)
     item.precio_base_unitario = (lista / m2).quantize(Decimal("1")) if m2 > 0 else lista
     item.sku = lectura.get("sku") or item.sku
@@ -153,7 +155,7 @@ def actualizar_item(item: CatalogoTipo, extractor=None, ahora=None) -> str:
         item.verificado = False
         item.save(update_fields=["ultimo_error", "verificado"])
         return "revision"
-    cambio = item.precio_lista != lectura["precio"]
+    cambio = item.precio_lista != lectura["precio"] or item.precio_normal != lectura.get("precio_normal")
     aplicar_lectura(item, lectura, ahora or timezone.now())
     item.save(update_fields=CAMPOS_LECTURA)
     return "actualizado" if cambio else "sin_cambio"
