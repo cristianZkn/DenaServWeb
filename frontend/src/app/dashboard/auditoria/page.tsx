@@ -61,6 +61,8 @@ function Auditoria() {
   const { pagina, porPagina, setPagina, setPorPagina } = usePaginacionUrl(OPCIONES, 50);
   const entidad = params.get("entidad") ?? "";
   const accion = params.get("accion") ?? "";
+  const fechaDesde = params.get("fecha_desde") ?? "";
+  const fechaHasta = params.get("fecha_hasta") ?? "";
   const [registros, setRegistros] = useState<Registro[]>([]);
   const [hayMas, setHayMas] = useState(false);
   const [cargando, setCargando] = useState(true);
@@ -74,6 +76,8 @@ function Auditoria() {
     const q = new URLSearchParams({ limite: String(porPagina + 1), desde: String((pagina - 1) * porPagina) });
     if (entidad) q.set("entidad", entidad);
     if (accion) q.set("accion", accion);
+    if (fechaDesde) q.set("fecha_desde", fechaDesde);
+    if (fechaHasta) q.set("fecha_hasta", fechaHasta);
     try {
       const r = await fetch(`/api/auditoria/?${q}`);
       if (!r.ok) throw new Error();
@@ -86,13 +90,13 @@ function Auditoria() {
     } finally {
       setCargando(false);
     }
-  }, [entidad, accion, pagina, porPagina]);
+  }, [entidad, accion, fechaDesde, fechaHasta, pagina, porPagina]);
 
   useEffect(() => {
     void Promise.resolve().then(cargar);
   }, [cargar]);
 
-  const filtrado = entidad !== "" || accion !== "";
+  const filtrado = entidad !== "" || accion !== "" || fechaDesde !== "" || fechaHasta !== "";
 
   return (
     <div className="space-y-5">
@@ -114,6 +118,20 @@ function Auditoria() {
             {Object.entries(ACCIONES).map(([k, a]) => <option key={k} value={k}>{a.texto}</option>)}
           </select>
         </div>
+        <div>
+          <label htmlFor="au-desde" className="mb-1 block text-sm font-semibold text-slate-700">Desde</label>
+          <input id="au-desde" type="date" value={fechaDesde} max={fechaHasta || undefined}
+            onChange={(e) => escribir({ fecha_desde: e.target.value || null, pagina: null })} />
+        </div>
+        <div>
+          <label htmlFor="au-hasta" className="mb-1 block text-sm font-semibold text-slate-700">Hasta</label>
+          <input id="au-hasta" type="date" value={fechaHasta} min={fechaDesde || undefined}
+            onChange={(e) => escribir({ fecha_hasta: e.target.value || null, pagina: null })} />
+        </div>
+        {filtrado && (
+          <button type="button" className="btn btn-secundario"
+            onClick={() => escribir({ entidad: null, accion: null, fecha_desde: null, fecha_hasta: null, pagina: null })}>Quitar filtros</button>
+        )}
       </div>
 
       {error && <ErrorLista texto={error} onReintentar={cargar} />}

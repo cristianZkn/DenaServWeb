@@ -228,6 +228,9 @@ class ArriendosTests(TestCase):
 
     def test_eliminar_solo_si_ninguna_cotizacion_lo_usa(self):
         libre = TipoArriendo.objects.create(nombre="Carretilla de cemento", precio_dia=5000)
+        Usuario.objects.filter(rut="8-8").update(rol="OPERADOR")
+        self.assertEqual(self.c.delete(f"/api/arriendos/{libre.id}", **self.h).status_code, 403)   # el Operador, por defecto, solo desactiva
+        Usuario.objects.filter(rut="8-8").update(rol="ADMIN")
         self.assertEqual(self.c.delete(f"/api/arriendos/{libre.id}", **self.h).status_code, 200)
         self.assertFalse(TipoArriendo.objects.filter(id=libre.id).exists())
         self.post("/api/cotizaciones/", {**self.base, "cliente_nombre": "Cliente C", "direccion_terreno": "Calle 3",

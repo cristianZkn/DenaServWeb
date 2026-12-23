@@ -367,3 +367,18 @@ class RedireccionHttpsTests(TestCase):
 
     def test_chequeo_de_salud_no_se_redirige(self):
         self.assertEqual(Client().get("/api/").status_code, 200)
+
+
+class AuditoriaPorFechaTests(TestCase):
+    def test_filtra_por_dias_completos_en_hora_de_chile(self):
+        admin = Usuario.objects.create(rut="5-5", nombre_completo="Admin", email="admin5@d.cl", rol="ADMIN")
+        h = {"HTTP_AUTHORIZATION": f"Bearer {create_jwt_token(admin)}"}
+        for detalle, fecha in (("antes", datetime(2026, 12, 10, 2, 30, tzinfo=tz.utc)),     # 9-12 a las 23:30 en Chile (UTC-3 en verano)
+                               ("dia", datetime(2026, 12, 10, 4, 30, tzinfo=tz.utc)),       # 10-12 a las 01:30 en Chile
+                               ("despues", datetime(2026, 12, 11, 3, 30, tzinfo=tz.utc))):  # 11-12 a las 00:30 en Chile
+            r = RegistroAuditoria.objects.create(usuario_nombre="X", accion="CREAR", entidad="Proveedor", entidad_id=1, detalle=detalle)
+            RegistroAuditoria.objects.filter(id=r.id).update(fecha=fecha)
+        dia = self.client.get("/api/auditoria/?fecha_desde=2026-12-10&fecha_hasta=2026-12-10", **h).json()
+        self.assertEqual([f["detalle"] for f in dia], ["dia"])
+        desde = self.client.get("/api/auditoria/?fecha_desde=2026-12-10", **h).json()
+        self.assertEqual({f["detalle"] for f in desde}, {"dia", "despues"})

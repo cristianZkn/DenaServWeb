@@ -38,6 +38,10 @@ const fmt = (n: number) => n.toLocaleString("es-CL", { maximumFractionDigits: 2 
 
 const btn = "btn btn-secundario";
 const btnPrimario = "btn btn-primario";
+// Listas de valores en filas: nombre a la izquierda y el valor con sus botones en una columna fija, alineada en todas las filas.
+const lista = "divide-y divide-slate-200 overflow-hidden rounded-md border border-slate-200 bg-white";
+const fila = "grid gap-3 px-4 py-3 md:grid-cols-[minmax(0,1fr)_26rem] md:items-center";
+const acciones = "flex flex-wrap items-center gap-2";
 
 export default function TarifasPage() {
   return <Suspense fallback={<FilasCargando filas={5} columnas={2} />}><Tarifas /></Suspense>;
@@ -151,10 +155,12 @@ function Tarifas() {
       <EncabezadoPagina icono="dolar" titulo="Tarifas"
         descripcion="Valores base del cotizador." />
 
-      <div className="grid gap-x-6 gap-y-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
-        {/* Tarifas */}
-        <section aria-labelledby="tar-titulo" className="superficie space-y-5">
-          <h2 id="tar-titulo" className="sr-only">Tarifas del cálculo</h2>
+      {/* Tarifas */}
+        <section aria-labelledby="tar-titulo" className="superficie space-y-4">
+          <div className="border-b border-borde pb-2">
+            <h2 id="tar-titulo" className="text-xl text-slate-900">Tarifas del cálculo</h2>
+            <p className="text-sm text-slate-600">Valores con que se calculan las cotizaciones nuevas. Las ya guardadas no cambian.</p>
+          </div>
           {loading ? (
             <FilasCargando filas={5} columnas={2} />
           ) : falloTarifas ? (
@@ -167,14 +173,14 @@ function Tarifas() {
               <FiltroSegmentado etiqueta="Grupo" valor={grupo} onChange={(g) => escribir({ grupo: g === grupos[0] ? null : g })}
                 opciones={grupos.map((g) => ({ k: g, t: g, n: tarifas.filter((t) => t.grupo === g).length }))} />
               <div>
-                <ul className="grid gap-4 md:grid-cols-2">
+                <ul className={lista}>
                   {tarifas.filter((t) => t.grupo === grupo).map((t) => {
                     const id = `t-${t.clave}`;
                     const texto = editando[t.clave];
                     const sinGuardar = texto !== undefined && Number(texto) !== t.valor;
                     return (
-                      <li key={t.clave} className="tarjeta-blanca flex flex-col gap-2 rounded-md p-4">
-                        <div>
+                      <li key={t.clave} className={fila}>
+                        <div className="min-w-0">
                           <label htmlFor={id} className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
                             {t.nombre}
                             {t.modificada && <Insignia tono="ambar"><Icono nombre="lapiz" className="h-3 w-3" />Modificada</Insignia>}
@@ -182,7 +188,7 @@ function Tarifas() {
                           <p className="text-sm text-slate-600">{t.descripcion}</p>
                           {t.modificada && <p className="mt-0.5 text-xs text-slate-600 tabular-nums">Valor original: {fmt(t.valor_de_fabrica)} {t.unidad}</p>}
                         </div>
-                        <div className="mt-auto flex flex-wrap items-center gap-2">
+                        <div className={acciones}>
                           <div className="relative">
                             <input {...ep(id)} required readOnly={!puedeEditar} type="number" inputMode="decimal" min="0" step="any"
                               value={texto ?? String(t.valor)}
@@ -194,15 +200,19 @@ function Tarifas() {
                           </div>
                           {puedeEditar && (
                             <>
+                              {t.modificada && <button type="button" onClick={() => restablecer(t)} className={btn}>Restablecer</button>}
                               {(sinGuardar || guardando === id || guardado === id) && (
                                 <button type="button" onClick={() => guardar(t)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
                               )}
-                              {t.modificada && <button type="button" onClick={() => restablecer(t)} className={btn}>Restablecer</button>}
                             </>
                           )}
                         </div>
-                        {sinGuardar && <p className="text-sm text-slate-600 tabular-nums">Antes: {fmt(t.valor)} {t.unidad}</p>}
-                        <ErrorCampo id={id} texto={errores[id]} />
+                        {(sinGuardar || errores[id]) && (
+                          <div className="md:col-start-2">
+                            {sinGuardar && <p className="text-sm text-slate-600 tabular-nums">Antes: {fmt(t.valor)} {t.unidad}</p>}
+                            <ErrorCampo id={id} texto={errores[id]} />
+                          </div>
+                        )}
                       </li>
                     );
                   })}
@@ -213,29 +223,31 @@ function Tarifas() {
         </section>
 
         {/* Combustibles */}
-        <section aria-labelledby="comb-titulo" className="superficie relative space-y-3">
+        <section aria-labelledby="comb-titulo" className="superficie relative space-y-4">
           {consultando && <ReglaNivel etiqueta="Consultando precios" />}
-          <div className="flex flex-wrap items-end justify-between gap-2 border-b border-borde pb-2">
-            <h2 id="comb-titulo" className="text-xl text-slate-900">Precio del combustible</h2>
+          <div className="flex flex-wrap items-end justify-between gap-3 border-b border-borde pb-2">
+            <div className="min-w-64 flex-1">
+              <h2 id="comb-titulo" className="text-xl text-slate-900">Precio del combustible</h2>
+              <p className="text-sm text-slate-600">
+                Se consulta a la CNE (Bencina en Línea). Si no responde, o quiere usar otro valor, escríbalo aquí: el precio manual rige hasta que vuelva al de la CNE.
+              </p>
+            </div>
             <button type="button" onClick={() => consultarCne()} disabled={consultando} className={btn}>{consultando ? "Consultando…" : "Consultar a la CNE"}</button>
           </div>
-          <p className="text-sm text-slate-600">
-            Se consulta solo a la CNE (Bencina en Línea). Si no responde, o quiere usar otro valor, escríbalo aquí: el precio manual rige hasta que vuelva al de la CNE.
-          </p>
           {comb.error && (
             <p role="alert" className="border-l-4 border-ambar bg-amber-50 px-3 py-2 text-sm text-amber-900">
               {comb.error} Puede ingresar los precios a mano mientras tanto.
             </p>
           )}
-          <ul className="divide-y divide-slate-200 border-y border-slate-200">
+          <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {comb.filas.map((c) => {
               const id = `c-${c.tipo}`;
               const texto = editandoComb[c.tipo];
               const sinGuardar = texto !== undefined && texto !== "" && Number(texto) !== c.precio;
               return (
-                <li key={c.tipo} className="space-y-2 py-4">
+                <li key={c.tipo} className="flex flex-col gap-3 rounded-md border border-slate-200 bg-white p-4">
                   <div>
-                    <label htmlFor={id} className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
+                    <label htmlFor={id} className="flex flex-wrap items-center justify-between gap-2 font-semibold text-slate-900">
                       {c.nombre}
                       {c.precio === null ? (
                         <Insignia tono="rojo"><Icono nombre="alerta" className="h-3 w-3" />Sin precio</Insignia>
@@ -245,19 +257,24 @@ function Tarifas() {
                         <Insignia tono="verde"><Icono nombre="check-circulo" className="h-3 w-3" />CNE</Insignia>
                       )}
                     </label>
-                    <p className="text-sm text-slate-600">
+                    <p className="mt-1 text-xs text-slate-600">
                       {c.precio === null
                         ? "Aún no hay un precio: ingréselo a mano o consulte a la CNE."
                         : `${c.fuente}${c.zona ? ` · ${c.zona}` : ""} · ${c.actualizado_en ? new Date(c.actualizado_en).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }) : ""}`}
                     </p>
+                    {puedeEditar && c.manual && (
+                      <button type="button" onClick={() => volverACne(c)} className="mt-1 text-xs font-semibold text-slate-800 underline underline-offset-2 hover:text-slate-950">
+                        Volver al precio de la CNE
+                      </button>
+                    )}
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative">
+                  <div className="mt-auto flex flex-wrap items-center gap-2">
+                    <div className="relative w-full">
                       <input {...ep(id)} required readOnly={!puedeEditar} type="number" inputMode="numeric" min="1" step="1" placeholder="Ej.: 1500"
                         value={texto ?? (c.precio === null ? "" : String(c.precio))}
                         onFocus={(e) => e.target.select()} onWheel={(e) => (e.target as HTMLInputElement).blur()}
                         onChange={(e) => { setEditandoComb({ ...editandoComb, [c.tipo]: e.target.value }); limpiar(id); }}
-                        className="!w-40 pr-12 text-right tabular-nums" />
+                        className="!w-full pr-12 text-right tabular-nums" />
                       <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">$/L</span>
                     </div>
                     {puedeEditar && (
@@ -265,7 +282,6 @@ function Tarifas() {
                         {(sinGuardar || guardando === id || guardado === id) && (
                           <button type="button" onClick={() => fijarComb(c)} disabled={!sinGuardar || guardando === id} className={btnPrimario}>{textoGuardar(id)}</button>
                         )}
-                        {c.manual && <button type="button" onClick={() => volverACne(c)} className={btn}>Usar el de la CNE</button>}
                       </>
                     )}
                   </div>
@@ -276,7 +292,6 @@ function Tarifas() {
             })}
           </ul>
         </section>
-      </div>
 
       <SeccionArriendos puedeEditar={puedeEditar} avisar={avisar} preguntar={preguntar} />
     </div>
@@ -286,6 +301,7 @@ function Tarifas() {
 /** Equipos que se arriendan para las obras: valor por día por defecto, alta de nuevos y desactivación. */
 function SeccionArriendos({ puedeEditar, avisar, preguntar }: { puedeEditar: boolean; avisar: (m: string) => void; preguntar: ReturnType<typeof useDialogo>["preguntar"] }) {
   const [tipos, setTipos] = useTiposArriendo();
+  const puedeEliminar = usePermiso("eliminar_arriendos"); // sin el permiso el Operador solo desactiva
   const [editando, setEditando] = useState<Record<number, { nombre: string; precio: string }>>({});
   const [nuevo, setNuevo] = useState({ nombre: "", precio: "" });
   const [guardando, setGuardando] = useState<number | "nuevo" | null>(null);
@@ -339,21 +355,21 @@ function SeccionArriendos({ puedeEditar, avisar, preguntar }: { puedeEditar: boo
           Un arriendo desactivado deja de ofrecerse, pero las cotizaciones que lo usan lo conservan. Solo se puede eliminar un arriendo que ninguna cotización usa.
         </p>
       </div>
-      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <ul className={lista}>
         {tipos.map((t) => {
           const e = editando[t.id];
           const sinGuardar = !!e && (e.nombre.trim() !== t.nombre || Number(e.precio) !== Number(t.precio_dia));
           const valor = e ?? { nombre: t.nombre, precio: String(t.precio_dia) };
           const cambiar = (campo: "nombre" | "precio", v: string) => setEditando({ ...editando, [t.id]: { ...valor, [campo]: v } });
           return (
-            <li key={t.id} className={`tarjeta-blanca flex flex-col gap-2 rounded-md p-4 ${t.activo ? "" : "opacity-70"}`}>
-              <div className="flex flex-wrap items-center gap-2">
+            <li key={t.id} className={`${fila} ${t.activo ? "" : "bg-slate-50"}`}>
+              <div className="flex min-w-0 items-center gap-2">
                 <label htmlFor={`arr-n-${t.id}`} className="sr-only">Nombre</label>
                 <input id={`arr-n-${t.id}`} readOnly={!puedeEditar} maxLength={80} value={valor.nombre} onChange={(ev) => cambiar("nombre", ev.target.value)}
                   className="min-w-0 flex-1 font-semibold" />
                 {!t.activo && <Insignia tono="ambar">Inactivo</Insignia>}
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className={acciones}>
                 <div className="relative">
                   <label htmlFor={`arr-p-${t.id}`} className="sr-only">Valor por día de {t.nombre}</label>
                   <input id={`arr-p-${t.id}`} readOnly={!puedeEditar} type="number" inputMode="numeric" min="0" step="1000" value={valor.precio}
@@ -363,9 +379,9 @@ function SeccionArriendos({ puedeEditar, avisar, preguntar }: { puedeEditar: boo
                 </div>
                 {puedeEditar && (
                   <>
-                    {sinGuardar && <button type="button" onClick={() => guardar(t)} disabled={guardando === t.id} className={btnPrimario}>{guardando === t.id ? "Guardando…" : "Guardar"}</button>}
                     <button type="button" onClick={() => guardar(t, !t.activo)} disabled={guardando === t.id} className={btn}>{t.activo ? "Desactivar" : "Activar"}</button>
-                    <button type="button" onClick={() => eliminar(t)} disabled={guardando === t.id} className="btn btn-peligro">Eliminar</button>
+                    {puedeEliminar && <button type="button" onClick={() => eliminar(t)} disabled={guardando === t.id} className="btn btn-peligro">Eliminar</button>}
+                    {sinGuardar && <button type="button" onClick={() => guardar(t)} disabled={guardando === t.id} className={btnPrimario}>{guardando === t.id ? "Guardando…" : "Guardar"}</button>}
                   </>
                 )}
               </div>

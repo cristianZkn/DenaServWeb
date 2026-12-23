@@ -1,5 +1,7 @@
 """Administración (solo Admin): permisos del Operador, usuarios autorizados y registro de auditoría."""
+from datetime import date, datetime, time, timedelta
 from typing import Dict, List, Optional
+from zoneinfo import ZoneInfo
 
 from ninja import Body, Router
 
@@ -106,11 +108,19 @@ def eliminar_usuario(request, usuario_id: int):
 # ==============================================================================
 # AUDITORÍA
 # ==============================================================================
+_CHILE = ZoneInfo("America/Santiago")
+
+
 @router.get("/auditoria/", response=List[AuditoriaSchema], auth=AuthAdmin())
 def listar_auditoria(request, entidad: Optional[str] = None, usuario_id: Optional[int] = None, accion: Optional[str] = None,
-                     limite: int = 100, desde: int = 0):
-    """Historial de cambios (quién, qué y cuándo), del más reciente al más antiguo, con filtros y paginación simple."""
+                     limite: int = 100, desde: int = 0, fecha_desde: Optional[date] = None, fecha_hasta: Optional[date] = None):
+    """Historial de cambios (quién, qué y cuándo), del más reciente al más antiguo, con filtros y paginación simple.
+    Las fechas son días completos en hora de Chile."""
     qs = RegistroAuditoria.objects.all()
+    if fecha_desde:
+        qs = qs.filter(fecha__gte=datetime.combine(fecha_desde, time.min, tzinfo=_CHILE))
+    if fecha_hasta:
+        qs = qs.filter(fecha__lt=datetime.combine(fecha_hasta + timedelta(days=1), time.min, tzinfo=_CHILE))
     if entidad:
         qs = qs.filter(entidad=entidad)
     if usuario_id:

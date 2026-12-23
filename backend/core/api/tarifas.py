@@ -113,7 +113,7 @@ def editar_arriendo(request, tipo_id: int, data: TipoArriendoInSchema):
     return _guardar_arriendo(request, tipo, data) if tipo else (404, {"message": "Arriendo no encontrado"})
 
 
-@router.delete("/arriendos/{tipo_id}", response={200: MessageSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("editar_tarifas"))
+@router.delete("/arriendos/{tipo_id}", response={200: MessageSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("eliminar_arriendos"))
 def eliminar_arriendo(request, tipo_id: int):
     """Borra un tipo de arriendo que ninguna cotización usa; si alguna lo usa, solo se puede desactivar."""
     tipo = TipoArriendo.objects.filter(id=tipo_id).first()

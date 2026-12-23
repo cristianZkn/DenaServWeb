@@ -12,6 +12,7 @@ export type Permiso =
   | "eliminar_bitacora"
   | "gestionar_contrato"
   | "editar_tarifas"
+  | "eliminar_arriendos"
   | "editar_materiales"
   | "editar_proveedores"
   | "editar_portafolio"

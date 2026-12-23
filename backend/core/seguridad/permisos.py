@@ -22,6 +22,9 @@ PERMISOS = {
     "editar_tarifas": (
         "Precios", "Cambiar tarifas y precio del combustible",
         "Rige para todas las cotizaciones nuevas.", True),
+    "eliminar_arriendos": (
+        "Precios", "Eliminar arriendos de equipos",
+        "Sin este permiso solo los desactiva. Un arriendo usado en cotizaciones nunca se elimina.", False),
     "editar_materiales": (
         "Precios", "Crear, editar y eliminar materiales del catálogo",
         "Sin este permiso solo consulta y sincroniza precios.", False),
