@@ -278,13 +278,13 @@ function Tarifas() {
         </section>
       </div>
 
-      <SeccionArriendos puedeEditar={puedeEditar} avisar={avisar} />
+      <SeccionArriendos puedeEditar={puedeEditar} avisar={avisar} preguntar={preguntar} />
     </div>
   );
 }
 
 /** Equipos que se arriendan para las obras: valor por día por defecto, alta de nuevos y desactivación. */
-function SeccionArriendos({ puedeEditar, avisar }: { puedeEditar: boolean; avisar: (m: string) => void }) {
+function SeccionArriendos({ puedeEditar, avisar, preguntar }: { puedeEditar: boolean; avisar: (m: string) => void; preguntar: ReturnType<typeof useDialogo>["preguntar"] }) {
   const [tipos, setTipos] = useTiposArriendo();
   const [editando, setEditando] = useState<Record<number, { nombre: string; precio: string }>>({});
   const [nuevo, setNuevo] = useState({ nombre: "", precio: "" });
@@ -310,6 +310,15 @@ function SeccionArriendos({ puedeEditar, avisar }: { puedeEditar: boolean; avisa
     setEditando((prev) => { const resto = { ...prev }; delete resto[t.id]; return resto; });
   };
 
+  const eliminar = async (t: TipoArriendo) => {
+    if (!(await preguntar({ titulo: `¿Eliminar «${t.nombre}»?`, mensaje: "Dejará de aparecer en Tarifas y en el cotizador. No se puede deshacer.", peligro: true }))) return;
+    setGuardando(t.id);
+    const r = await fetch(`/api/arriendos/${t.id}`, { method: "DELETE" }).catch(() => null);
+    setGuardando(null);
+    if (!r?.ok) return avisar((await r?.json().catch(() => null))?.message || "No se pudo eliminar el arriendo.");
+    setTipos(tipos.filter((x) => x.id !== t.id));
+  };
+
   const crear = async () => {
     const precio = Number(nuevo.precio);
     if (nuevo.nombre.trim().length < 2 || nuevo.precio.trim() === "" || !Number.isFinite(precio) || precio < 0) return avisar("Escriba el nombre y un valor por día de 0 o más.");
@@ -327,7 +336,7 @@ function SeccionArriendos({ puedeEditar, avisar }: { puedeEditar: boolean; avisa
         <h2 id="arr-titulo" className="text-xl text-slate-900">Arriendos de equipos</h2>
         <p className="text-sm text-slate-600">
           Valor por día con que cada equipo entra a las cotizaciones nuevas. En cada cotización se puede usar otro valor; las ya guardadas no cambian.
-          Un arriendo desactivado deja de ofrecerse, pero las cotizaciones que lo usan lo conservan.
+          Un arriendo desactivado deja de ofrecerse, pero las cotizaciones que lo usan lo conservan. Solo se puede eliminar un arriendo que ninguna cotización usa.
         </p>
       </div>
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -356,6 +365,7 @@ function SeccionArriendos({ puedeEditar, avisar }: { puedeEditar: boolean; avisa
                   <>
                     {sinGuardar && <button type="button" onClick={() => guardar(t)} disabled={guardando === t.id} className={btnPrimario}>{guardando === t.id ? "Guardando…" : "Guardar"}</button>}
                     <button type="button" onClick={() => guardar(t, !t.activo)} disabled={guardando === t.id} className={btn}>{t.activo ? "Desactivar" : "Activar"}</button>
+                    <button type="button" onClick={() => eliminar(t)} disabled={guardando === t.id} className="btn btn-peligro">Eliminar</button>
                   </>
                 )}
               </div>

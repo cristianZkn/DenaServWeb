@@ -41,7 +41,6 @@ export default function Conteos({ datos, animar }: { datos: ConteoEstados; anima
           );
         })}
       </ul>
-      <p className="mt-1 text-xs text-slate-700">Totales actuales de todos los proyectos, sin importar el período.</p>
     </section>
   );
 }

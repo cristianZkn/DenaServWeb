@@ -226,6 +226,17 @@ class ArriendosTests(TestCase):
                          content_type="application/json", **self.h)
         self.assertEqual((put.status_code, put.json()["activo"]), (200, False))
 
+    def test_eliminar_solo_si_ninguna_cotizacion_lo_usa(self):
+        libre = TipoArriendo.objects.create(nombre="Carretilla de cemento", precio_dia=5000)
+        self.assertEqual(self.c.delete(f"/api/arriendos/{libre.id}", **self.h).status_code, 200)
+        self.assertFalse(TipoArriendo.objects.filter(id=libre.id).exists())
+        self.post("/api/cotizaciones/", {**self.base, "cliente_nombre": "Cliente C", "direccion_terreno": "Calle 3",
+                  "arriendos": [{"tipo_id": self.compactadora.id}]})
+        r = self.c.delete(f"/api/arriendos/{self.compactadora.id}", **self.h)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("desactívelo", r.json()["message"])
+        self.assertEqual(self.c.delete("/api/arriendos/999999", **self.h).status_code, 404)
+
 
 class TrasladosConCombustibleTests(TestCase):
     def setUp(self):

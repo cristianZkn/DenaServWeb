@@ -15,7 +15,7 @@ INDICADORES = [
     ("cotizaciones", "Cotizaciones hechas", "n", True, "¿Está llegando trabajo nuevo?",
      "Cantidad de cotizaciones creadas en el período.",
      "Si bajan, refuerce la difusión (portafolio, redes, clientes anteriores) antes de que falte obra."),
-    ("conversion", "Cotizaciones que se hicieron obra", "%", True, "¿Cuántas de cada 100 cotizaciones terminan en obra?",
+    ("conversion", "Cotizaciones en obra", "%", True, "¿Cuántas de cada 100 cotizaciones terminan en obra?",
      "(Proyectos en ejecución + terminados) ÷ cotizaciones hechas × 100.",
      "Si baja, llame a los clientes con cotizaciones pendientes antes de que venzan y compare sus precios con la competencia."),
     ("ganancia", "Ganancia del período", "$", True, "¿Cuánto ganó la empresa, ya sin IVA?",

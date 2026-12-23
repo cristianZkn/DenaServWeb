@@ -8,7 +8,7 @@ from ninja import Router
 from ..dominio import calculo
 from django.db import IntegrityError
 
-from ..models import Tarifa, TipoArriendo
+from ..models import ArriendoCotizacion, Tarifa, TipoArriendo
 from ..schemas import MessageSchema, TarifaInSchema, TarifaSchema, TipoArriendoInSchema, TipoArriendoSchema
 from ..seguridad.limites import AuthRutaThrottle
 from ..servicios import combustibles
@@ -92,6 +92,19 @@ def editar_arriendo(request, tipo_id: int, data: TipoArriendoInSchema):
     """Cambia el nombre, el valor por día o lo desactiva; las cotizaciones guardadas conservan su valor."""
     tipo = TipoArriendo.objects.filter(id=tipo_id).first()
     return _guardar_arriendo(tipo, data) if tipo else (404, {"message": "Arriendo no encontrado"})
+
+
+@router.delete("/arriendos/{tipo_id}", response={200: MessageSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("editar_tarifas"))
+def eliminar_arriendo(request, tipo_id: int):
+    """Borra un tipo de arriendo que ninguna cotización usa; si alguna lo usa, solo se puede desactivar."""
+    tipo = TipoArriendo.objects.filter(id=tipo_id).first()
+    if not tipo:
+        return 404, {"message": "Arriendo no encontrado"}
+    usos = ArriendoCotizacion.objects.filter(tipo=tipo).count()
+    if usos:
+        return 400, {"message": f"«{tipo.nombre}» se usa en {usos} cotización(es); desactívelo en vez de eliminarlo."}
+    tipo.delete()
+    return 200, {"message": "Arriendo eliminado"}
 
 
 # ==============================================================================
