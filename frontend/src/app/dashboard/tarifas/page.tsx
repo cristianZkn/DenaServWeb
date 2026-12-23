@@ -10,6 +10,7 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { usePermiso } from "@/lib/rol";
 import { FiltroSegmentado } from "@/components/ui/ControlesLista";
 import { useParamsUrl } from "@/hooks/useParamsUrl";
+import { useTiposArriendo, type TipoArriendo } from "@/components/proyecto/Arriendos";
 
 const JSON_HDR = { "Content-Type": "application/json" };
 
@@ -276,6 +277,106 @@ function Tarifas() {
           </ul>
         </section>
       </div>
+
+      <SeccionArriendos puedeEditar={puedeEditar} avisar={avisar} />
     </div>
+  );
+}
+
+/** Equipos que se arriendan para las obras: valor por día por defecto, alta de nuevos y desactivación. */
+function SeccionArriendos({ puedeEditar, avisar }: { puedeEditar: boolean; avisar: (m: string) => void }) {
+  const [tipos, setTipos] = useTiposArriendo();
+  const [editando, setEditando] = useState<Record<number, { nombre: string; precio: string }>>({});
+  const [nuevo, setNuevo] = useState({ nombre: "", precio: "" });
+  const [guardando, setGuardando] = useState<number | "nuevo" | null>(null);
+
+  const enviar = async (url: string, metodo: string, cuerpo: object) => {
+    const r = await fetch(url, { method: metodo, headers: JSON_HDR, body: JSON.stringify(cuerpo) }).catch(() => null);
+    const d = await r?.json().catch(() => ({}));
+    if (!r?.ok) { avisar(d?.message || "No se pudo guardar el arriendo."); return null; }
+    return d as TipoArriendo;
+  };
+  const reemplazar = (t: TipoArriendo) => setTipos(tipos.map((x) => (x.id === t.id ? t : x)));
+
+  const guardar = async (t: TipoArriendo, activo = t.activo) => {
+    const e = editando[t.id] ?? { nombre: t.nombre, precio: String(t.precio_dia) };
+    const precio = Number(e.precio);
+    if (e.nombre.trim().length < 2 || e.precio.trim() === "" || !Number.isFinite(precio) || precio < 0) return avisar("Escriba el nombre y un valor por día de 0 o más.");
+    setGuardando(t.id);
+    const r = await enviar(`/api/arriendos/${t.id}`, "PUT", { nombre: e.nombre, precio_dia: precio, activo });
+    setGuardando(null);
+    if (!r) return;
+    reemplazar(r);
+    setEditando((prev) => { const resto = { ...prev }; delete resto[t.id]; return resto; });
+  };
+
+  const crear = async () => {
+    const precio = Number(nuevo.precio);
+    if (nuevo.nombre.trim().length < 2 || nuevo.precio.trim() === "" || !Number.isFinite(precio) || precio < 0) return avisar("Escriba el nombre y un valor por día de 0 o más.");
+    setGuardando("nuevo");
+    const r = await enviar("/api/arriendos/", "POST", { nombre: nuevo.nombre, precio_dia: precio });
+    setGuardando(null);
+    if (!r) return;
+    setTipos([...tipos, r].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")));
+    setNuevo({ nombre: "", precio: "" });
+  };
+
+  return (
+    <section aria-labelledby="arr-titulo" className="superficie space-y-4">
+      <div className="border-b border-borde pb-2">
+        <h2 id="arr-titulo" className="text-xl text-slate-900">Arriendos de equipos</h2>
+        <p className="text-sm text-slate-600">
+          Valor por día con que cada equipo entra a las cotizaciones nuevas. En cada cotización se puede usar otro valor; las ya guardadas no cambian.
+          Un arriendo desactivado deja de ofrecerse, pero las cotizaciones que lo usan lo conservan.
+        </p>
+      </div>
+      <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {tipos.map((t) => {
+          const e = editando[t.id];
+          const sinGuardar = !!e && (e.nombre.trim() !== t.nombre || Number(e.precio) !== Number(t.precio_dia));
+          const valor = e ?? { nombre: t.nombre, precio: String(t.precio_dia) };
+          const cambiar = (campo: "nombre" | "precio", v: string) => setEditando({ ...editando, [t.id]: { ...valor, [campo]: v } });
+          return (
+            <li key={t.id} className={`tarjeta-blanca flex flex-col gap-2 rounded-md p-4 ${t.activo ? "" : "opacity-70"}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <label htmlFor={`arr-n-${t.id}`} className="sr-only">Nombre</label>
+                <input id={`arr-n-${t.id}`} readOnly={!puedeEditar} maxLength={80} value={valor.nombre} onChange={(ev) => cambiar("nombre", ev.target.value)}
+                  className="min-w-0 flex-1 font-semibold" />
+                {!t.activo && <Insignia tono="ambar">Inactivo</Insignia>}
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <label htmlFor={`arr-p-${t.id}`} className="sr-only">Valor por día de {t.nombre}</label>
+                  <input id={`arr-p-${t.id}`} readOnly={!puedeEditar} type="number" inputMode="numeric" min="0" step="1000" value={valor.precio}
+                    onFocus={(ev) => ev.target.select()} onWheel={(ev) => (ev.target as HTMLInputElement).blur()}
+                    onChange={(ev) => cambiar("precio", ev.target.value)} className="!w-40 pr-14 text-right tabular-nums" />
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-slate-600">$/día</span>
+                </div>
+                {puedeEditar && (
+                  <>
+                    {sinGuardar && <button type="button" onClick={() => guardar(t)} disabled={guardando === t.id} className={btnPrimario}>{guardando === t.id ? "Guardando…" : "Guardar"}</button>}
+                    <button type="button" onClick={() => guardar(t, !t.activo)} disabled={guardando === t.id} className={btn}>{t.activo ? "Desactivar" : "Activar"}</button>
+                  </>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {puedeEditar && (
+        <div className="flex flex-wrap items-end gap-3 border-t border-borde pt-4">
+          <div className="min-w-56 flex-1">
+            <label htmlFor="arr-nuevo" className="mb-1 block text-sm font-semibold text-slate-800">Nuevo arriendo</label>
+            <input id="arr-nuevo" maxLength={80} placeholder="Ej.: Carretilla de cemento" value={nuevo.nombre} onChange={(ev) => setNuevo({ ...nuevo, nombre: ev.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="arr-nuevo-p" className="mb-1 block text-sm font-semibold text-slate-800">Valor por día ($)</label>
+            <input id="arr-nuevo-p" type="number" inputMode="numeric" min="0" step="1000" value={nuevo.precio}
+              onWheel={(ev) => (ev.target as HTMLInputElement).blur()} onChange={(ev) => setNuevo({ ...nuevo, precio: ev.target.value })} className="!w-40 tabular-nums" />
+          </div>
+          <button type="button" onClick={crear} disabled={guardando === "nuevo"} className={btnPrimario}>{guardando === "nuevo" ? "Agregando…" : "Agregar"}</button>
+        </div>
+      )}
+    </section>
   );
 }

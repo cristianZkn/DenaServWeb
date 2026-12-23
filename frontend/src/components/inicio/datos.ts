@@ -35,12 +35,15 @@ export function useCarga<T>(url: string | null) {
 /** Estado del marco `Grafico`: "vacio" cuando cargó pero no hay datos. */
 export const estadoGrafico = (e: EstadoCarga, vacio: boolean): EstadoGrafico => ((e === "listo" || e === "refrescando") && vacio ? "vacio" : e);
 
-export interface Indicador { clave: string; nombre: string; valor: number; unidad: "n" | "%" | "$"; formula: string; pregunta: string }
+/** Indicador del período con su valor en el período anterior de igual largo y qué hacer si empeora. */
+export interface Indicador {
+  clave: string; nombre: string; valor: number; anterior: number; unidad: "n" | "%" | "$"; sube_es_mejor: boolean;
+  formula: string; pregunta: string; decision: string;
+}
 export interface Analisis {
   desde: string; hasta: string; indicadores: Indicador[];
   mensual: { mes: string; cotizaciones: number; neto: number; cobrado: number }[];
   por_estado: { estado: string; etiqueta: string; cotizaciones: number; neto: number }[];
-  por_metodo: { metodo: string; etiqueta: string; pagos: number; monto: number }[];
 }
 
 /** Año del periodo (para /cotizaciones/estadisticas/?anio). */

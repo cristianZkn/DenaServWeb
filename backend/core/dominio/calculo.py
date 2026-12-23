@@ -93,7 +93,7 @@ def factor_iva(iva_pct) -> D:
 def ganancia_neta(cot) -> int:
     """Ganancia neta (sin IVA): (valor - costos presupuestados) / (1 + IVA de la cotización), un solo redondeo half-up.
     Puede ser negativa (pérdida)."""
-    costos = cot.costo_materiales + cot.costo_mano_obra + cot.costo_flete + cot.costo_nivelacion
+    costos = cot.costo_materiales + cot.costo_mano_obra + cot.costo_flete + cot.costo_nivelacion + cot.costo_arriendos
     return int(_clp((cot.costo_total - costos) / factor_iva(cot.iva_pct)))
 
 
@@ -158,6 +158,12 @@ def lineas_mano_obra(maestros) -> list:
     """Mano de obra de la lista: {cantidad, cobro} -> se agrega el subtotal (cantidad x cobro)."""
     return [{**m, "cantidad": D(str(m["cantidad"])), "cobro": D(str(m["cobro"])),
              "subtotal": _clp(D(str(m["cantidad"])) * D(str(m["cobro"])))} for m in maestros]
+
+
+def lineas_arriendos(arriendos) -> list:
+    """Equipos arrendados: {nombre, cantidad, dias, precio_dia} -> se agrega el subtotal (cantidad x días x valor por día)."""
+    return [{**a, "cantidad": int(a["cantidad"]), "dias": int(a["dias"]), "precio_dia": D(str(a["precio_dia"])),
+             "subtotal": _clp(int(a["cantidad"]) * int(a["dias"]) * D(str(a["precio_dia"])))} for a in arriendos]
 
 
 def traslado_combustible(km, dias, precio_litro, km_por_litro) -> dict:
@@ -228,7 +234,7 @@ def lineas_mano_obra_tarifas(m2, n_trabajadores, vigas_m2, tipo_proyecto, adicio
 
 
 def _por_tarifas(m2: D, km: D, p, adicionales, vigas_m2, tipo_proyecto, separacion_cm, n_trabajadores, dias_obra,
-                 lleva_radier, tarifa_radier, traslados=()) -> dict:
+                 lleva_radier, tarifa_radier, traslados=(), arriendos=()) -> dict:
     """Cotización por tarifas (modo vigente)."""
     lleva_radier = lleva_radier or tipo_proyecto == "SOLO_RADIER"
     mat = lineas_adicionales(adicionales)
@@ -241,8 +247,10 @@ def _por_tarifas(m2: D, km: D, p, adicionales, vigas_m2, tipo_proyecto, separaci
     else:  # cotizaciones antiguas: un solo traslado con la bencina y los días de la obra (+ días de fabricación del radier)
         dias_total = int(dias_obra) + (int(p["dias_fabricacion_radier"]) if lleva_radier else 0)
         traslado = traslado_combustible(km, dias_total, p["precio_litro"], p["km_por_litro"])
+    arr = lineas_arriendos(arriendos)
+    costo_arriendos = sum((l["subtotal"] for l in arr), D(0))
     ganancia = m2 * p["ganancia_m2"]
-    directos = materiales + mano_obra + traslado["costo"]
+    directos = materiales + mano_obra + traslado["costo"] + costo_arriendos
     pv = precio_venta(directos + ganancia, p["iva_pct"])
     return {
         "modo": "TARIFAS", "tipo_proyecto": tipo_proyecto,
@@ -251,6 +259,7 @@ def _por_tarifas(m2: D, km: D, p, adicionales, vigas_m2, tipo_proyecto, separaci
         "costo_vigas_vista": D(0), "ganancia": _clp(ganancia), "insumos": [],
         "adicionales": mat, "costo_adicionales": _clp(materiales), "mano_obra_lineas": [], "mano_obra_detalle": mo,
         "traslado": traslado, "dias_total": dias_total, "lleva_radier": lleva_radier,
+        "arriendos": arr, "costo_arriendos": costo_arriendos,
         "costos_directos": _clp(directos), **pv,
         "tabiqueria": tabiqueria(m2, separacion_cm, p) if tipo_proyecto == "CASA" else {},
         "hitos": [{"fase": f, "porcentaje": pc, "monto": m} for f, pc, m in hitos(pv["total"])],
@@ -305,7 +314,7 @@ def nivelacion(m2, espesor_cm, arido_empresa=True, p=None) -> dict:
 def calcular(m2, km, precio_base_m2=0, precio_revest_m2=0, base_min_m2=None, revest_min_m2=None,
              separacion_cm=40, insumos=(), m2_vigas_vista=0, tipo_proyecto="CASA", adicionales=(), maestros=(),
              modo_lista=False, modo_tarifas=False, n_trabajadores=0, dias_obra=0, lleva_radier=False,
-             tarifa_radier_m2=None, precio_litro=None, traslados=(), **over) -> dict:
+             tarifa_radier_m2=None, precio_litro=None, traslados=(), arriendos=(), **over) -> dict:
     """Punto de entrada del motor de cálculo."""
     p = {**vigentes(), **{k: D(str(v)) for k, v in over.items() if v is not None}}
     m2, km = D(str(m2)), D(str(km))
@@ -316,7 +325,9 @@ def calcular(m2, km, precio_base_m2=0, precio_revest_m2=0, base_min_m2=None, rev
             p["precio_litro"] = D(str(precio_litro))
         tarifa = D(str(tarifa_radier_m2)) if tarifa_radier_m2 is not None else p["mo_radier_m2"]
         return _por_tarifas(m2, km, p, adicionales, m2_vigas_vista, tipo_proyecto, separacion_cm,
-                            n_trabajadores, dias_obra, lleva_radier, tarifa, traslados)
+                            n_trabajadores, dias_obra, lleva_radier, tarifa, traslados, arriendos)
+    if arriendos:
+        raise ValueError("Los arriendos solo se calculan en las cotizaciones por tarifas.")
     if modo_lista:
         return _por_lista(m2, km, p, adicionales, maestros, m2_vigas_vista, tipo_proyecto, separacion_cm)
     if tipo_proyecto == "SOLO_RADIER":

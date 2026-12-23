@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { erroresDatosCliente } from "@/lib/validar";
 import ErrorCampo, { useErrores } from "@/components/ui/ErrorCampo";
 import TarifasCotizacion from "@/components/proyecto/TarifasCotizacion";
+import Arriendos, { arriendosParaEnviar, useTiposArriendo, type LineaArriendo } from "@/components/proyecto/Arriendos";
 import { AJUSTE_DIAS_RADIER, AJUSTE_GANANCIA, AJUSTE_MANO_OBRA, AJUSTE_RENDIMIENTO, AJUSTE_VIGAS, errorAjuste, tarifasPersonalizadas } from "@/lib/tarifas";
 import EncabezadoPagina from "@/components/ui/EncabezadoPagina";
 import Icono from "@/components/ui/Icono";
@@ -91,6 +92,10 @@ export default function CotizadorPage() {
     : (vigentes.cemento_camion_mas_60km ?? PRECIO_CEMENTO.mas);
   const precioCemento = precioCementoPropio === null ? precioCementoTarifa : num(precioCementoPropio);
 
+  // ---- Arriendos de equipos (opcionales)
+  const [tiposArriendo, setTiposArriendo] = useTiposArriendo();
+  const [arriendos, setArriendos] = useState<LineaArriendo[]>([]);
+
   // ---- Materiales: catálogo disponible y lista elegida
   const [catalogo, setCatalogo] = useState<CatalogoItem[]>([]);
   const [materiales, setMateriales] = useState<MaterialLista[]>([]);
@@ -138,6 +143,7 @@ export default function CotizadorPage() {
     modo_lista: true,
     materiales: materialesValidos,
     tarifas_personalizadas: tarifasPropias,
+    arriendos: arriendosParaEnviar(arriendos),
     ...(gananciaPropia !== undefined ? { ganancia_m2: gananciaPropia } : {}),
     modo_tarifas: true,
     n_trabajadores: Math.floor(num(nTrabajadores)),
@@ -363,19 +369,24 @@ export default function CotizadorPage() {
             />
           </Paso>
 
-          {/* Paso 5: materiales */}
-          <Paso n={5} titulo="Materiales" completo={materialesOk}>
+          {/* Paso 5: arriendos de equipos (opcional) */}
+          <Paso n={5} titulo="Arriendos" completo={parametros.arriendos.length > 0} opcional>
+            <Arriendos tipos={tiposArriendo} setTipos={setTiposArriendo} lineas={arriendos} onCambiar={setArriendos} />
+          </Paso>
+
+          {/* Paso 6: materiales */}
+          <Paso n={6} titulo="Materiales" completo={materialesOk}>
             <PasoMateriales catalogo={catalogo} materiales={materiales} setMateriales={setMateriales} presupuesto={presupuesto} />
           </Paso>
 
-          {/* Paso 6: tarifas propias de esta cotización (opcional) */}
-          <Paso n={6} titulo="Tarifas de esta cotización" completo={tarifasOk} opcional>
+          {/* Paso 7: tarifas propias de esta cotización (opcional) */}
+          <Paso n={7} titulo="Tarifas de esta cotización" completo={tarifasOk} opcional>
             <TarifasCotizacion ajustes={ajustesAplicables} vigentes={vigentes} valores={ajustes}
               onCambiar={(clave, texto) => setAjustes((prev) => ({ ...prev, [clave]: texto }))} />
           </Paso>
 
-          {/* Paso 7: revisión y guardado */}
-          <Paso n={7} titulo="Revisión" completo={listo} ultimo>
+          {/* Paso 8: revisión y guardado */}
+          <Paso n={8} titulo="Revisión" completo={listo} ultimo>
             {error && <div id="error-guardar" role="alert" className="border-l-2 border-red-600 pl-3 font-semibold text-red-800">{error}</div>}
             {faltan.length > 0 ? (
               <div className={notaCls}>

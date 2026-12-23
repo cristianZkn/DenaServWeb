@@ -24,6 +24,7 @@ export interface Presupuesto {
   vigas: number;
   manoObra: number;
   flete: number;
+  arriendos: number;
   ganancia: number;
   neto: number;
   iva: number;
@@ -92,7 +93,7 @@ export const notaCls = "border-l-2 border-slate-300 pl-3 text-sm text-slate-700"
 type Num = number | string;
 /** Lo que devuelve `/api/cotizaciones/calcular` (los montos pueden venir como texto). */
 export interface RespuestaCalculo {
-  costo_materiales_total: Num; costo_vigas_vista?: Num; costo_mano_obra: Num; costo_flete: Num; ganancia?: Num;
+  costo_materiales_total: Num; costo_vigas_vista?: Num; costo_mano_obra: Num; costo_flete: Num; costo_arriendos?: Num; ganancia?: Num;
   neto: Num; iva: Num; iva_pct?: Num; total: Num;
   hitos?: { fase: string; porcentaje: Num; monto: Num }[];
   adicionales?: { id: number; nombre: string; unidad: string; cantidad: Num; precio_neto: Num; subtotal: Num }[];
@@ -107,6 +108,7 @@ export function leerPresupuesto(r: RespuestaCalculo): Presupuesto {
     vigas: Number(r.costo_vigas_vista || 0),
     manoObra: Number(r.costo_mano_obra),
     flete: Number(r.costo_flete),
+    arriendos: Number(r.costo_arriendos || 0),
     ganancia: Number(r.ganancia || 0),
     neto: Number(r.neto),
     iva: Number(r.iva),

@@ -56,6 +56,20 @@ class TrasladoInSchema(Schema):
         return self
 
 
+class ArriendoInSchema(Schema):
+    """Un equipo arrendado para la obra."""
+    tipo_id: int
+    cantidad: int = Field(1, ge=1, le=1000)
+    dias: int = Field(1, ge=1, le=365)
+    precio_dia: Optional[float] = Field(None, ge=0, le=100_000_000)  # sin dato se usa el valor del tipo de arriendo
+
+
+def _arriendos_unicos(x):
+    if x and len({a.tipo_id for a in x}) != len(x):
+        raise ValueError("Cada arriendo se puede indicar una sola vez: cambie su cantidad o sus días.")
+    return x
+
+
 class _ValidaCalculoMixin:
     """Validaciones comunes del cálculo: cada tipo de traslado una sola vez y tarifas propias dentro de sus límites."""
     @field_validator("traslados", check_fields=False)
@@ -69,6 +83,11 @@ class _ValidaCalculoMixin:
     @classmethod
     def _tarifas(cls, x):
         return calculo.validar_tarifas_personalizadas(x)
+
+    @field_validator("arriendos", check_fields=False)
+    @classmethod
+    def _arriendos(cls, x):
+        return _arriendos_unicos(x)
 
 
 # ==============================================================================
@@ -100,6 +119,7 @@ class CotizacionInSchema(ContactoMixin, _ValidaCalculoMixin, Schema):
     precio_litro: Optional[float] = Field(None, gt=0, le=100_000)
     traslados: List[TrasladoInSchema] = Field([], max_length=5)  # modo vigente: maestros, materiales, flete, camión y camión de cemento
     tarifas_personalizadas: Dict[str, float] = {}  # tarifas cambiadas solo para esta cotización
+    arriendos: List[ArriendoInSchema] = Field([], max_length=30)
 
 
 class CalculoInSchema(_ValidaCalculoMixin, Schema):
@@ -124,6 +144,7 @@ class CalculoInSchema(_ValidaCalculoMixin, Schema):
     precio_litro: Optional[float] = Field(None, gt=0, le=100_000)
     traslados: List[TrasladoInSchema] = Field([], max_length=5)
     tarifas_personalizadas: Dict[str, float] = {}
+    arriendos: List[ArriendoInSchema] = Field([], max_length=30)
 
 
 class NivelacionInSchema(Schema):
@@ -154,6 +175,7 @@ class CotizacionEditSchema(ContactoMixin, Schema):
     tarifa_radier_m2: Optional[float] = Field(None, ge=0, le=1_000_000)
     precio_litro: Optional[float] = Field(None, gt=0, le=100_000)
     tarifas_personalizadas: Optional[Dict[str, float]] = None  # reemplaza las tarifas propias de la cotización ({} = todas las vigentes)
+    arriendos: Optional[List[ArriendoInSchema]] = Field(None, max_length=30)  # reemplaza los arriendos de la cotización
     motivo: Optional[str] = None
     aplicar: bool = False  # False = solo vista previa
 
@@ -161,6 +183,11 @@ class CotizacionEditSchema(ContactoMixin, Schema):
     @classmethod
     def _tarifas(cls, x):
         return None if x is None else calculo.validar_tarifas_personalizadas(x)
+
+    @field_validator("arriendos")
+    @classmethod
+    def _arriendos(cls, x):
+        return _arriendos_unicos(x)
 
 
 class CotizacionEstadoUpdateSchema(Schema):
@@ -177,6 +204,18 @@ class DetalleCotizacionInsumoSchema(Schema):
     subtotal_costo: float
     es_adicional: bool = False
     mano_obra_m2: float = 0
+
+
+class ArriendoCotizacionSchema(Schema):
+    tipo_id: int
+    nombre: str
+    cantidad: int
+    dias: int
+    precio_dia: float
+
+    @staticmethod
+    def resolve_nombre(obj):
+        return obj.tipo.nombre
 
 
 class CotizacionSchema(Schema):
@@ -203,6 +242,7 @@ class CotizacionSchema(Schema):
     nivelacion_modalidad: str = ""
     nivelacion_m3: float = 0
     costo_nivelacion: float = 0
+    costo_arriendos: float = 0
     ganancia_m2: float = 0
     m2_vigas_vista: float = 0
     tarifas_personalizadas: Dict[str, float] = {}
@@ -227,6 +267,7 @@ class CotizacionDetalladaSchema(CotizacionSchema):
     tiene_contrato: bool = False
     hitos_pago: List[HitoPagoSchema] = []
     detalles_insumo: List[DetalleCotizacionInsumoSchema] = []
+    arriendos: List[ArriendoCotizacionSchema] = []
     obras_ejecucion: List[ObraEjecucionSchema] = []
 
     @staticmethod

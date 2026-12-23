@@ -8,9 +8,9 @@ from django.db import transaction
 from ninja import Query, Router
 
 from ..dominio import calculo, reglas
-from ..models import (CambioCotizacion, Cotizacion, DetalleCotizacionInsumo, DetalleRegistro, HitoPago, ManoObraLinea, ObraEjecucion,
+from ..models import (ArriendoCotizacion, CambioCotizacion, Cotizacion, DetalleCotizacionInsumo, DetalleRegistro, HitoPago, ManoObraLinea, ObraEjecucion,
                       TrasladoCotizacion)
-from ..schemas import (CalculoInSchema, CambioCotizacionSchema, CotizacionDetalladaSchema, CotizacionEditSchema, CotizacionesPaginaSchema,
+from ..schemas import (ArriendoInSchema, CalculoInSchema, CambioCotizacionSchema, CotizacionDetalladaSchema, CotizacionEditSchema, CotizacionesPaginaSchema,
                        CotizacionEstadoUpdateSchema, CotizacionInSchema, CotizacionPublicaSchema, CotizacionSchema,
                        ManoObraInSchema, MaterialAdicionalInSchema, MessageSchema, NivelacionInSchema,
                        TrasladoInSchema)
@@ -26,7 +26,7 @@ router = Router(tags=["Cotizaciones"])
 # Campos que, al editarlos, obligan a recalcular el valor del proyecto
 _CAMPOS_PRECIO = {"superficie_m2", "distancia_flete_km", "base_terreno_id", "revestimiento_id",
                   "m2_vigas_vista", "ganancia_m2", "radier_m2", "ajuste_monto",
-                  "n_trabajadores", "dias_obra", "lleva_radier", "tarifa_radier_m2", "precio_litro", "tarifas_personalizadas"}
+                  "n_trabajadores", "dias_obra", "lleva_radier", "tarifa_radier_m2", "precio_litro", "tarifas_personalizadas", "arriendos"}
 # Campos numéricos que se guardan como Decimal (llegan como float)
 _CAMPOS_DECIMAL = {"superficie_m2", "distancia_flete_km", "m2_vigas_vista", "ganancia_m2", "radier_m2", "ajuste_monto",
                    "tarifa_radier_m2", "precio_litro"}
@@ -37,7 +37,7 @@ def _con_detalle(qs):
     return qs.select_related(
         "base_terreno__proveedor", "revestimiento__proveedor", "usuario"
     ).prefetch_related(
-        "hitos_pago", "detalles_insumo__catalogo_tipo__proveedor", "obras_ejecucion"
+        "hitos_pago", "detalles_insumo__catalogo_tipo__proveedor", "obras_ejecucion", "arriendos__tipo"
     )
 
 
@@ -47,6 +47,14 @@ def _bloquear_cotizacion(cotizacion_id):
     if cot:
         list(HitoPago.objects.select_for_update().filter(cotizacion_id=cotizacion_id))
     return cot
+
+
+def _guardar_arriendos(cot, lineas):
+    """Reemplaza los arriendos de la cotización por las líneas calculadas (con el valor por día usado)."""
+    cot.arriendos.all().delete()
+    ArriendoCotizacion.objects.bulk_create([
+        ArriendoCotizacion(cotizacion=cot, tipo_id=a["tipo_id"], cantidad=a["cantidad"], dias=a["dias"], precio_dia=a["precio_dia"])
+        for a in lineas])
 
 
 # ==============================================================================
@@ -96,7 +104,8 @@ def crear_cotizacion(request, data: CotizacionInSchema):
                 tipo_proyecto=data.tipo_proyecto, radier_m2=data.radier_m2, materiales=data.materiales,
                 maestros=data.maestros, modo_lista=data.modo_lista, modo_tarifas=data.modo_tarifas,
                 n_trabajadores=data.n_trabajadores, dias_obra=data.dias_obra, lleva_radier=data.lleva_radier,
-                tarifa_radier_m2=data.tarifa_radier_m2, precio_litro=data.precio_litro, traslados=data.traslados))
+                tarifa_radier_m2=data.tarifa_radier_m2, precio_litro=data.precio_litro, traslados=data.traslados,
+                tarifas_personalizadas=data.tarifas_personalizadas, arriendos=data.arriendos))
 
             vigentes = calculo.vigentes()
             cotizacion = Cotizacion.objects.create(
@@ -112,6 +121,7 @@ def crear_cotizacion(request, data: CotizacionInSchema):
                 costo_materiales=r["costo_materiales_total"],
                 costo_mano_obra=r["costo_mano_obra"],
                 costo_flete=r["costo_flete"],
+                costo_arriendos=r.get("costo_arriendos", 0),
                 costo_total=r["total"],
                 estado="BORRADOR",
                 tipo_proyecto=data.tipo_proyecto,
@@ -138,6 +148,7 @@ def crear_cotizacion(request, data: CotizacionInSchema):
                 DetalleCotizacionInsumo(cotizacion=cotizacion, catalogo_tipo_id=i["id"], etapa_obra=i["etapa"],
                                         cantidad_calculada=i["cantidad"], subtotal_costo=i["subtotal"])
                 for i in r["insumos"]])
+            _guardar_arriendos(cotizacion, r.get("arriendos", []))
             ManoObraLinea.objects.bulk_create([
                 ManoObraLinea(cotizacion=cotizacion, cantidad=l["cantidad"], cobro=l["cobro"])
                 for l in r.get("mano_obra_lineas", [])])
@@ -267,7 +278,13 @@ def _editar_cotizacion(request, cotizacion_id, data):
         return 404, {"message": "Cotización no encontrada"}
     cambios = data.dict(exclude_unset=True)
     aplicar, motivo = cambios.pop("aplicar", False), (cambios.pop("motivo", None) or "").strip()
+    arriendos = data.arriendos if data.arriendos is not None else [
+        ArriendoInSchema(tipo_id=a.tipo_id, cantidad=a.cantidad, dias=a.dias, precio_dia=float(a.precio_dia)) for a in cot.arriendos.all()]
+    if cambios.get("arriendos", ()) is None:
+        cambios.pop("arriendos")
     for k, v in cambios.items():
+        if k == "arriendos":
+            continue
         setattr(cot, k, Decimal(str(v)) if k in _CAMPOS_DECIMAL and v is not None else v)
     if {"m2_vigas_vista", "superficie_m2"} & cambios.keys() and cot.m2_vigas_vista > cot.superficie_m2:
         return 400, {"message": "Los m² con vigas a la vista no pueden superar la superficie del proyecto."}
@@ -291,20 +308,22 @@ def _editar_cotizacion(request, cotizacion_id, data):
                 tarifa_radier_m2=float(cot.tarifa_radier_m2), precio_litro=float(cot.precio_litro),
                 tarifas_personalizadas=cot.tarifas_personalizadas,
                 traslados=[TrasladoInSchema(tipo=x.tipo, combustible=x.combustible, dias=x.dias, precio_litro=float(x.precio_litro))
-                           for x in cot.traslados.all()]))
+                           for x in cot.traslados.all()], arriendos=arriendos))
         except (ValueError, ArithmeticError) as e:
             return 400, {"message": mensaje_error(e)}
         d_mat = Decimal(str(r["costo_materiales_total"])) - cot.costo_materiales
         d_mo = Decimal(str(r["costo_mano_obra"])) - cot.costo_mano_obra
         d_flete = Decimal(str(r["costo_flete"])) - cot.costo_flete
+        d_arr = Decimal(str(r.get("costo_arriendos", 0))) - cot.costo_arriendos
         d_ajuste = cot.ajuste_monto - Cotizacion.objects.values_list("ajuste_monto", flat=True).get(id=cotizacion_id)
-        cot.costo_materiales, cot.costo_mano_obra, cot.costo_flete = (
-            r["costo_materiales_total"], r["costo_mano_obra"], r["costo_flete"])
+        cot.costo_materiales, cot.costo_mano_obra, cot.costo_flete, cot.costo_arriendos = (
+            r["costo_materiales_total"], r["costo_mano_obra"], r["costo_flete"], r.get("costo_arriendos", 0))
         nuevo_total = r["total"] + cot.costo_nivelacion + cot.ajuste_monto
         # Explica de dónde sale la diferencia, para que el usuario la entienda antes de aplicarla
         causas = [("Materiales: precios actuales del catálogo o cantidades distintas", d_mat),
                   ("Mano de obra: tarifas o cobros distintos", d_mo),
                   ("Traslado: distancia, combustible o tarifas distintas", d_flete),
+                  ("Arriendos: equipos, días o valores distintos", d_arr),
                   ("Ajuste manual ingresado", d_ajuste)]
         otros = (nuevo_total - total_anterior) - sum(v for _, v in causas)
         causas.append(("Ganancia, IVA y otros cargos recalculados", otros))
@@ -325,6 +344,8 @@ def _editar_cotizacion(request, cotizacion_id, data):
             return 409, {"message": error}
         cot.costo_total = nuevo_total
         cot.save()
+        if "arriendos" in cambios:
+            _guardar_arriendos(cot, r.get("arriendos", []))
         servicio_pagos.reconciliar(cot)
         if delta:
             CambioCotizacion.objects.create(cotizacion=cot, usuario=request.auth, total_anterior=total_anterior,
@@ -389,6 +410,10 @@ def desglose_cotizacion(request, cotizacion_id: int):
         "materiales": materiales, "mano_obra": mano_obra, "traslado": traslado,
         "costo_materiales": float(cot.costo_materiales), "costo_mano_obra": float(cot.costo_mano_obra),
         "costo_flete": float(cot.costo_flete), "costo_nivelacion": float(cot.costo_nivelacion),
+        "costo_arriendos": float(cot.costo_arriendos),
+        "arriendos": [{"nombre": a.tipo.nombre, "cantidad": a.cantidad, "dias": a.dias, "precio_dia": float(a.precio_dia),
+                       "subtotal": float(calculo.lineas_arriendos([{"cantidad": a.cantidad, "dias": a.dias, "precio_dia": a.precio_dia}])[0]["subtotal"])}
+                      for a in cot.arriendos.select_related("tipo")],
         "ganancia": calculo.ganancia_neta(cot), "neto": float(pv["neto"]), "iva": float(pv["iva"]), "total": total,
         "iva_pct": float(cot.iva_pct),
         "n_trabajadores": cot.n_trabajadores, "dias_obra": cot.dias_obra, "tipo_proyecto": cot.tipo_proyecto,

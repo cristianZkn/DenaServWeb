@@ -48,6 +48,7 @@ export function Resumen({ presupuesto, calculando, errorCalculo, pendientes }: P
               <Linea concepto="Materiales" monto={presupuesto.materiales} />
               <Linea concepto="Mano de obra" monto={presupuesto.manoObra} />
               <Linea concepto="Traslado" monto={presupuesto.flete} />
+              {presupuesto.arriendos > 0 && <Linea concepto="Arriendos" monto={presupuesto.arriendos} />}
               {presupuesto.vigas > 0 && <Linea concepto="Vigas a la vista" monto={presupuesto.vigas} />}
               <Linea concepto="Margen de la empresa" monto={presupuesto.ganancia} />
               <li className="border-t border-slate-200 pt-2.5">

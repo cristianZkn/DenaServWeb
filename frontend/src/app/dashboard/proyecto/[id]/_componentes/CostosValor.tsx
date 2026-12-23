@@ -1,9 +1,10 @@
 "use client";
 
 /** Sección «Costos y valor»: se cambia lo que haya variado y se ve el valor nuevo antes de guardar. */
-import type { ChangeEvent, Dispatch, SetStateAction } from "react";
+import type { ChangeEvent, ComponentProps, Dispatch, SetStateAction } from "react";
 import ErrorCampo, { type useErrores } from "@/components/ui/ErrorCampo";
 import TarifasCotizacion from "@/components/proyecto/TarifasCotizacion";
+import Arriendos from "@/components/proyecto/Arriendos";
 import { BTN_PRIMARIO } from "@/components/ui/ControlesLista";
 import { ajustesDe, ayuda, campo, clp, type Detalle, type FormProyecto, type Item, type Previa } from "./comun";
 
@@ -16,6 +17,7 @@ interface Props {
   vigentes: Record<string, number>;
   ajustes: Record<string, string>;
   setAjustes: Dispatch<SetStateAction<Record<string, string>>>;
+  arriendos: ComponentProps<typeof Arriendos>;
   previa: Previa | null;
   motivo: string;
   setMotivo: (m: string) => void;
@@ -23,7 +25,7 @@ interface Props {
   onGuardar: () => void;
 }
 
-export default function CostosValor({ cot, form, setForm, revest, vigentes, ajustes, setAjustes, previa, motivo, setMotivo, err, onGuardar }: Props) {
+export default function CostosValor({ cot, form, setForm, revest, vigentes, ajustes, setAjustes, arriendos, previa, motivo, setMotivo, err, onGuardar }: Props) {
   const { errores, limpiar, props: ep } = err;
   const set = (k: keyof FormProyecto) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });
   const esCasa = cot.tipo_proyecto !== "SOLO_RADIER";
@@ -69,6 +71,13 @@ export default function CostosValor({ cot, form, setForm, revest, vigentes, ajus
           <input id="pv-ajuste" type="number" step="1000" value={form.ajuste_monto ?? ""} onChange={set("ajuste_monto")} />
         </div>
       </div>
+
+      {cot.modo_tarifas && (
+        <details className="border-t border-slate-300 pt-3" open={(cot.arriendos ?? []).length > 0}>
+          <summary className="cursor-pointer font-semibold text-slate-700">Arriendos de equipos</summary>
+          <div className="pt-4"><Arriendos {...arriendos} /></div>
+        </details>
+      )}
 
       <details className="border-y border-slate-300 py-3" open={Object.keys(cot.tarifas_personalizadas ?? {}).length > 0}>
         <summary className="cursor-pointer font-semibold text-slate-700">Opciones avanzadas</summary>

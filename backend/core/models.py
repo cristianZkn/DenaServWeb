@@ -140,6 +140,7 @@ class Cotizacion(models.Model):
     nivelacion_modalidad = models.CharField(max_length=10, blank=True, default='')  # 'CLIENTE' | 'EMPRESA'
     nivelacion_m3 = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     costo_nivelacion = models.DecimalField(max_digits=18, decimal_places=2, default=0)
+    costo_arriendos = models.DecimalField(max_digits=18, decimal_places=2, default=0)  # equipos arrendados (ver ArriendoCotizacion)
     # True = el valor sale de la lista (materiales + maestros) y no de tarifas por m²; las cotizaciones antiguas son False.
     modo_lista = models.BooleanField(default=False)
     # Cotizaciones nuevas: mano de obra por tarifa por m² x trabajadores y traslado por combustible (ver
@@ -175,7 +176,7 @@ class Cotizacion(models.Model):
         constraints = [
             models.CheckConstraint(condition=models.Q(superficie_m2__gt=0), name='ck_cotizacion_superficie_positiva'),
             models.CheckConstraint(condition=models.Q(distancia_flete_km__gte=0), name='ck_cotizacion_distancia_no_negativa'),
-            models.CheckConstraint(condition=models.Q(costo_total__gte=0, costo_materiales__gte=0, costo_mano_obra__gte=0, costo_flete__gte=0, costo_nivelacion__gte=0),
+            models.CheckConstraint(condition=models.Q(costo_total__gte=0, costo_materiales__gte=0, costo_mano_obra__gte=0, costo_flete__gte=0, costo_nivelacion__gte=0, costo_arriendos__gte=0),
                                    name='ck_cotizacion_costos_no_negativos'),
             models.CheckConstraint(condition=models.Q(estado__in=['BORRADOR', 'ACEPTADA', 'FINALIZADA']), name='ck_cotizacion_estado'),
             models.CheckConstraint(condition=models.Q(tipo_proyecto__in=['CASA', 'SOLO_RADIER']), name='ck_cotizacion_tipo'),
@@ -435,6 +436,32 @@ class TrasladoCotizacion(models.Model):
         db_table = 'traslado_cotizacion'
         constraints = [models.UniqueConstraint(fields=['cotizacion', 'tipo'], name='un_traslado_por_tipo')]
         ordering = ['id']
+
+
+class TipoArriendo(models.Model):
+    """Equipo que se arrienda para las obras (compactadora, andamios…) con su valor por día por defecto."""
+    nombre = models.CharField(max_length=80, unique=True)
+    precio_dia = models.DecimalField(max_digits=12, decimal_places=2)
+    activo = models.BooleanField(default=True)  # se desactiva en vez de borrarse: las cotizaciones guardadas lo nombran
+
+    class Meta:
+        db_table = 'tipo_arriendo'
+        ordering = ['nombre']
+        constraints = [models.CheckConstraint(condition=models.Q(precio_dia__gte=0), name='ck_tipo_arriendo_precio_no_negativo')]
+
+
+class ArriendoCotizacion(models.Model):
+    """Arriendo de una cotización con el valor por día con que se cotizó (queda fijo aunque cambie el del tipo)."""
+    cotizacion = models.ForeignKey(Cotizacion, on_delete=models.CASCADE, related_name='arriendos')
+    tipo = models.ForeignKey(TipoArriendo, on_delete=models.PROTECT, related_name='+')
+    cantidad = models.PositiveIntegerField(default=1)
+    dias = models.PositiveIntegerField(default=1)
+    precio_dia = models.DecimalField(max_digits=12, decimal_places=2)
+
+    class Meta:
+        db_table = 'arriendo_cotizacion'
+        ordering = ['id']
+        constraints = [models.CheckConstraint(condition=models.Q(precio_dia__gte=0), name='ck_arriendo_precio_no_negativo')]
 
 
 class Tarifa(models.Model):

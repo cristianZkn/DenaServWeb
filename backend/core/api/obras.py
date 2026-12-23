@@ -36,7 +36,7 @@ def resumen_ganancias(request, cotizacion_id: int):
         return 404, {"message": "Cotización u obra no encontrada"}
     divisor = calculo.factor_iva(c.iva_pct)  # IVA con que se emitió la cotización
     neto = (c.costo_total / divisor).quantize(Decimal("1"))
-    presupuestado = ((c.costo_materiales + c.costo_mano_obra + c.costo_flete + c.costo_nivelacion) / divisor).quantize(Decimal("1"))
+    presupuestado = ((c.costo_materiales + c.costo_mano_obra + c.costo_flete + c.costo_nivelacion + c.costo_arriendos) / divisor).quantize(Decimal("1"))
     minimo, maximo = reglas.limites_avance(list(c.hitos_pago.all()))
     return 200, {
         "neto_cobrado": neto, "costo_presupuestado": presupuestado,

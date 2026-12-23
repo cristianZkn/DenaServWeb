@@ -2,7 +2,7 @@
 from decimal import Decimal
 
 from ..dominio import calculo
-from ..models import CatalogoTipo
+from ..models import CatalogoTipo, TipoArriendo
 from . import combustibles
 from .precios import CATEGORIAS_INSUMO
 
@@ -50,8 +50,18 @@ def calcular_desde_catalogo(data):
                       else combustibles.precio(x.combustible))}
                  for x in data.traslados]
 
+    # Arriendos: el valor por día de esta cotización o, si no trae, el del tipo de arriendo
+    tipos = TipoArriendo.objects.in_bulk({a.tipo_id for a in data.arriendos})
+    arriendos = []
+    for a in data.arriendos:
+        tipo = tipos.get(a.tipo_id)
+        if not tipo:
+            raise ValueError("Uno de los arriendos ya no existe en la lista de arriendos.")
+        arriendos.append({"tipo_id": tipo.id, "nombre": tipo.nombre, "cantidad": a.cantidad, "dias": a.dias,
+                          "precio_dia": tipo.precio_dia if a.precio_dia is None else a.precio_dia})
+
     return calculo.calcular(
-        m2=data.superficie_m2, km=data.distancia_km, traslados=traslados,
+        m2=data.superficie_m2, km=data.distancia_km, traslados=traslados, arriendos=arriendos,
         precio_base_m2=costo_neto_item(get(data.base_terreno_id)), precio_revest_m2=costo_neto_item(get(data.revestimiento_id)),
         base_min_m2=precio_minimo('BASE_TERRENO'), revest_min_m2=precio_minimo('REVESTIMIENTO'),
         separacion_cm=data.separacion_cm, ganancia_m2=data.ganancia_m2, m2_vigas_vista=data.m2_vigas_vista, insumos=insumos,

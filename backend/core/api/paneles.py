@@ -83,7 +83,7 @@ def estadisticas_panel(request, anio: Optional[int] = None, buscar: Optional[str
     fin = timezone.make_aware(datetime(a1 + 1, 1, 1) if t1 == 4 else datetime(a1, 3 * t1 + 1, 1))
 
     # Ganancia por trimestre de creación.
-    campos = ("estado", "fecha_creacion", "costo_total", "costo_materiales", "costo_mano_obra", "costo_flete", "costo_nivelacion", "iva_pct")
+    campos = ("estado", "fecha_creacion", "costo_total", "costo_materiales", "costo_mano_obra", "costo_flete", "costo_nivelacion", "costo_arriendos", "iva_pct")
     for c in cotizaciones.filter(fecha_creacion__gte=inicio, fecha_creacion__lt=fin).only(*campos):
         creada = _trimestre(timezone.localtime(c.fecha_creacion).date())
         if creada in filas:

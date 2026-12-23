@@ -408,7 +408,7 @@ class Ejercicio6Reportes(Base):
 
     def test_TC6_09_indicadores_del_dashboard(self):
         ind = {i["clave"]: i["valor"] for i in self.get("/api/dashboard/analisis/", self.ho).json()["indicadores"]}
-        self.assertEqual((ind["cotizaciones"], ind["conversion"], ind["cobranza"], ind["por_cobrar"]), (2, 50.0, 100.0, 0))
+        self.assertEqual((ind["cotizaciones"], ind["conversion"], ind["por_cobrar"]), (2, 50.0, 0))
 
 
 class Ejercicio7ResumenIA(Base):

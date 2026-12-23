@@ -4,7 +4,7 @@ from django.test import Client, TestCase
 from ..api import create_jwt_token
 from ..dominio import calculo
 from ..models import (CatalogoTipo, Cotizacion, DetalleCotizacionInsumo, HitoPago, PortafolioProyecto, PrecioCombustible,
-                      Proveedor, Usuario)
+                      Proveedor, TipoArriendo, Usuario)
 
 
 class CrearCotizacionTests(TestCase):
@@ -170,6 +170,61 @@ class CotizacionTarifasApiTests(TestCase):
                               "superficie_m2": 10, "distancia_flete_km": 20, "modo_lista": True},
                               content_type="application/json", **self.h).json()
         self.assertEqual((antigua["modo_tarifas"], antigua["costo_flete"]), (False, 50000))  # tramo por m², no combustible
+
+
+class ArriendosTests(TestCase):
+    def setUp(self):
+        u = Usuario.objects.create(rut="8-8", nombre_completo="Arriendos", email="arriendos@d.cl")
+        self.c, self.h = Client(), {"HTTP_AUTHORIZATION": f"Bearer {create_jwt_token(u)}"}
+        self.compactadora = TipoArriendo.objects.get(nombre="Compactadora de cemento")   # sembrado por la migración
+        self.base = {"superficie_m2": 40, "modo_tarifas": True, "n_trabajadores": 2}
+
+    def post(self, url, body):
+        return self.c.post(url, body, content_type="application/json", **self.h)
+
+    def test_arriendos_de_partida(self):
+        self.assertEqual({t.nombre: t.precio_dia for t in TipoArriendo.objects.all()},
+                         {"Compactadora de cemento": 20000, "Andamios": 25000})
+
+    def test_suma_cantidad_por_dias_por_valor_y_admite_valor_propio(self):
+        sin = self.post("/api/cotizaciones/calcular", self.base).json()
+        r = self.post("/api/cotizaciones/calcular", {**self.base, "arriendos": [{"tipo_id": self.compactadora.id, "dias": 3}]}).json()
+        self.assertEqual((float(r["costo_arriendos"]), float(r["total"]) - float(sin["total"])), (60000, 60000))
+        propio = self.post("/api/cotizaciones/calcular", {**self.base, "arriendos": [
+            {"tipo_id": self.compactadora.id, "cantidad": 2, "dias": 3, "precio_dia": 15000}]}).json()
+        self.assertEqual(float(propio["costo_arriendos"]), 90000)
+
+    def test_se_guarda_con_su_valor_y_entra_en_los_costos(self):
+        cot = self.post("/api/cotizaciones/", {**self.base, "cliente_nombre": "Cliente A", "direccion_terreno": "Calle 1",
+                        "arriendos": [{"tipo_id": self.compactadora.id, "dias": 2, "precio_dia": 18000}]}).json()
+        self.assertEqual(cot["costo_arriendos"], 36000)
+        TipoArriendo.objects.filter(id=self.compactadora.id).update(precio_dia=99999)   # cambiar el valor no toca lo guardado
+        d = self.c.get(f"/api/cotizaciones/{cot['id']}/desglose/", **self.h).json()
+        self.assertEqual(d["arriendos"], [{"nombre": "Compactadora de cemento", "cantidad": 1, "dias": 2, "precio_dia": 18000, "subtotal": 36000}])
+        self.assertEqual(calculo.ganancia_neta(Cotizacion.objects.get(id=cot["id"])), round(40 * 30000 / 1.19))   # el arriendo es costo, no ganancia
+        ficha = self.c.get(f"/api/cotizaciones/{cot['id']}/", **self.h).json()
+        self.assertEqual(ficha["arriendos"][0]["precio_dia"], 18000)
+
+    def test_editar_arriendos_reajusta_el_valor(self):
+        cot = self.post("/api/cotizaciones/", {**self.base, "cliente_nombre": "Cliente B", "direccion_terreno": "Calle 2"}).json()
+        url = f"/api/cotizaciones/{cot['id']}/"
+        body = {"arriendos": [{"tipo_id": self.compactadora.id, "dias": 5}], "aplicar": True, "motivo": "Se necesita compactadora"}
+        r = self.c.patch(url, body, content_type="application/json", **self.h).json()
+        self.assertEqual(float(r["diferencia"]), 100000)
+        self.assertEqual(Cotizacion.objects.get(id=cot["id"]).arriendos.get().dias, 5)
+        r = self.c.patch(url, {"dias_obra": 1}, content_type="application/json", **self.h).json()   # otro cambio conserva el arriendo
+        self.assertNotIn("Arriendos", " ".join(c["concepto"] for c in r["causas"]))
+
+    def test_nuevo_tipo_desde_el_cotizador_y_validaciones(self):
+        r = self.post("/api/arriendos/", {"nombre": "  Carretilla   de cemento ", "precio_dia": 5000})
+        self.assertEqual((r.status_code, r.json()["nombre"]), (200, "Carretilla de cemento"))
+        self.assertEqual(self.post("/api/arriendos/", {"nombre": "andamios", "precio_dia": 1}).status_code, 400)
+        repetido = [{"tipo_id": self.compactadora.id}, {"tipo_id": self.compactadora.id}]
+        self.assertEqual(self.post("/api/cotizaciones/calcular", {**self.base, "arriendos": repetido}).status_code, 422)
+        self.assertEqual(self.post("/api/cotizaciones/calcular", {**self.base, "arriendos": [{"tipo_id": 999999}]}).status_code, 400)
+        put = self.c.put(f"/api/arriendos/{self.compactadora.id}", {"nombre": "Compactadora de cemento", "precio_dia": 22000, "activo": False},
+                         content_type="application/json", **self.h)
+        self.assertEqual((put.status_code, put.json()["activo"]), (200, False))
 
 
 class TrasladosConCombustibleTests(TestCase):

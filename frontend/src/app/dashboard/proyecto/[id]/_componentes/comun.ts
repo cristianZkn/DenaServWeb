@@ -18,6 +18,7 @@ export interface Detalle extends FichaData {
   modo_tarifas?: boolean;
   lleva_radier?: boolean;
   tarifas_personalizadas?: Record<string, number>;
+  arriendos?: { tipo_id: number; nombre: string; cantidad: number; dias: number; precio_dia: number }[];
   cliente_rut?: string | null;
   distancia_flete_km: number;
   token_publico?: string;

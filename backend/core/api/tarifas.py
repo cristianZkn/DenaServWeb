@@ -6,8 +6,10 @@ from typing import List
 from ninja import Router
 
 from ..dominio import calculo
-from ..models import Tarifa
-from ..schemas import MessageSchema, TarifaInSchema, TarifaSchema
+from django.db import IntegrityError
+
+from ..models import Tarifa, TipoArriendo
+from ..schemas import MessageSchema, TarifaInSchema, TarifaSchema, TipoArriendoInSchema, TipoArriendoSchema
 from ..seguridad.limites import AuthRutaThrottle
 from ..servicios import combustibles
 from .autenticacion import AuthBearer, AuthPermiso
@@ -56,6 +58,40 @@ def restablecer_tarifa(request, clave: str):
         return 404, {"message": "Tarifa no encontrada"}
     Tarifa.objects.filter(clave=clave).delete()
     return 200, next(x for x in _tarifas_listadas() if x["clave"] == clave)
+
+
+# ==============================================================================
+# TIPOS DE ARRIENDO (compactadora, andamios…): valor por día por defecto de cada equipo
+# ==============================================================================
+@router.get("/arriendos/", response=List[TipoArriendoSchema], auth=AuthBearer())
+def listar_arriendos(request):
+    """Todos los tipos de arriendo, activos e inactivos."""
+    return TipoArriendo.objects.all()
+
+
+def _guardar_arriendo(tipo, data):
+    """Guarda el tipo de arriendo; el nombre no se puede repetir (sin distinguir mayúsculas)."""
+    if TipoArriendo.objects.filter(nombre__iexact=data.nombre).exclude(id=tipo.id).exists():
+        return 400, {"message": f"Ya existe un arriendo llamado «{data.nombre}»."}
+    tipo.nombre, tipo.precio_dia, tipo.activo = data.nombre, Decimal(str(data.precio_dia)), data.activo
+    try:
+        tipo.save()
+    except IntegrityError:
+        return 400, {"message": f"Ya existe un arriendo llamado «{data.nombre}»."}
+    return 200, tipo
+
+
+@router.post("/arriendos/", response={200: TipoArriendoSchema, 400: MessageSchema}, auth=AuthBearer())
+def crear_arriendo(request, data: TipoArriendoInSchema):
+    """Nuevo tipo de arriendo: queda disponible para todas las cotizaciones (se puede crear desde el cotizador)."""
+    return _guardar_arriendo(TipoArriendo(), data)
+
+
+@router.put("/arriendos/{tipo_id}", response={200: TipoArriendoSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("editar_tarifas"))
+def editar_arriendo(request, tipo_id: int, data: TipoArriendoInSchema):
+    """Cambia el nombre, el valor por día o lo desactiva; las cotizaciones guardadas conservan su valor."""
+    tipo = TipoArriendo.objects.filter(id=tipo_id).first()
+    return _guardar_arriendo(tipo, data) if tipo else (404, {"message": "Arriendo no encontrado"})
 
 
 # ==============================================================================

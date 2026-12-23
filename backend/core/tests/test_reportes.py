@@ -127,15 +127,15 @@ class ReportesTests(TestCase):
     def test_analisis_del_dashboard_con_indicadores_formula_y_series(self):
         d = self.c.get("/api/dashboard/analisis/", **self.ho).json()
         ind = {i["clave"]: i for i in d["indicadores"]}
-        self.assertGreaterEqual(len(ind), 6)
-        self.assertTrue(all(i["formula"] and i["pregunta"] for i in ind.values()))
+        self.assertEqual(list(ind), ["cotizaciones", "conversion", "ganancia", "margen", "por_cobrar"])
+        self.assertTrue(all(i["formula"] and i["pregunta"] and i["decision"] for i in ind.values()))
         self.assertEqual(ind["cotizaciones"]["valor"], 2)
+        self.assertEqual(ind["cotizaciones"]["anterior"], 0)  # el año anterior al período no tiene cotizaciones
         self.assertEqual(ind["conversion"]["valor"], 50.0)
-        self.assertEqual(ind["cobranza"]["valor"], 100.0)
         self.assertEqual(ind["por_cobrar"]["valor"], 0)
+        self.assertFalse(ind["por_cobrar"]["sube_es_mejor"])
         self.assertEqual(sum(m["cotizaciones"] for m in d["mensual"]), 2)
         self.assertEqual({e["estado"] for e in d["por_estado"]}, {"BORRADOR", "FINALIZADA"})
-        self.assertEqual(d["por_metodo"][0]["monto"], 1_190_000)
         filtrado = self.c.get("/api/dashboard/analisis/?estado=BORRADOR", **self.ho).json()
         self.assertEqual({i["clave"]: i["valor"] for i in filtrado["indicadores"]}["cotizaciones"], 1)
         self.assertEqual(self.c.get("/api/dashboard/analisis/?estado=X", **self.ho).status_code, 400)

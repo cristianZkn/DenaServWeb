@@ -172,3 +172,26 @@ class TarifaSchema(Schema):
 class TarifaInSchema(Schema):
     """Nuevo valor de una tarifa (o de un precio por litro de combustible)."""
     valor: float = Field(ge=0, le=1_000_000_000)
+
+
+class TipoArriendoSchema(Schema):
+    """Equipo que se arrienda para las obras, con su valor por día por defecto."""
+    id: int
+    nombre: str
+    precio_dia: float
+    activo: bool
+
+
+class TipoArriendoInSchema(Schema):
+    """Crear o editar un tipo de arriendo."""
+    nombre: str = Field(min_length=2, max_length=80)
+    precio_dia: float = Field(ge=0, le=100_000_000)
+    activo: bool = True
+
+    @field_validator("nombre")
+    @classmethod
+    def _nombre(cls, x):
+        x = " ".join(x.split())
+        if len(x) < 2:
+            raise ValueError("Escriba el nombre del arriendo.")
+        return x

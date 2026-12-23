@@ -29,6 +29,7 @@ export interface Desglose {
     dias?: number; litros?: number; precio_litro?: number;
   } | null;
   costo_materiales: number; costo_mano_obra: number; costo_flete: number; costo_nivelacion: number;
+  costo_arriendos?: number; arriendos?: { nombre: string; cantidad: number; dias: number; precio_dia: number; subtotal: number }[];
   ganancia: number; neto: number; iva: number; total: number; iva_pct?: number;
   n_trabajadores: number; dias_obra: number; m2_vigas_vista: number;
 }
@@ -118,10 +119,25 @@ export default function FichaEmpresaPdf({ c, desglose: d, interno, bitacora }: {
           <Row a={`Distancia al terreno: ${c.distancia_flete_km} km`} b={clp(d.costo_flete)} />
         )}
 
+        {d.arriendos?.length ? (
+          <>
+            <Text style={s.h2}>Arriendos</Text>
+            {d.arriendos.map((a, i) => (
+              <View key={i} style={e.fila} wrap={false}>
+                <Text style={e.c1}>{a.nombre}</Text>
+                <Text style={e.c2}>{a.cantidad} × {a.dias} {a.dias === 1 ? "día" : "días"} × {clp(a.precio_dia)}</Text>
+                <Text style={e.c3}>{clp(a.subtotal)}</Text>
+              </View>
+            ))}
+            <Row a="Total de arriendos" b={clp(d.costo_arriendos ?? 0)} strong />
+          </>
+        ) : null}
+
         <Text style={s.h2}>Desglose económico</Text>
         <Row a="Materiales" b={clp(d.costo_materiales)} />
         <Row a="Mano de obra" b={clp(d.costo_mano_obra)} />
         <Row a="Traslado" b={clp(d.costo_flete)} />
+        {(d.costo_arriendos ?? 0) > 0 ? <Row a="Arriendos" b={clp(d.costo_arriendos ?? 0)} /> : null}
         {d.costo_nivelacion > 0 ? <Row a="Relleno de estabilizado" b={clp(d.costo_nivelacion)} /> : null}
         <Row a={d.ganancia < 0 ? "Pérdida (neta, sin IVA)" : "Ganancia neta (sin IVA)"} b={clp(d.ganancia)} />
         <Row a="Valor neto" b={clp(d.neto)} />

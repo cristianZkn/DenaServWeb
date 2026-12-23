@@ -27,6 +27,7 @@ import { ajustesDe, clp, JSON_HDR, type Cambio, type Detalle, type FormProyecto,
 import { IndiceSecciones, Seccion } from "./_componentes/Secciones";
 import DatosCliente, { type CampoCliente } from "./_componentes/DatosCliente";
 import CostosValor from "./_componentes/CostosValor";
+import { arriendosParaEnviar, lineasDesde, useTiposArriendo, type LineaArriendo } from "@/components/proyecto/Arriendos";
 import MaterialesProyecto from "./_componentes/MaterialesProyecto";
 import CronogramaPagos from "./_componentes/CronogramaPagos";
 
@@ -67,6 +68,8 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
   // Tarifas vigentes y las que esta cotización cambió solo para sí misma (texto de los campos; vacío = la vigente).
   const [vigentes, setVigentes] = useState<Record<string, number>>({});
   const [ajustes, setAjustes] = useState<Record<string, string>>({});
+  const [tiposArriendo, setTiposArriendo] = useTiposArriendo();
+  const [arriendos, setArriendos] = useState<LineaArriendo[]>([]);
   useEffect(() => {
     fetch("/api/tarifas/")
       .then((r) => (r.ok ? r.json() : []))
@@ -102,6 +105,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
         ajuste_monto: c.ajuste_monto,
       });
       setAjustes(valoresDesde(c.tarifas_personalizadas));
+      setArriendos(lineasDesde(c.arriendos));
       const o = c.obras_ejecucion?.[0];
       setAvance(o ? Number(o.porcentaje_avance_real) : 0);
     } catch (e) {
@@ -138,7 +142,10 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
       radier_m2: Number(form.radier_m2) || 0,
       ajuste_monto: Number(form.ajuste_monto) || 0,
       // Solo cotizaciones por tarifas: las que se apartan de la vigente.
-      ...(cot?.modo_tarifas ? { tarifas_personalizadas: tarifasPersonalizadas(ajustes, vigentes, ajustesDe(cot, Number(form.m2_vigas_vista) || 0)) } : {}),
+      ...(cot?.modo_tarifas ? {
+        tarifas_personalizadas: tarifasPersonalizadas(ajustes, vigentes, ajustesDe(cot, Number(form.m2_vigas_vista) || 0)),
+        arriendos: arriendosParaEnviar(arriendos),
+      } : {}),
       motivo,
       aplicar,
     };
@@ -153,7 +160,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
     }, 400);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form, cot, ajustes, vigentes]);
+  }, [form, cot, ajustes, vigentes, arriendos]);
 
   const avisar = (texto: string, esError = false) => {
     setMsg(esError ? "" : texto);
@@ -327,7 +334,8 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
 
           <Seccion id="costos" titulo="Costos y valor" nota="Cambie lo que haya variado. Abajo verá cuánto quedaría el valor de la casa antes de guardar.">
             <CostosValor cot={cot} form={form} setForm={setForm} revest={revest} vigentes={vigentes}
-              ajustes={ajustes} setAjustes={setAjustes} previa={previa} motivo={motivo} setMotivo={setMotivo}
+              ajustes={ajustes} setAjustes={setAjustes}
+              arriendos={{ tipos: tiposArriendo, setTipos: setTiposArriendo, lineas: arriendos, onCambiar: setArriendos }} previa={previa} motivo={motivo} setMotivo={setMotivo}
               err={err} onGuardar={guardarValor} />
           </Seccion>
 
