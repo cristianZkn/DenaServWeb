@@ -1,7 +1,7 @@
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { etiquetaEstado } from "@/lib/estados";
 import { etiquetaCategoria } from "@/lib/categorias";
-import type { Uf } from "@/lib/uf";
+import { clpYUf, type Uf } from "@/lib/uf";
 import { ESTADO_PAGO, FilaUf, NOMBRE_HITO, Row, clp, s } from "./FichaPdf";
 
 /** Ficha de la empresa (uso interno): detalle completo de materiales, mano de obra, traslado, ganancia, pagos y bitácora. */
@@ -50,7 +50,7 @@ const e = StyleSheet.create({
 const COMBUSTIBLE: Record<string, string> = { "93": "bencina 93", "95": "bencina 95", "97": "bencina 97", DIESEL: "diésel" };
 const num = (n: number) => Number(n).toLocaleString("es-CL", { maximumFractionDigits: 2 });
 
-export default function FichaEmpresaPdf({ c, desglose: d, interno, bitacora, uf }: { c: EmpresaFicha; desglose: Desglose; interno: ControlInterno; bitacora: RegistroPdf[]; uf?: Uf | null }) {
+export default function FichaEmpresaPdf({ c, desglose: d, interno, bitacora, uf }: { c: EmpresaFicha; desglose: Desglose; interno: ControlInterno | null; bitacora: RegistroPdf[]; uf?: Uf | null }) {
   const categorias = Array.from(new Set(d.materiales.map((m) => m.categoria)));
 
   return (
@@ -70,7 +70,7 @@ export default function FichaEmpresaPdf({ c, desglose: d, interno, bitacora, uf 
         <Row a="Superficie" b={`${c.superficie_m2} m²`} />
         {d.m2_vigas_vista > 0 ? <Row a="Superficie con vigas a la vista" b={`${d.m2_vigas_vista} m²`} /> : null}
         <Row a="Estado" b={etiquetaEstado(c.estado)} />
-        <Row a="Avance de la obra" b={`${interno.avance_real} %`} />
+        {interno ? <Row a="Avance de la obra" b={`${interno.avance_real} %`} /> : null}
         <Row a="Fecha de emisión" b={new Date(c.fecha_creacion).toLocaleDateString("es-CL")} />
 
         <Text style={s.h2}>Materiales</Text>
@@ -146,14 +146,18 @@ export default function FichaEmpresaPdf({ c, desglose: d, interno, bitacora, uf 
         <Row a="TOTAL (IVA incluido)" b={clp(d.total)} strong />
         <FilaUf pesos={d.total} uf={uf} />
 
-        <Text style={s.h2}>Control interno</Text>
-        <Row a="Neto cobrado" b={clp(interno.neto_cobrado)} />
-        <Row a="Costo presupuestado (neto)" b={clp(interno.costo_presupuestado)} />
-        <Row a={interno.ganancia_estimada < 0 ? "Pérdida estimada" : "Ganancia estimada"} b={clp(interno.ganancia_estimada)} strong />
+        {interno ? (
+          <>
+            <Text style={s.h2}>Control interno</Text>
+            <Row a="Neto cobrado" b={clp(interno.neto_cobrado)} />
+            <Row a="Costo presupuestado (neto)" b={clp(interno.costo_presupuestado)} />
+            <Row a={interno.ganancia_estimada < 0 ? "Pérdida estimada" : "Ganancia estimada"} b={clp(interno.ganancia_estimada)} strong />
+          </>
+        ) : null}
 
         <Text style={s.h2}>Pagos</Text>
         {c.hitos_pago.map((h) => (
-          <Row key={h.id} a={`${NOMBRE_HITO[h.fase] || h.fase} (${h.porcentaje} %) — ${ESTADO_PAGO[h.estado] || h.estado}${h.estado === "ABONADO" ? `, abonado ${clp(h.monto_abonado ?? 0)}` : ""}`} b={clp(h.monto_pago)} />
+          <Row key={h.id} a={`${NOMBRE_HITO[h.fase] || h.fase} (${h.porcentaje} %) — ${ESTADO_PAGO[h.estado] || h.estado}${h.estado === "ABONADO" ? `, abonado ${clp(h.monto_abonado ?? 0)}` : ""}`} b={clpYUf(clp(h.monto_pago), h.monto_pago, uf)} />
         ))}
 
         <Text style={s.h2}>Bitácora de avance</Text>

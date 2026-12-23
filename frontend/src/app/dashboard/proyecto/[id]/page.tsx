@@ -236,7 +236,7 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
 
   // La ficha de la empresa es el documento detallado: todos los materiales, la mano de obra, el traslado y la bitácora con fotos.
   const descargarPdf = async () => {
-    if (!cot || !gan) return;
+    if (!cot) return; // cotizado: sin control interno (las ganancias existen desde que es obra)
     const [rd, { pdf }, { default: FichaEmpresaPdf }, uf] = await Promise.all([
       fetch(`/api/cotizaciones/${id}/desglose`),
       import("@react-pdf/renderer"),

@@ -6,7 +6,7 @@ import { ReglaNivel } from "@/components/ui/Cargando";
 import { BTN_PRIMARIO, BTN_SECUNDARIO } from "@/components/ui/ControlesLista";
 import Icono from "@/components/ui/Icono";
 import { useCierreConEsc } from "@/hooks/useCierreConEsc";
-import { enUf, notaUf, useUf } from "@/lib/uf";
+import { enUf, useUf, valorUf } from "@/lib/uf";
 import { clp, FASES, type Presupuesto } from "./comun";
 
 interface Props { presupuesto: Presupuesto | null; calculando: boolean; errorCalculo: string; pendientes: string[] }
@@ -35,7 +35,7 @@ export function Resumen({ presupuesto, calculando, errorCalculo, pendientes }: P
         </p>
         {presupuesto && presupuesto.total > 0 && uf && (
           <p className="mt-0.5 text-sm text-blue-100 tabular-nums">
-            <span className="font-semibold text-white">{enUf(presupuesto.total, uf)}</span> · {notaUf(uf)}
+            <span className="font-semibold text-white">{enUf(presupuesto.total, uf)}</span> · {valorUf(uf)}
           </p>
         )}
         <p role="status" className="mt-1 h-5 text-sm text-blue-200">{calculando ? "Calculando…" : ""}</p>

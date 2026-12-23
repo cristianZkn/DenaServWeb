@@ -231,6 +231,7 @@ export default function FichaCotizacion({ params }: { params: Promise<{ uuid: st
                       </div>
                       <p className="text-2xl font-black text-slate-900 mt-1">
                         ${Number(hito.monto_pago).toLocaleString("es-CL")}
+                        {uf && <span className="ml-2 text-base font-bold text-slate-500">{enUf(hito.monto_pago, uf)}</span>}
                       </p>
                       {DESTINO_HITO[hito.fase] && <p className="text-xs text-slate-500 mt-1 max-w-md">{DESTINO_HITO[hito.fase]}</p>}
                       {hito.estado === "ABONADO" && (

@@ -1,6 +1,6 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { etiquetaEstado } from "@/lib/estados";
-import { enUf, notaUf, type Uf } from "@/lib/uf";
+import { clpYUf, enUf, notaUf, type Uf } from "@/lib/uf";
 
 /** Datos de la ficha del cliente: resumen general del proyecto, sin materiales ni desglose de costos. */
 export interface FichaData {
@@ -100,7 +100,7 @@ export default function FichaPdf({ c, uf }: { c: FichaData; uf?: Uf | null }) {
         <Text style={s.h2}>Cronograma de pagos</Text>
         {c.hitos_pago.map((h) => (
           <View key={h.id}>
-            <Row a={`${NOMBRE_HITO[h.fase] || h.fase} (${h.porcentaje} %)${h.estado ? ` — ${ESTADO_PAGO[h.estado] || h.estado}` : ""}`} b={clp(h.monto_pago)} />
+            <Row a={`${NOMBRE_HITO[h.fase] || h.fase} (${h.porcentaje} %)${h.estado ? ` — ${ESTADO_PAGO[h.estado] || h.estado}` : ""}`} b={clpYUf(clp(h.monto_pago), h.monto_pago, uf)} />
             {DESTINO_HITO[h.fase] ? <Text style={[s.muted, { marginBottom: 3 }]}>{DESTINO_HITO[h.fase]}</Text> : null}
           </View>
         ))}
