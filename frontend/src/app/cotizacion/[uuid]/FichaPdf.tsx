@@ -1,5 +1,6 @@
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import { etiquetaEstado } from "@/lib/estados";
+import { enUf, notaUf, type Uf } from "@/lib/uf";
 
 /** Datos de la ficha del cliente: resumen general del proyecto, sin materiales ni desglose de costos. */
 export interface FichaData {
@@ -48,6 +49,15 @@ export const Row = ({ a, b, strong }: { a: string; b: string; strong?: boolean }
   </View>
 );
 
+/** Total en UF bajo el total en pesos (referencial, con la UF del día); sin UF disponible no se muestra. */
+export const FilaUf = ({ pesos, uf }: { pesos: number; uf?: Uf | null }) =>
+  uf ? (
+    <View style={s.row}>
+      <Text style={s.muted}>Equivale a ({notaUf(uf)})</Text>
+      <Text style={s.bold}>{enUf(pesos, uf)}</Text>
+    </View>
+  ) : null;
+
 /** El total guardado ya incluye IVA: se separa con el porcentaje con que se emitió la cotización. */
 export function desgloseIva(c: Pick<FichaData, "costo_total" | "iva_pct">) {
   const pct = Number(c.iva_pct ?? 19);
@@ -56,7 +66,7 @@ export function desgloseIva(c: Pick<FichaData, "costo_total" | "iva_pct">) {
   return { neto, iva: total - neto, pct: pct.toLocaleString("es-CL") };
 }
 
-export default function FichaPdf({ c }: { c: FichaData }) {
+export default function FichaPdf({ c, uf }: { c: FichaData; uf?: Uf | null }) {
   const emision = new Date(c.fecha_creacion);
   const vence = new Date(emision.getTime() + VIGENCIA_DIAS * 86400000);
   const { neto, iva, pct } = desgloseIva(c);
@@ -85,6 +95,7 @@ export default function FichaPdf({ c }: { c: FichaData }) {
         <Row a="Valor neto" b={clp(neto)} />
         <Row a={`IVA ${pct} %`} b={clp(iva)} />
         <Row a="TOTAL (IVA incluido)" b={clp(c.costo_total)} strong />
+        <FilaUf pesos={c.costo_total} uf={uf} />
 
         <Text style={s.h2}>Cronograma de pagos</Text>
         {c.hitos_pago.map((h) => (
@@ -100,7 +111,7 @@ export default function FichaPdf({ c }: { c: FichaData }) {
           </Text>
         ) : null}
         <Text style={s.note}>
-          Documento informativo y resumen del proyecto, no constituye contrato. Generado por DENASERV WEB. Valores en pesos chilenos (CLP). Oferta válida por {VIGENCIA_DIAS} días corridos desde la emisión.
+          Documento informativo y resumen del proyecto, no constituye contrato. Generado por DENASERV WEB. Valores en pesos chilenos (CLP); el total en UF es referencial. Oferta válida por {VIGENCIA_DIAS} días corridos desde la emisión.
         </Text>
       </Page>
     </Document>

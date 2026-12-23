@@ -6,6 +6,7 @@ import { ReglaNivel } from "@/components/ui/Cargando";
 import { BTN_PRIMARIO, BTN_SECUNDARIO } from "@/components/ui/ControlesLista";
 import Icono from "@/components/ui/Icono";
 import { useCierreConEsc } from "@/hooks/useCierreConEsc";
+import { enUf, notaUf, useUf } from "@/lib/uf";
 import { clp, FASES, type Presupuesto } from "./comun";
 
 interface Props { presupuesto: Presupuesto | null; calculando: boolean; errorCalculo: string; pendientes: string[] }
@@ -24,6 +25,7 @@ function Linea({ concepto, monto }: { concepto: string; monto: number }) {
 /** Tarjeta con el total, el desglose y el detalle de la lista. */
 export function Resumen({ presupuesto, calculando, errorCalculo, pendientes }: Props) {
   const totalLineas = presupuesto ? presupuesto.materialesLinea.length + presupuesto.manoObraDetalle.length : 0;
+  const uf = useUf();
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-300 bg-white shadow-sm">
       <div className="bg-blue-900 px-4 py-5 text-white sm:px-6">
@@ -31,6 +33,11 @@ export function Resumen({ presupuesto, calculando, errorCalculo, pendientes }: P
         <p className={`mt-1 text-3xl font-extrabold tabular-nums transition-opacity sm:text-4xl ${calculando ? "opacity-60" : ""}`}>
           {presupuesto ? clp(presupuesto.total) : "—"}
         </p>
+        {presupuesto && presupuesto.total > 0 && uf && (
+          <p className="mt-0.5 text-sm text-blue-100 tabular-nums">
+            <span className="font-semibold text-white">{enUf(presupuesto.total, uf)}</span> · {notaUf(uf)}
+          </p>
+        )}
         <p role="status" className="mt-1 h-5 text-sm text-blue-200">{calculando ? "Calculando…" : ""}</p>
         {pendientes.length > 0 && (
           <p className="mt-2 rounded-lg bg-white/10 p-2.5 text-sm text-blue-50">

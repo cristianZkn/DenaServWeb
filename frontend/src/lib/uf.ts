@@ -1,0 +1,26 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+/** Valor de la UF del día (pesos por UF) y su fecha, como lo entrega /api/uf/. */
+export type Uf = { valor: number; fecha: string };
+
+export async function cargarUf(): Promise<Uf | null> {
+  const r = await fetch("/api/uf/").catch(() => null);
+  return r?.ok ? r.json() : null;
+}
+
+/** UF del día, o null mientras carga o si no se pudo leer (entonces no se muestra el total en UF). */
+export function useUf() {
+  const [uf, setUf] = useState<Uf | null>(null);
+  useEffect(() => { void cargarUf().then(setUf); }, []);
+  return uf;
+}
+
+const dos = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+
+/** «UF 1.234,56» para un monto en pesos. */
+export const enUf = (pesos: number, uf: Uf) => `UF ${(Number(pesos) / uf.valor).toLocaleString("es-CL", dos)}`;
+
+/** «UF del 22-12-2026: $41.606,18» */
+export const notaUf = (uf: Uf) => `UF del ${uf.fecha.split("-").reverse().join("-")}: $${uf.valor.toLocaleString("es-CL", dos)}`;

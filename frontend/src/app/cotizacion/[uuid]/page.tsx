@@ -9,6 +9,7 @@ import type { FichaData } from "./FichaPdf";
 import { DESTINO_HITO, NOMBRE_HITO, desgloseIva } from "./FichaPdf";
 import { bajarContrato, unirContrato } from "@/lib/contrato";
 import { claseEstado, etiquetaEstado } from "@/lib/estados";
+import { cargarUf, enUf, notaUf, useUf } from "@/lib/uf";
 
 interface HitoPago {
   id: number;
@@ -30,8 +31,8 @@ interface Cotizacion extends FichaData {
 
 async function descargarPdf(c: Cotizacion, token: string) {
   // react-pdf se carga solo al descargar (pesado y solo cliente).
-  const [{ pdf }, { default: FichaPdf }] = await Promise.all([import("@react-pdf/renderer"), import("./FichaPdf")]);
-  const ficha = await pdf(<FichaPdf c={c} />).toBlob();
+  const [{ pdf }, { default: FichaPdf }, uf] = await Promise.all([import("@react-pdf/renderer"), import("./FichaPdf"), cargarUf()]);
+  const ficha = await pdf(<FichaPdf c={c} uf={uf} />).toBlob();
   const blob = await unirContrato(ficha, c.tiene_contrato ? await bajarContrato(`/api/cotizaciones/public/${token}/contrato`) : null);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -44,6 +45,7 @@ export default function FichaCotizacion({ params }: { params: Promise<{ uuid: st
   const router = useRouter();
   const resolvedParams = use(params);
   const [cotizacion, setCotizacion] = useState<Cotizacion | null>(null);
+  const uf = useUf();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -190,6 +192,12 @@ export default function FichaCotizacion({ params }: { params: Promise<{ uuid: st
                 <span>TOTAL (IVA incluido):</span>
                 <span>${Number(cotizacion.costo_total).toLocaleString("es-CL")}</span>
               </div>
+              {uf && (
+                <div className="flex justify-between gap-3 text-sm text-slate-600">
+                  <span>Equivale a ({notaUf(uf)}):</span>
+                  <span className="font-bold tabular-nums text-blue-900">{enUf(cotizacion.costo_total, uf)}</span>
+                </div>
+              )}
               {cotizacion.nivelacion_modalidad === "CLIENTE" && (
                 <p className="pt-2 text-xs text-slate-500">
                   El relleno de estabilizado ({Number(cotizacion.nivelacion_m3 ?? 0).toLocaleString("es-CL")} m³) lo adquiere el cliente directamente.

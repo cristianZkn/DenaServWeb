@@ -1,7 +1,8 @@
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { etiquetaEstado } from "@/lib/estados";
 import { etiquetaCategoria } from "@/lib/categorias";
-import { ESTADO_PAGO, NOMBRE_HITO, Row, clp, s } from "./FichaPdf";
+import type { Uf } from "@/lib/uf";
+import { ESTADO_PAGO, FilaUf, NOMBRE_HITO, Row, clp, s } from "./FichaPdf";
 
 /** Ficha de la empresa (uso interno): detalle completo de materiales, mano de obra, traslado, ganancia, pagos y bitácora. */
 export interface EmpresaFicha {
@@ -49,7 +50,7 @@ const e = StyleSheet.create({
 const COMBUSTIBLE: Record<string, string> = { "93": "bencina 93", "95": "bencina 95", "97": "bencina 97", DIESEL: "diésel" };
 const num = (n: number) => Number(n).toLocaleString("es-CL", { maximumFractionDigits: 2 });
 
-export default function FichaEmpresaPdf({ c, desglose: d, interno, bitacora }: { c: EmpresaFicha; desglose: Desglose; interno: ControlInterno; bitacora: RegistroPdf[] }) {
+export default function FichaEmpresaPdf({ c, desglose: d, interno, bitacora, uf }: { c: EmpresaFicha; desglose: Desglose; interno: ControlInterno; bitacora: RegistroPdf[]; uf?: Uf | null }) {
   const categorias = Array.from(new Set(d.materiales.map((m) => m.categoria)));
 
   return (
@@ -143,6 +144,7 @@ export default function FichaEmpresaPdf({ c, desglose: d, interno, bitacora }: {
         <Row a="Valor neto" b={clp(d.neto)} />
         <Row a={`IVA ${(d.iva_pct ?? 19).toLocaleString("es-CL")} %`} b={clp(d.iva)} />
         <Row a="TOTAL (IVA incluido)" b={clp(d.total)} strong />
+        <FilaUf pesos={d.total} uf={uf} />
 
         <Text style={s.h2}>Control interno</Text>
         <Row a="Neto cobrado" b={clp(interno.neto_cobrado)} />

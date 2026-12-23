@@ -28,6 +28,7 @@ import { IndiceSecciones, Seccion } from "./_componentes/Secciones";
 import DatosCliente, { type CampoCliente } from "./_componentes/DatosCliente";
 import CostosValor from "./_componentes/CostosValor";
 import { arriendosParaEnviar, lineasDesde, useTiposArriendo, type LineaArriendo } from "@/components/proyecto/Arriendos";
+import { cargarUf } from "@/lib/uf";
 import MaterialesProyecto from "./_componentes/MaterialesProyecto";
 import CronogramaPagos from "./_componentes/CronogramaPagos";
 
@@ -236,17 +237,18 @@ function ProyectoInterno({ params }: { params: Promise<{ id: string }> }) {
   // La ficha de la empresa es el documento detallado: todos los materiales, la mano de obra, el traslado y la bitácora con fotos.
   const descargarPdf = async () => {
     if (!cot || !gan) return;
-    const [rd, { pdf }, { default: FichaEmpresaPdf }] = await Promise.all([
+    const [rd, { pdf }, { default: FichaEmpresaPdf }, uf] = await Promise.all([
       fetch(`/api/cotizaciones/${id}/desglose`),
       import("@react-pdf/renderer"),
       import("@/app/cotizacion/[uuid]/FichaEmpresaPdf"),
+      cargarUf(),
     ]);
     if (!rd.ok) return avisar("No se pudo preparar la ficha de la empresa.", true);
     const desglose = await rd.json();
     const registros = await Promise.all(
       bitacora.map(async (b) => ({ ...b, fotos: (await Promise.all(b.fotos.slice(0, 3).map(fotoPrivadaADataUrl))).filter((f): f is string => !!f) }))
     );
-    const ficha = await pdf(<FichaEmpresaPdf c={cot} desglose={desglose} interno={gan} bitacora={registros} />).toBlob();
+    const ficha = await pdf(<FichaEmpresaPdf c={cot} desglose={desglose} interno={gan} bitacora={registros} uf={uf} />).toBlob();
     const blob = await unirContrato(ficha, cot.tiene_contrato ? await bajarContrato(`/api/cotizaciones/${id}/contrato/`) : null);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);

@@ -12,7 +12,7 @@ from ..models import ArriendoCotizacion, PrecioCombustible, Tarifa, TipoArriendo
 from ..schemas import MessageSchema, TarifaInSchema, TarifaSchema, TipoArriendoInSchema, TipoArriendoSchema
 from ..seguridad import auditoria
 from ..seguridad.limites import AuthRutaThrottle
-from ..servicios import combustibles
+from ..servicios import combustibles, uf
 from .autenticacion import AuthBearer, AuthPermiso
 from .comun import mensaje_error
 
@@ -191,3 +191,15 @@ def actualizar_combustibles(request):
     resumen = ", ".join(f"{f['nombre']} {_pesos(f['precio'])}" for f in filas if f["precio"] is not None)
     auditoria.registrar("ACTUALIZAR", "Combustible", f"Consulta a la CNE: {resumen}", usuario=request.auth)
     return 200, filas
+
+
+# ==============================================================================
+# UF (solo para mostrar el total en UF)
+# ==============================================================================
+@router.get("/uf/", response={200: dict, 503: MessageSchema})
+def valor_uf(request):
+    """Valor de la UF del día. Público: la ficha del cliente también muestra el total en UF."""
+    try:
+        return 200, uf.valor()
+    except ValueError as e:
+        return 503, {"message": mensaje_error(e)}
