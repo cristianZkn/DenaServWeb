@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from ..api import create_jwt_token
 from ..dominio.calculo import TARIFAS_META
-from ..models import PrecioCombustible, Usuario
+from ..models import PrecioCombustible, RegistroAuditoria, Usuario
 from ..servicios import combustibles
 
 
@@ -83,6 +83,21 @@ class CombustibleManualTests(TestCase):
     def test_rechaza_precio_cero_y_combustible_desconocido(self):
         self.assertEqual(self.fijar("93", 0).status_code, 400)
         self.assertEqual(self.fijar("91", 1000).status_code, 404)
+
+    def test_consultas_y_cambios_manuales_quedan_en_la_auditoria(self):
+        filas = [{"zona_geografica_nombre": "Zona Centro", "combustible_nombre_largo": n, "precio_promedio": "1000"}
+                 for n in ("Gasolina 93", "Gasolina 95", "Gasolina 97", "Petroleo Diesel")]
+        resp = mock.Mock(); resp.json.return_value = {"data": filas}; resp.raise_for_status.return_value = None
+        with mock.patch("core.servicios.combustibles.requests.get", return_value=resp):
+            self.assertEqual(self.client.post("/api/combustibles/actualizar/", **self.h).status_code, 200)
+            self.fijar("93", 2000)
+            self.client.delete("/api/combustibles/93", **self.h)
+        detalles = list(RegistroAuditoria.objects.filter(entidad="Combustible").order_by("id").values_list("accion", "detalle", "usuario_nombre"))
+        self.assertEqual([d[0] for d in detalles], ["ACTUALIZAR", "MODIFICAR", "MODIFICAR"])
+        self.assertIn("Consulta a la CNE: Bencina 93 $1.000", detalles[0][1])
+        self.assertEqual(detalles[1][1], "Bencina 93: $1.000 → $2.000 por litro (ingresado a mano)")
+        self.assertIn("vuelve al precio de la CNE, $2.000 → $1.000", detalles[2][1])
+        self.assertEqual({d[2] for d in detalles}, {"T"})
 
 
 class CombustibleCentroSurTests(TestCase):

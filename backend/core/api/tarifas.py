@@ -8,8 +8,9 @@ from ninja import Router
 from ..dominio import calculo
 from django.db import IntegrityError
 
-from ..models import ArriendoCotizacion, Tarifa, TipoArriendo
+from ..models import ArriendoCotizacion, PrecioCombustible, Tarifa, TipoArriendo
 from ..schemas import MessageSchema, TarifaInSchema, TarifaSchema, TipoArriendoInSchema, TipoArriendoSchema
+from ..seguridad import auditoria
 from ..seguridad.limites import AuthRutaThrottle
 from ..servicios import combustibles
 from .autenticacion import AuthBearer, AuthPermiso
@@ -69,29 +70,47 @@ def listar_arriendos(request):
     return TipoArriendo.objects.all()
 
 
-def _guardar_arriendo(tipo, data):
-    """Guarda el tipo de arriendo; el nombre no se puede repetir (sin distinguir mayúsculas)."""
+def _pesos(v):
+    return f"${Decimal(str(v)):,.0f}".replace(",", ".")
+
+
+def _guardar_arriendo(request, tipo, data):
+    """Guarda el tipo de arriendo y lo anota en la auditoría; el nombre no se puede repetir (sin distinguir mayúsculas)."""
     if TipoArriendo.objects.filter(nombre__iexact=data.nombre).exclude(id=tipo.id).exists():
         return 400, {"message": f"Ya existe un arriendo llamado «{data.nombre}»."}
+    nuevo = tipo.pk is None
+    antes = (tipo.nombre, tipo.precio_dia, tipo.activo)
     tipo.nombre, tipo.precio_dia, tipo.activo = data.nombre, Decimal(str(data.precio_dia)), data.activo
     try:
         tipo.save()
     except IntegrityError:
         return 400, {"message": f"Ya existe un arriendo llamado «{data.nombre}»."}
+    if nuevo:
+        auditoria.registrar("CREAR", "TipoArriendo", f"{tipo.nombre}: {_pesos(tipo.precio_dia)} por día", usuario=request.auth, entidad_id=tipo.id)
+    else:
+        cambios = []
+        if antes[0] != tipo.nombre:
+            cambios.append(f"nombre «{antes[0]}» → «{tipo.nombre}»")
+        if Decimal(antes[1]) != tipo.precio_dia:
+            cambios.append(f"valor por día {_pesos(antes[1])} → {_pesos(tipo.precio_dia)}")
+        if antes[2] != tipo.activo:
+            cambios.append("activado" if tipo.activo else "desactivado")
+        if cambios:
+            auditoria.registrar("MODIFICAR", "TipoArriendo", f"{tipo.nombre}: {', '.join(cambios)}", usuario=request.auth, entidad_id=tipo.id)
     return 200, tipo
 
 
 @router.post("/arriendos/", response={200: TipoArriendoSchema, 400: MessageSchema}, auth=AuthBearer())
 def crear_arriendo(request, data: TipoArriendoInSchema):
     """Nuevo tipo de arriendo: queda disponible para todas las cotizaciones (se puede crear desde el cotizador)."""
-    return _guardar_arriendo(TipoArriendo(), data)
+    return _guardar_arriendo(request, TipoArriendo(), data)
 
 
 @router.put("/arriendos/{tipo_id}", response={200: TipoArriendoSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("editar_tarifas"))
 def editar_arriendo(request, tipo_id: int, data: TipoArriendoInSchema):
     """Cambia el nombre, el valor por día o lo desactiva; las cotizaciones guardadas conservan su valor."""
     tipo = TipoArriendo.objects.filter(id=tipo_id).first()
-    return _guardar_arriendo(tipo, data) if tipo else (404, {"message": "Arriendo no encontrado"})
+    return _guardar_arriendo(request, tipo, data) if tipo else (404, {"message": "Arriendo no encontrado"})
 
 
 @router.delete("/arriendos/{tipo_id}", response={200: MessageSchema, 400: MessageSchema, 404: MessageSchema}, auth=AuthPermiso("editar_tarifas"))
@@ -103,6 +122,7 @@ def eliminar_arriendo(request, tipo_id: int):
     usos = ArriendoCotizacion.objects.filter(tipo=tipo).count()
     if usos:
         return 400, {"message": f"«{tipo.nombre}» se usa en {usos} cotización(es); desactívelo en vez de eliminarlo."}
+    auditoria.registrar("ELIMINAR", "TipoArriendo", f"{tipo.nombre}: {_pesos(tipo.precio_dia)} por día", usuario=request.auth, entidad_id=tipo.id)
     tipo.delete()
     return 200, {"message": "Arriendo eliminado"}
 
@@ -110,6 +130,11 @@ def eliminar_arriendo(request, tipo_id: int):
 # ==============================================================================
 # PRECIO DEL COMBUSTIBLE (CNE, Bencina en Línea)
 # ==============================================================================
+def _precio_combustible(tipo):
+    p = PrecioCombustible.objects.filter(tipo=tipo).first()
+    return _pesos(p.precio) if p else "sin precio"
+
+
 @router.get("/combustibles/", response={200: List[dict], 503: MessageSchema}, auth=AuthBearer())
 def precios_combustibles(request):
     """Precio por litro de 93, 95, 97 y diésel."""
@@ -132,7 +157,11 @@ def fijar_precio_combustible(request, tipo: str, data: TarifaInSchema):
         return 404, {"message": "Combustible no encontrado"}
     if not combustibles.PRECIO_MIN <= Decimal(str(data.valor)) <= combustibles.PRECIO_MAX:
         return 400, {"message": f"El precio por litro debe estar entre ${combustibles.PRECIO_MIN:,.0f} y ${combustibles.PRECIO_MAX:,.0f}.".replace(",", ".")}
-    combustibles.fijar_manual(tipo, Decimal(str(data.valor)).quantize(Decimal("1")))
+    antes = _precio_combustible(tipo)
+    nuevo = Decimal(str(data.valor)).quantize(Decimal("1"))
+    combustibles.fijar_manual(tipo, nuevo)
+    auditoria.registrar("MODIFICAR", "Combustible", f"{combustibles.TIPOS[tipo][1]}: {antes} → {_pesos(nuevo)} por litro (ingresado a mano)",
+                        usuario=request.auth)
     return 200, combustibles.estado()
 
 
@@ -141,10 +170,13 @@ def volver_precio_cne(request, tipo: str):
     """Deja de usar el precio manual y vuelve al de la CNE."""
     if tipo not in combustibles.TIPOS:
         return 404, {"message": "Combustible no encontrado"}
+    antes = _precio_combustible(tipo)
     try:
         combustibles.volver_a_cne(tipo)
     except ValueError as e:
         return 503, {"message": f"{mensaje_error(e)} Se mantiene el precio ingresado a mano."}
+    auditoria.registrar("MODIFICAR", "Combustible", f"{combustibles.TIPOS[tipo][1]}: vuelve al precio de la CNE, {antes} → {_precio_combustible(tipo)} por litro",
+                        usuario=request.auth)
     return 200, combustibles.estado()
 
 
@@ -152,6 +184,10 @@ def volver_precio_cne(request, tipo: str):
 def actualizar_combustibles(request):
     """Vuelve a consultar los precios a la CNE ahora mismo."""
     try:
-        return 200, combustibles.actualizar()
+        filas = combustibles.actualizar()
     except ValueError as e:
+        auditoria.registrar("ACTUALIZAR", "Combustible", f"Consulta a la CNE fallida: {mensaje_error(e)}", usuario=request.auth)
         return 503, {"message": mensaje_error(e)}
+    resumen = ", ".join(f"{f['nombre']} {_pesos(f['precio'])}" for f in filas if f["precio"] is not None)
+    auditoria.registrar("ACTUALIZAR", "Combustible", f"Consulta a la CNE: {resumen}", usuario=request.auth)
+    return 200, filas

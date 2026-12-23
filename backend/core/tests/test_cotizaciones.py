@@ -4,7 +4,7 @@ from django.test import Client, TestCase
 from ..api import create_jwt_token
 from ..dominio import calculo
 from ..models import (CatalogoTipo, Cotizacion, DetalleCotizacionInsumo, HitoPago, PortafolioProyecto, PrecioCombustible,
-                      Proveedor, TipoArriendo, Usuario)
+                      Proveedor, RegistroAuditoria, TipoArriendo, Usuario)
 
 
 class CrearCotizacionTests(TestCase):
@@ -236,6 +236,17 @@ class ArriendosTests(TestCase):
         self.assertEqual(r.status_code, 400)
         self.assertIn("desactívelo", r.json()["message"])
         self.assertEqual(self.c.delete("/api/arriendos/999999", **self.h).status_code, 404)
+
+    def test_altas_cambios_y_bajas_de_arriendos_quedan_en_la_auditoria(self):
+        nuevo = self.post("/api/arriendos/", {"nombre": "Carretilla de cemento", "precio_dia": 5000}).json()
+        put = lambda body: self.c.put(f"/api/arriendos/{nuevo['id']}", body, content_type="application/json", **self.h)
+        put({"nombre": "Carretilla", "precio_dia": 6000, "activo": False})
+        put({"nombre": "Carretilla", "precio_dia": 6000, "activo": False})   # sin cambios: no anota nada
+        self.c.delete(f"/api/arriendos/{nuevo['id']}", **self.h)
+        filas = list(RegistroAuditoria.objects.filter(entidad="TipoArriendo", entidad_id=nuevo["id"]).order_by("id").values_list("accion", "detalle"))
+        self.assertEqual(filas, [("CREAR", "Carretilla de cemento: $5.000 por día"),
+                                 ("MODIFICAR", "Carretilla: nombre «Carretilla de cemento» → «Carretilla», valor por día $5.000 → $6.000, desactivado"),
+                                 ("ELIMINAR", "Carretilla: $6.000 por día")])
 
 
 class TrasladosConCombustibleTests(TestCase):

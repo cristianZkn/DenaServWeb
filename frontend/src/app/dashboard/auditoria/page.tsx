@@ -29,7 +29,7 @@ const destino = (r: Registro): string | null => {
   const lista: Record<string, string> = {
     Proveedor: "/dashboard/proveedores", CatalogoTipo: "/dashboard/catalogos", Usuario: "/dashboard/usuarios",
     PortafolioProyecto: "/dashboard/portafolio", CasaCatalogo: "/dashboard/portafolio", Tarifa: "/dashboard/tarifas",
-    PermisoOperador: "/dashboard/permisos", Precios: "/dashboard/catalogos",
+    PermisoOperador: "/dashboard/permisos", Precios: "/dashboard/catalogos", TipoArriendo: "/dashboard/tarifas", Combustible: "/dashboard/tarifas",
   };
   return r.accion === "EXPORTAR" ? "/dashboard/reportes" : lista[r.entidad] ?? null;
 };
@@ -38,7 +38,7 @@ const OPCIONES = [20, 50, 100];
 const ENTIDADES: [string, string][] = [
   ["Cotizacion", "Cotizaciones"], ["HitoPago", "Hitos de pago"], ["DetalleRegistro", "Pagos registrados"], ["ObraEjecucion", "Obras"],
   ["BitacoraAvance", "Bitácora"], ["Proveedor", "Proveedores"], ["CatalogoTipo", "Materiales"], ["Usuario", "Usuarios"],
-  ["PortafolioProyecto", "Portafolio"], ["CasaCatalogo", "Catálogo de casas"], ["Tarifa", "Tarifas"], ["ContratoNotarial", "Contratos"],
+  ["PortafolioProyecto", "Portafolio"], ["CasaCatalogo", "Catálogo de casas"], ["Tarifa", "Tarifas"], ["TipoArriendo", "Arriendos"], ["Combustible", "Combustibles"], ["ContratoNotarial", "Contratos"],
   ["PermisoOperador", "Permisos del Operador"], ["Sesion", "Inicios de sesión"], ["Precios", "Sincronización de precios"],
 ];
 const ACCIONES: Record<Registro["accion"], { texto: string; tono: "verde" | "azul" | "rojo" | "ambar"; icono: NombreIcono }> = {
@@ -48,7 +48,7 @@ const ACCIONES: Record<Registro["accion"], { texto: string; tono: "verde" | "azu
   ACTUALIZAR: { texto: "Actualizó precios", tono: "azul", icono: "dolar" },
 };
 /** Registros que no apuntan a una fila concreta: no se muestra «n.º». */
-const sinNumero = (r: Registro) => r.accion === "EXPORTAR" || r.entidad === "Sesion" || r.entidad === "Precios";
+const sinNumero = (r: Registro) => r.accion === "EXPORTAR" || r.entidad === "Sesion" || r.entidad === "Precios" || r.entidad === "Combustible";
 const nombreEntidad = (e: string) => ENTIDADES.find(([k]) => k === e)?.[1] ?? e;
 
 /** Historial del sistema (solo Admin): quién creó, modificó o eliminó qué, inicios de sesión y sincronizaciones de precios. */
